@@ -109,22 +109,12 @@
   window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; setupInstall(); });
   window.addEventListener('appinstalled', () => { deferred = null; document.querySelectorAll('.app-install').forEach(x => x.remove()); });
   function setupInstall() {
+    // v25: زرار التسطيب بيودّي لصفحة التسطيب الاحترافية (فيها زرار بضغطة واحدة + الخطوات)
     const sb = document.getElementById('sidebar');
     if (!sb || standalone() || sb.querySelector('.app-install')) return;
-    if (!deferred && !isIOS) return;
     const a = document.createElement('a');
-    a.href = '#'; a.className = 'nav-item v-ok app-install';
-    a.innerHTML = '<i class="fas fa-mobile-screen-button"></i><span>سطّب السيستم كأبلكيشن</span>';
-    a.addEventListener('click', async e => {
-      e.preventDefault();
-      if (deferred) { deferred.prompt(); try { await deferred.userChoice; } catch (_) { } deferred = null; a.remove(); return; }
-      if (document.querySelector('.app-ios-tip')) return;
-      const tip = document.createElement('div'); tip.className = 'app-ios-tip';
-      tip.innerHTML = '<button aria-label="إغلاق">✕</button>على الآيفون: دوس على زرار <b>المشاركة</b> <i class="fas fa-arrow-up-from-bracket"></i> تحت في سفاري، وبعدين <b>إضافة إلى الشاشة الرئيسية</b>. هيظهر لك أيقونة أباتشي وتفتحه كأنه أبلكيشن.';
-      tip.querySelector('button').onclick = () => tip.remove();
-      document.body.appendChild(tip);
-      if (typeof window.toggleSidebar === 'function' && sb.classList.contains('open')) window.toggleSidebar();
-    });
+    a.href = './install.html'; a.className = 'nav-item v-ok app-install';
+    a.innerHTML = '<i class="fas fa-download"></i><span>سطّب البرنامج على جهازك</span>';
     const out = sb.querySelector('a.nav-item[onclick*="logout"]');
     out ? sb.insertBefore(a, out) : sb.appendChild(a);
   }
@@ -132,17 +122,69 @@
   const DEV = 'Eng_Saad_Elmrjawi', DEV_TEL = '+201001190450';
   function credit() {
     if (document.querySelector('.dev-credit')) return;
-    document.querySelectorAll('footer span, .footer span').forEach(s => { if (/الإصدار/.test(s.textContent)) s.textContent = 'الإصدار 23'; });
+    document.querySelectorAll('footer span, .footer span').forEach(s => { if (/الإصدار/.test(s.textContent)) s.textContent = 'الإصدار 25'; });
     const d = document.createElement('div');
     d.className = 'dev-credit';
     d.innerHTML = `<i class="fas fa-code"></i><span>تصميم وتطوير</span><b dir="ltr">${DEV}</b><span>·</span><a href="tel:${DEV_TEL}" dir="ltr">${DEV_TEL}</a>`;
     const lf = document.getElementById('loginForm');
     const host = document.querySelector('.main') || (lf && lf.parentElement) || document.body;
-    if (!document.getElementById('sidebar')) d.classList.add('login-credit');
+    if (!document.getElementById('sidebar')) {
+      d.classList.add('login-credit');
+      if (lf && !standalone() && !/ApacheApp|Electron/.test(navigator.userAgent)) { const ins = document.createElement('a'); ins.href = './install.html'; ins.className = 'login-install'; ins.innerHTML = '<i class="fas fa-download"></i> سطّب البرنامج على جهازك'; lf.after(ins); }
+    }
     host.appendChild(d);
     const lc = document.querySelector('.loader-content');
     if (lc && !lc.querySelector('.dev-credit')) { const l = d.cloneNode(true); l.className = 'dev-credit loader-credit'; lc.appendChild(l); }
   }
   const ready = () => { build(); setupInstall(); credit(); };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ready); else ready();
+})();
+
+/* v25 — جولة تعريفية أول مرة حد يفتح السيستم (بتظهر مرة واحدة على الجهاز، وتقدر تشوفها تاني من القايمة) */
+(function () {
+  const KEY = 'apache_tour_v25';
+  const SLIDES = [
+    ['img', 'أهلاً بيك في أباتشي', 'السيستم ده بيجمع كل حاجة عن المناديب والمشرفين والسحبة والتارجت في مكان واحد. خلّينا نوريك أهم الحاجات في أقل من دقيقة.'],
+    ['fa-compass', 'التنقل بين الصفحات', 'من القايمة الجانبية على الكمبيوتر، أو الشريط اللي تحت على الموبايل، بتروح لـ: الرئيسية، طلبات، السحبة، الأداء، والتارجت.'],
+    ['fa-file-arrow-up', 'السحبة كل يوم', 'كل يوم أو يومين ارفع ملف أداء طلبات من صفحة «السحبة» ← «إضافة سحبة». السيستم بيعرف التاريخ لوحده، وبينبّهك على أي مندوب مش متسجل.'],
+    ['fa-bullseye', 'التارجت والأداء', 'في «التارجت» بتحط الساعات والبونص لكل جهة، وفي «الأداء» بتشوف مين محقق ومين متأخر. وتحت كل رسم فيه شرح بسيط.'],
+    ['fa-file-excel', 'تصدير وطباعة وتسطيب', 'أي جدول تقدر تصدّره إكسيل أو تطبعه. ولو لسه مسطّبتش البرنامج، دوس «سطّب البرنامج على جهازك» من القايمة.'],
+  ];
+  function open() {
+    if (document.querySelector('.tour')) return;
+    let i = 0;
+    const el = document.createElement('div'); el.className = 'tour';
+    el.innerHTML = '<div class="tour-card" role="dialog" aria-modal="true"><button class="tour-x" aria-label="تخطي">تخطي</button><div class="tour-ic"></div><h3></h3><p></p><div class="tour-dots"></div><div class="tour-act"><button class="tour-prev">السابق</button><button class="tour-next"></button></div><div class="tour-dev">تصميم وتطوير <b dir="ltr">Eng_Saad_Elmrjawi</b></div></div>';
+    document.body.appendChild(el);
+    const $ = s => el.querySelector(s);
+    $('.tour-dots').innerHTML = SLIDES.map(() => '<i></i>').join('');
+    const done = () => { try { localStorage.setItem(KEY, '1'); } catch (e) { } el.classList.remove('on'); setTimeout(() => el.remove(), 250); };
+    const draw = () => {
+      const [ic, t, d] = SLIDES[i];
+      $('.tour-ic').innerHTML = ic === 'img' ? '<img src="./assets/apache.png" alt="Apache">' : `<i class="fas ${ic}"></i>`;
+      $('.tour-ic').classList.toggle('logo', ic === 'img');
+      $('h3').textContent = t; $('p').textContent = d;
+      el.querySelectorAll('.tour-dots i').forEach((x, k) => x.classList.toggle('on', k === i));
+      $('.tour-prev').style.display = i ? '' : 'none';
+      $('.tour-next').textContent = i === SLIDES.length - 1 ? 'يلا نبدأ' : 'التالي';
+    };
+    $('.tour-next').onclick = () => { if (i < SLIDES.length - 1) { i++; draw(); } else done(); };
+    $('.tour-prev').onclick = () => { if (i) { i--; draw(); } };
+    $('.tour-x').onclick = done;
+    el.addEventListener('keydown', e => { if (e.key === 'Escape') done(); });
+    draw(); requestAnimationFrame(() => el.classList.add('on')); $('.tour-next').focus();
+  }
+  window.apacheTour = open;
+  function init() {
+    const sb = document.getElementById('sidebar'); if (!sb) return; // بس بعد تسجيل الدخول
+    if (!sb.querySelector('.app-tour')) {
+      const a = document.createElement('a'); a.href = '#'; a.className = 'nav-item v-ok app-tour';
+      a.innerHTML = '<i class="fas fa-circle-question"></i><span>جولة تعريفية</span>';
+      a.onclick = e => { e.preventDefault(); if (typeof window.toggleSidebar === 'function' && sb.classList.contains('open')) window.toggleSidebar(); open(); };
+      const out = sb.querySelector('a.nav-item[onclick*="logout"]'); out ? sb.insertBefore(a, out) : sb.appendChild(a);
+    }
+    let seen = '1'; try { seen = localStorage.getItem(KEY); } catch (e) { }
+    if (!seen && /dashboard\.html$/i.test(location.pathname)) setTimeout(open, 900);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
