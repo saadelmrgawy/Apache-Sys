@@ -2,6 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
+<script>/* v24: من غير تسجيل دخول ميظهرش أي صفحة */try{if(!sessionStorage.getItem("apache_hr_token")){document.documentElement.style.visibility="hidden";location.replace("./index.html")}}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
 <!-- v21: أبلكيشن على الموبايل (PWA) -->
 <link rel="manifest" href="./manifest.json">
@@ -13,8 +14,8 @@
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="./icons/favicon.png">
 <title>إدارة طلبات — إدارة شركة طلبات - شركة أباتشي</title>
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Orbitron:wght@600;800;900&family=JetBrains+Mono:wght@700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<link href="./vendor/fonts/g.css" rel="stylesheet">
+<link rel="stylesheet" href="./vendor/fa/css/all.min.css">
 <style>
 :root{
   --apache-yellow:#FFC72C;--apache-yellow-dark:#E0A800;--apache-red:#D22630;--apache-red-light:#FF1A1A;
@@ -1370,7 +1371,7 @@ $('impFile').addEventListener('change', async e => {
   $('impErr').textContent = '';
   try {
     if (/\.xlsx?$/i.test(f.name)) {
-      if (!window.XLSX) await loadScript('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js');
+      if (!window.XLSX) await loadScript('./vendor/xlsx.full.min.js');
       const buf = await f.arrayBuffer();
       // التاب اللي فيه أكتر عناوين من عناوين السجل (لو الملف فيه أكتر من تاب)
       const heads = XLSX.read(buf, { type: 'array', sheetRows: 6 });
@@ -1831,7 +1832,7 @@ $('oiFile').addEventListener('change', async e => {
   $('oiErr').textContent = ''; $('oiPick').textContent = f.name;
   try {
     if (/\.(xlsx|xlsm|xls)$/i.test(f.name)) {
-      if (!window.XLSX) await loadScript('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js');
+      if (!window.XLSX) await loadScript('./vendor/xlsx.full.min.js');
       const buf = await f.arrayBuffer();
       const heads = XLSX.read(buf, { type: 'array', sheetRows: 6 }), own = new Set(OT[TAB].aliases.map(hn));
       // الأولوية: تاب data، وبعدين أي تاب فيه عمود الجهة، وبعدين أول تاب

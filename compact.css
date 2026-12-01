@@ -1,7 +1,7 @@
 /* compact.css (v8) — عناصر أصغر ومن غير سكرول بالعرض. بيتحمّل في آخر كل صفحة فبيغلب على التنسيق القديم */
 html{font-size:14px}
 :root{--sidebar-w:200px}
-html,body{overflow-x:hidden;max-width:100%}
+html{overflow-x:hidden;max-width:100%}body{overflow-x:clip;max-width:100%}
 .main,.content,.wrap,.card,.panel{min-width:0!important;max-width:100%}
 .content{padding:14px!important}
 .wrap{max-width:none!important}
@@ -80,7 +80,7 @@ input,select,textarea{font-size:.8rem}
    v21 — ريسبونسيف كامل: كمبيوتر مضغوط واحترافي، وموبايل بيتفتح كأنه أبلكيشن
    =================================================================== */
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
-body{-webkit-tap-highlight-color:transparent;overscroll-behavior-y:none}
+body{-webkit-tap-highlight-color:transparent}html{overscroll-behavior-y:none}
 *{scrollbar-width:thin;scrollbar-color:#2a2a2a transparent}
 ::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-thumb{background:#2a2a2a;border-radius:8px}::-webkit-scrollbar-track{background:transparent}
 img,svg,canvas,video{max-width:100%}
@@ -178,3 +178,116 @@ tr.pg-h{display:none!important}
 .pg-more button.ghost{background:none;border-color:#333;color:#9a9a9a}
 .pg-more small{color:#777;font-size:.7rem}
 @media print{tr.pg-h{display:table-row!important}.pg-more{display:none!important}}
+
+/* ===================================================================
+   v23 — لمسة احترافية: جداول هادية وخط صغير، تابات واضحة، أزرار موحّدة
+   =================================================================== */
+body{font-feature-settings:"tnum" 1,"lnum" 1}
+/* الجداول */
+table{border-collapse:separate!important;border-spacing:0!important}
+thead th{background:rgba(255,255,255,.028)!important;color:#8d8d8d!important;font-weight:700!important;border-bottom:1px solid rgba(255,255,255,.07)!important;vertical-align:bottom}
+thead th:first-child{border-start-start-radius:8px}thead th:last-child{border-start-end-radius:8px}
+tbody td{border-bottom:1px solid rgba(255,255,255,.045)!important;vertical-align:middle}
+tbody tr{transition:background .15s}
+tbody tr:hover>td{background:rgba(255,199,44,.035)}
+tfoot td{border-top:1px solid rgba(255,199,44,.25)!important;font-weight:800}
+td small,td .sub{font-size:.62rem!important;color:#7d7d7d}
+@media(min-width:1025px){
+  th{font-size:.66rem!important;padding:7px 8px!important;line-height:1.3}
+  td{font-size:.74rem!important;padding:6px 8px!important;line-height:1.4}
+}
+@media(min-width:701px) and (max-width:1024px){th{font-size:.64rem!important}td{font-size:.7rem!important}}
+/* زرار جوه الجدول (زي «حدد التارجت») يبقى هادي مش صارخ */
+td .btn-primary.btn-sm,td .btn.btn-primary{background:transparent!important;color:var(--apache-yellow,#FFC72C)!important;border:1px solid rgba(255,199,44,.45)!important;box-shadow:none!important;padding:3px 10px!important;font-size:.68rem!important;min-height:0!important}
+td .btn-primary.btn-sm:hover,td .btn.btn-primary:hover{background:rgba(255,199,44,.12)!important}
+td .ic-btn,td .act button{opacity:.75;transition:opacity .15s}tr:hover td .ic-btn,tr:hover td .act button{opacity:1}
+/* الكروت */
+.card,.panel{border-color:rgba(255,255,255,.07)!important}
+.explain{border-inline-start:2px solid rgba(255,199,44,.5)!important;border-radius:6px!important}
+/* التابات لما متكفيش سطر واحد: بتتلف صفين بأسمائها بدل أيقونات وأرقام بس */
+nav.tabs-wrap.tabs-wrap,.tabs-wrap.tabs-wrap{flex-wrap:wrap!important;overflow:visible!important;width:auto!important;row-gap:5px!important}
+.tabs-wrap>*{flex:1 1 calc(33.333% - 6px)!important;min-width:calc(33.333% - 6px)!important;max-width:none!important;padding:7px 6px!important;font-size:.7rem!important;gap:5px!important}
+.tabs-wrap .tl{display:inline!important;overflow:hidden;text-overflow:ellipsis}
+@media(min-width:1025px){.tabs-wrap>*{flex-basis:calc(16.666% - 6px)!important;min-width:calc(16.666% - 6px)!important}}
+@media(min-width:701px) and (max-width:1024px){.tabs-wrap>*{flex-basis:calc(25% - 6px)!important;min-width:calc(25% - 6px)!important}}
+/* الموبايل: أزرار العنوان تنزل سطر تحته فالعنوان يبان كامل */
+@media(max-width:700px){
+  .topbar:has(.toolbar){flex-wrap:wrap!important;row-gap:6px!important}
+  .topbar .toolbar{order:9;width:100%;display:flex;flex-wrap:wrap;gap:6px!important;justify-content:flex-start}
+  .topbar .toolbar>*{flex:1 1 auto;min-height:34px!important}
+  .topbar .topbar-spacer{display:none}
+}
+/* اسم المطور */
+.dev-credit{display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;margin:18px auto 6px;padding:10px 12px;font-family:'Cairo',sans-serif;font-size:.7rem;color:#6f6f6f;text-align:center;border-top:1px solid rgba(255,255,255,.05);max-width:100%}
+.dev-credit b{color:#bdbdbd;font-weight:800;letter-spacing:.2px}
+.dev-credit a{color:var(--apache-yellow,#FFC72C);text-decoration:none;font-family:'JetBrains Mono',monospace;font-weight:700}
+.dev-credit i{color:var(--apache-yellow,#FFC72C)}
+.login-credit{position:static;border-top:1px solid rgba(255,255,255,.06);margin:18px 0 0;padding:12px 0 0}
+@media print{.dev-credit{display:none!important}}
+
+/* ===== v24: صفحة الدخول على الموبايل تيجي في شاشة واحدة ===== */
+@media (max-width:850px){
+  .login-wrapper{margin:10px 12px!important;max-width:420px!important;width:calc(100% - 24px)!important;border-radius:18px!important}
+  .login-wrapper .brand-side{flex-direction:row!important;gap:12px;padding:14px 16px!important;justify-content:center;align-items:center}
+  .login-wrapper .apache-logo{width:74px!important;max-width:74px!important;height:auto;margin:0!important}
+  .login-wrapper .brand-title{text-align:right!important}
+  .login-wrapper .brand-title h1{font-size:1.05rem!important;margin:0!important}
+  .login-wrapper .brand-title p{font-size:.74rem!important;margin-top:2px!important}
+  .login-wrapper .form-side{padding:16px 18px 12px!important}
+  .login-wrapper .form-header{margin-bottom:12px!important}
+  .login-wrapper .form-header h2{font-size:1.15rem!important;margin-bottom:2px!important}
+  .login-wrapper .form-header p{font-size:.72rem!important}
+  .login-wrapper .input-group{margin-bottom:10px!important}
+  .login-wrapper .input-group label{font-size:.74rem!important;margin-bottom:5px!important}
+  .login-wrapper .input-field{height:42px!important;padding-top:0!important;padding-bottom:0!important;font-size:.85rem!important;border-radius:11px!important}
+  .login-wrapper .form-actions{margin-bottom:12px!important;font-size:.76rem}
+  .login-wrapper .btn-submit{height:44px!important;padding:0!important;font-size:.92rem!important;border-radius:12px!important}
+  .login-wrapper .login-credit{margin-top:10px!important;padding-top:8px!important;font-size:.64rem!important}
+}
+
+/* ===== v24: صورة المستخدم = شعار أباتشي ===== */
+.user-avatar{font-size:0!important;color:transparent!important;background:#0b0b0b url("assets/apache.png") center/88% no-repeat!important;border:1px solid rgba(255,199,44,.4)!important;box-shadow:0 0 0 2px rgba(255,199,44,.08)}
+
+/* ===== v24: الموبايل أصغر وأقل سكرول ===== */
+@media (max-width:700px){
+  html{font-size:12.5px!important}
+  .content{padding:10px 10px 90px!important}
+  .card,.panel,.chart-card,.kpi-card,.stat-card{padding:11px!important;margin-bottom:10px!important;border-radius:14px!important}
+  .kpi,.kpi-card{padding:10px!important;min-height:0!important}
+  .kpi-grid,.stats-grid,.kpis{gap:8px!important}
+  .page-title{margin-bottom:8px!important}
+  .explain{padding:7px 10px!important;font-size:.72rem!important;margin-top:6px!important}
+  canvas{max-height:190px!important}
+  .chart-box,.chart-wrap{height:190px!important;min-height:0!important}
+  td,th{padding:6px 7px!important}
+  .btn{padding:7px 11px!important}
+  h3,.card-head h3,.panel-head h3{font-size:.92rem!important}
+  .dev-credit{margin-top:8px!important;padding:8px!important;font-size:.62rem!important}
+}
+.loader-credit{border:none!important;margin-top:22px!important;opacity:.9;font-size:.72rem!important}
+
+/* ===== v24: صفوف الجداول على الموبايل = كارت بعمودين (نص الطول) ===== */
+@media (max-width:700px){
+  table.rt tr{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:10px;row-gap:2px;padding:7px 10px!important;margin:0 0 6px!important}
+  table.rt td{padding:1px 0 1px 0!important;min-height:0!important;text-align:right!important;font-size:.76rem!important;display:flex!important;flex-direction:column;align-items:flex-start;overflow:hidden}
+  table.rt td::before{position:static!important;width:auto!important;font-size:.6rem!important;line-height:1.3;color:#7c7c7c;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+  table.rt td.nm,table.rt td[data-l=""]{grid-column:1/-1}
+  table.rt td.nm{font-size:.82rem!important;padding-bottom:4px!important;margin-bottom:2px}
+  table.rt td[data-l=""]{align-items:center}
+  table.rt td .prog{width:100%!important;min-width:0!important}
+}
+@media (max-width:700px){
+  table.rt tr{grid-template-columns:repeat(3,minmax(0,1fr))!important;column-gap:8px!important}
+  .kpi-top{margin-bottom:6px!important}
+  .kpi-icon{width:26px!important;height:26px!important;font-size:.72rem!important;border-radius:8px!important}
+  .kpi-value{font-size:1.12rem!important}
+  .kpi-label{margin-top:3px!important;font-size:.7rem!important}
+  .kpi-pending,.kpi-sub{font-size:.6rem!important;margin-top:3px!important}
+  .kpi-grid{gap:7px!important}
+  .section-title,.sec-title{margin:12px 0 7px!important;font-size:.88rem!important}
+}
+@media (max-width:700px){
+  table.rt tr.pg-h,table.rt tr[style*="display: none"],table.rt tr[style*="display:none"]{display:none!important}
+  table.rt td[data-l=""]{grid-column:auto!important;justify-content:center}
+  table.rt td[data-l=""] .btn,table.rt td[data-l=""] button{min-height:28px!important;padding:4px 9px!important;font-size:.68rem!important}
+}

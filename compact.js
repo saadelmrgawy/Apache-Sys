@@ -20,9 +20,9 @@
     });
     // فيه كلام متقصوص (…) أو التابات أعرض من الصف؟
     const cut = () => bar.scrollWidth > bar.clientWidth + 1 || [...bar.querySelectorAll('.tl')].some(e => e.offsetParent && e.scrollWidth > e.clientWidth + 1);
-    bar.classList.remove('fit1', 'fit2');
+    bar.classList.remove('fit1', 'fit2', 'tabs-wrap');
     if (cut()) bar.classList.add('fit1');
-    if (cut()) bar.classList.add('fit2');
+    if (cut()) { bar.classList.remove('fit1'); bar.classList.add('tabs-wrap'); }   // v23: بتتلف بأسمائها بدل أيقونات بس
   }
   const fitAll = () => document.querySelectorAll('.otabs,.tabs,.ptabs,.seg').forEach(fit);
   window.addEventListener('resize', () => requestAnimationFrame(fitAll));
@@ -128,6 +128,21 @@
     const out = sb.querySelector('a.nav-item[onclick*="logout"]');
     out ? sb.insertBefore(a, out) : sb.appendChild(a);
   }
-  const ready = () => { build(); setupInstall(); };
+  // ---------- v23: اسم المطور تحت كل صفحة ----------
+  const DEV = 'Eng_Saad_Elmrjawi', DEV_TEL = '+201001190450';
+  function credit() {
+    if (document.querySelector('.dev-credit')) return;
+    document.querySelectorAll('footer span, .footer span').forEach(s => { if (/الإصدار/.test(s.textContent)) s.textContent = 'الإصدار 23'; });
+    const d = document.createElement('div');
+    d.className = 'dev-credit';
+    d.innerHTML = `<i class="fas fa-code"></i><span>تصميم وتطوير</span><b dir="ltr">${DEV}</b><span>·</span><a href="tel:${DEV_TEL}" dir="ltr">${DEV_TEL}</a>`;
+    const lf = document.getElementById('loginForm');
+    const host = document.querySelector('.main') || (lf && lf.parentElement) || document.body;
+    if (!document.getElementById('sidebar')) d.classList.add('login-credit');
+    host.appendChild(d);
+    const lc = document.querySelector('.loader-content');
+    if (lc && !lc.querySelector('.dev-credit')) { const l = d.cloneNode(true); l.className = 'dev-credit loader-credit'; lc.appendChild(l); }
+  }
+  const ready = () => { build(); setupInstall(); credit(); };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ready); else ready();
 })();

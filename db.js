@@ -625,7 +625,7 @@ const DB = (() => {
     }
 
     // قراءة ملف Excel في Worker (عشان الصفحة متهنّجش مع الملفات الكبيرة) — بيختار التاب اللي عناوينه شبه السحبة
-    const XLSX_URL = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+    const XLSX_URL = './vendor/xlsx.full.min.js';
     function xlsxWorkerSrc() {
         return `importScripts('${XLSX_URL}');
 const hn=${hnorm.toString().replace(/clean\(s\)/, "String(s==null?'':s).trim()")};
