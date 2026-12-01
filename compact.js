@@ -1,0 +1,133 @@
+/* compact.js (v9) — على الموبايل كل صف في الجداول بيتعرض ككارت (اسم العمود جنب القيمة) بدل الأعمدة المزنوقة */
+(function () {
+  function label(t) {
+    if (t.classList.contains('no-cards')) return;
+    const hr = t.querySelector('thead tr:last-child'); if (!hr) return;
+    const names = [];
+    [...hr.children].forEach(th => { const n = (th.innerText || th.textContent || '').replace(/[▲▼]/g, '').replace(/\s+/g, ' ').trim(); for (let k = 0; k < (th.colSpan || 1); k++) names.push(n); });
+    t.classList.add('rt');
+    t.querySelectorAll('tbody tr, tfoot tr').forEach(tr => {
+      let i = 0;
+      [...tr.children].forEach(td => { if (!td.hasAttribute('data-l')) td.setAttribute('data-l', td.colSpan > 1 ? '' : (names[i] || '')); i += td.colSpan || 1; });
+    });
+  }
+  // v15: صف التابات يفضل سطر واحد: بنقيس العرض اللي محتاجه الكلام، ولو مش مكفّي بنصغّر (fit1) وبعدين أيقونات بس (fit2)
+  function fit(bar) {
+    const tabs = [...bar.children]; if (!tabs.length || !bar.clientWidth) return;
+    tabs.forEach(t => {
+      [...t.childNodes].forEach(n => { if (n.nodeType === 3 && n.textContent.trim()) { const s = document.createElement('span'); s.className = 'tl'; s.textContent = n.textContent.trim(); n.replaceWith(s); } });
+      if (!t.title) t.title = (t.textContent || '').replace(/\s+/g, ' ').trim();
+    });
+    // فيه كلام متقصوص (…) أو التابات أعرض من الصف؟
+    const cut = () => bar.scrollWidth > bar.clientWidth + 1 || [...bar.querySelectorAll('.tl')].some(e => e.offsetParent && e.scrollWidth > e.clientWidth + 1);
+    bar.classList.remove('fit1', 'fit2');
+    if (cut()) bar.classList.add('fit1');
+    if (cut()) bar.classList.add('fit2');
+  }
+  const fitAll = () => document.querySelectorAll('.otabs,.tabs,.ptabs,.seg').forEach(fit);
+  window.addEventListener('resize', () => requestAnimationFrame(fitAll));
+  // v21: أي جدول فيه أكتر من 10 أسماء بيظهر أول 10 وتحته «إظهار المزيد» (الجداول اللي ليها زرار خاص بيها عليها data-pg="own")
+  const PG = 10;
+  function pager(t) {
+    if (t.dataset.pg === 'own' || t.closest('[data-pg="own"]')) return;
+    const tb = t.tBodies[0]; if (!tb) return;
+    const first = tb.rows[0];
+    if (t._pgFirst !== first) { t._pgFirst = first; t._pgLim = PG; } // الجدول اتعمل من جديد (تاب تاني / فلتر) → نرجع لأول 10
+    const rows = [...tb.rows].filter(r => !(r.style.display === 'none'));
+    const lim = t._pgLim || PG;
+    rows.forEach((r, i) => r.classList.toggle('pg-h', i >= lim));
+    const host = t.closest('.tbl-wrap,.table-wrap,.tw,.f-scroll,.an-scroll,.day-tbl') || t;
+    let box = host.nextElementSibling && host.nextElementSibling.classList.contains('pg-more') ? host.nextElementSibling : null;
+    const left = rows.length - lim;
+    if (rows.length <= PG) { if (box) box.remove(); return; }
+    if (!box) { box = document.createElement('div'); box.className = 'pg-more'; host.after(box); }
+    box._t = t;
+    const sig = rows.length + '|' + lim;
+    if (box._sig === sig) return; box._sig = sig;
+    box.innerHTML = (left > 0 ? `<button type="button" data-a="more"><i class="fas fa-chevron-down"></i> إظهار المزيد (${Math.min(PG, left)})</button>` : '')
+      + (lim > PG ? '<button type="button" class="ghost" data-a="less"><i class="fas fa-chevron-up"></i> إظهار أقل</button>' : '')
+      + `<small>ظاهر ${Math.min(lim, rows.length)} من ${rows.length}</small>`;
+    box.onclick = e => { const b = e.target.closest('button'); if (!b) return; const T = box._t;
+      T._pgLim = b.dataset.a === 'more' ? (T._pgLim || PG) + PG : PG; box._sig = ''; pager(T);
+      if (b.dataset.a === 'less') host.scrollIntoView({ block: 'nearest' }); };
+  }
+  const all = () => {
+    document.querySelectorAll('.pg-more').forEach(b => { if (!b._t || !b._t.isConnected) b.remove(); });
+    document.querySelectorAll('table').forEach(t => { label(t); pager(t); }); fitAll();
+  };
+  let pend = false;
+  const run = () => { if (pend) return; pend = true; requestAnimationFrame(() => { pend = false; all(); }); };
+  new MutationObserver(run).observe(document.documentElement, { childList: true, subtree: true });
+  document.addEventListener('DOMContentLoaded', all);
+})();
+
+/* v21 — على الموبايل/التابلت: شريط تنقل تحت زي الأبلكيشن + تسطيب السيستم كأبلكيشن (PWA) */
+(function () {
+  const ITEMS = [
+    ['dashboard.html', 'fa-chart-pie', 'الرئيسية'],
+    ['couriers.html', 'fa-sitemap', 'طلبات'],
+    ['shifts.html', 'fa-file-lines', 'السحبة'],
+    ['supervisors.html', 'fa-ranking-star', 'الأداء'],
+    ['month-targets.html', 'fa-bullseye', 'التارجت'],
+  ];
+  const page = () => (location.pathname.split('/').pop() || 'index.html').toLowerCase();
+  // الصنف ده بيظهر للمستخدم؟ (المشاهد مثلاً مش بيشوف كل الصفحات) — بنقرا ده من القائمة الجانبية نفسها
+  function allowed(href) {
+    const a = document.querySelector('.sidebar a.nav-item[href$="' + href + '"]');
+    return a && getComputedStyle(a).display !== 'none';
+  }
+  function openMore(e) {
+    if (e) e.preventDefault();
+    if (typeof window.toggleSidebar === 'function') window.toggleSidebar();
+    else { const sb = document.getElementById('sidebar'); sb && sb.classList.toggle('open'); }
+  }
+  let sig = '';
+  function build() {
+    if (!document.getElementById('sidebar')) return; // صفحة الدخول ملهاش شريط
+    const cur = page();
+    const list = ITEMS.filter(i => allowed(i[0]));
+    const s = list.map(i => i[0]).join(',') + '|' + cur;
+    let nav = document.querySelector('.app-nav');
+    if (nav && s === sig) return;
+    sig = s;
+    if (!nav) { nav = document.createElement('nav'); nav.className = 'app-nav'; nav.setAttribute('aria-label', 'التنقل'); document.body.appendChild(nav); }
+    nav.innerHTML = list.map(i => `<a href="./${i[0]}" class="${cur === i[0] ? 'on' : ''}"><i class="fas ${i[1]}"></i><span>${i[2]}</span></a>`).join('')
+      + `<a href="#" class="${cur === 'settings.html' ? 'on' : ''}" data-more><i class="fas fa-bars"></i><span>المزيد</span></a>`;
+    nav.querySelector('[data-more]').addEventListener('click', openMore);
+  }
+  // الصلاحيات (is-viewer) بتتحدد بعد ما الصفحة تحمل، فبنعيد البناء لما تتغير
+  new MutationObserver(() => requestAnimationFrame(build)).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+  window.addEventListener('load', build);
+
+  // ---------- تسطيب كأبلكيشن ----------
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || ['localhost', '127.0.0.1'].includes(location.hostname))) {
+    window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => { }));
+  }
+  let deferred = null;
+  const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; setupInstall(); });
+  window.addEventListener('appinstalled', () => { deferred = null; document.querySelectorAll('.app-install').forEach(x => x.remove()); });
+  function setupInstall() {
+    const sb = document.getElementById('sidebar');
+    if (!sb || standalone() || sb.querySelector('.app-install')) return;
+    if (!deferred && !isIOS) return;
+    const a = document.createElement('a');
+    a.href = '#'; a.className = 'nav-item v-ok app-install';
+    a.innerHTML = '<i class="fas fa-mobile-screen-button"></i><span>سطّب السيستم كأبلكيشن</span>';
+    a.addEventListener('click', async e => {
+      e.preventDefault();
+      if (deferred) { deferred.prompt(); try { await deferred.userChoice; } catch (_) { } deferred = null; a.remove(); return; }
+      if (document.querySelector('.app-ios-tip')) return;
+      const tip = document.createElement('div'); tip.className = 'app-ios-tip';
+      tip.innerHTML = '<button aria-label="إغلاق">✕</button>على الآيفون: دوس على زرار <b>المشاركة</b> <i class="fas fa-arrow-up-from-bracket"></i> تحت في سفاري، وبعدين <b>إضافة إلى الشاشة الرئيسية</b>. هيظهر لك أيقونة أباتشي وتفتحه كأنه أبلكيشن.';
+      tip.querySelector('button').onclick = () => tip.remove();
+      document.body.appendChild(tip);
+      if (typeof window.toggleSidebar === 'function' && sb.classList.contains('open')) window.toggleSidebar();
+    });
+    const out = sb.querySelector('a.nav-item[onclick*="logout"]');
+    out ? sb.insertBefore(a, out) : sb.appendChild(a);
+  }
+  const ready = () => { build(); setupInstall(); };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ready); else ready();
+})();

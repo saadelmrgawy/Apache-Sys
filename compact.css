@@ -1,0 +1,180 @@
+/* compact.css (v8) — عناصر أصغر ومن غير سكرول بالعرض. بيتحمّل في آخر كل صفحة فبيغلب على التنسيق القديم */
+html{font-size:14px}
+:root{--sidebar-w:200px}
+html,body{overflow-x:hidden;max-width:100%}
+.main,.content,.wrap,.card,.panel{min-width:0!important;max-width:100%}
+.content{padding:14px!important}
+.wrap{max-width:none!important}
+.topbar{padding:10px 16px!important}
+.page-title h2{font-size:1.15rem!important}
+.page-title p{font-size:.72rem!important}
+.card,.panel{padding:12px 14px!important;border-radius:14px!important}
+.btn{padding:7px 12px!important;font-size:.78rem!important;border-radius:10px!important;gap:6px!important}
+.btn-sm{padding:5px 10px!important;font-size:.72rem!important}
+.kpi,.stat,.kpi-card{padding:10px 12px!important}
+.kpi .v,.stat .v,.kpi-card .v{font-size:1.15rem!important}
+.nav-item{padding:8px 11px!important;font-size:.8rem!important}
+/* الجداول: بتتلف جوه الشاشة بدل ما تتسحب بالعرض */
+table{min-width:0!important;width:100%!important;table-layout:auto}
+table[style*="min-width"]{min-width:0!important}
+th,td{white-space:normal!important;min-width:0!important;padding:6px 6px!important;font-size:.74rem!important;line-height:1.35;word-break:normal;overflow-wrap:anywhere}
+th{font-size:.68rem!important}
+td[style*="min-width"],th[style*="min-width"]{min-width:0!important}
+.tbl-wrap,.table-wrap,.tw{overflow-x:visible!important;max-width:100%}
+.prog{min-width:50px!important}
+.num{font-size:.74rem!important}
+.ic-btn{width:26px!important;height:26px!important}
+.act button{width:26px!important;height:26px!important}
+.search{min-width:150px!important}
+.sel{max-width:160px;padding:7px 9px!important}
+input,select,textarea{font-size:.8rem}
+@media(max-width:900px){
+  html{font-size:13px}
+  th,td{padding:4px 3px!important;font-size:.68rem!important}
+  .hide-sm{display:none!important}
+}
+/* v15: صفوف التابات = سطر واحد على قد الشاشة من غير سكرول. لما المساحة تضيق الكلام بيصغر، ولو ضاقت أكتر التابات بتبقى أيقونة + رقم (والتاب المفتوح بيفضل باسمه) */
+.otabs,.tabs,nav.tabs,.seg,.ptabs{flex-wrap:nowrap!important;overflow:hidden!important;max-width:100%}
+.otabs>*,.tabs>*,.seg>*,.ptabs>*{transition:background .2s,color .2s!important;flex:1 1 auto!important;min-width:0!important;justify-content:center;white-space:nowrap;overflow:hidden}
+.otabs .tl,.tabs .tl,.seg .tl,.ptabs .tl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.otabs .n,.tabs .n,.ptabs .n{flex-shrink:0}
+.fit1>*{padding-left:6px!important;padding-right:6px!important;gap:4px!important;font-size:.7rem!important}
+.fit1 .n{padding:1px 5px!important;font-size:.6rem!important}
+.fit2>*:not(.on):has(>i) .tl{display:none}
+.fit2>*{flex:0 1 auto!important}.fit2>.on{flex:1 1 auto!important}
+.fit-m>*{flex:0 0 auto!important}.fit-m .tl{overflow:visible!important}
+.f-scroll,.an-scroll{overflow-x:visible!important}
+/* تبسيط: الشرح الطويل بيظهر لما تقف بالماوس بدل ما يملا الشاشة */
+.kpi-sub{display:none!important}
+/* v10: شرح قصير بالعامية تحت كل رسم أو تحليل */
+.explain{display:block!important;font-size:.72rem!important;color:#a3a3a3!important;line-height:1.75!important;margin-top:8px!important;padding:6px 10px!important;background:rgba(255,255,255,.03)!important;border:none!important;border-radius:8px!important}
+.explain i{color:var(--apache-yellow,#FFC72C);margin-inline-end:6px}
+.kpi-icon{width:30px!important;height:30px!important;font-size:.8rem!important}
+.kpi-value{font-size:1.15rem!important}
+@media(max-width:900px){.f-scroll table th:nth-child(n+7),.f-scroll table td:nth-child(n+7){font-size:.6rem!important}}
+/* v9 — الموبايل والتابلت الصغير: الجداول بتتحول لكروت */
+@media(max-width:700px){
+  table.rt thead{display:none!important}
+  table.rt,table.rt tbody,table.rt tfoot,table.rt tr{display:block!important;width:100%!important}
+  table.rt tr{border:1px solid #262626!important;border-radius:12px;margin:0 0 8px;padding:6px 10px;background:rgba(255,255,255,.025)}
+  table.rt tfoot tr{border-color:rgba(255,199,44,.35)!important}
+  table.rt td{display:block!important;position:relative;border:none!important;padding:3px 46% 3px 0!important;text-align:left!important;font-size:.8rem!important;min-height:22px}
+  table.rt td::before{content:attr(data-l);position:absolute;right:0;top:4px;width:44%;color:#8a8a8a;font-weight:700;font-size:.7rem;text-align:right;white-space:normal}
+  table.rt td[data-l=""]{padding-right:0!important;text-align:center!important}
+  table.rt td[data-l="#"]{display:none!important}
+  table.rt td[data-l=""]::before{display:none}
+  table.rt td:empty{display:none!important}
+  table.rt td.nm{padding-right:0!important;text-align:right!important;font-size:.9rem!important;padding-bottom:5px!important;border-bottom:1px solid #1f1f1f!important;margin-bottom:3px}
+  table.rt td.nm::before{display:none}
+  table.rt td.nm small{display:block}
+  table.rt .prog{min-width:90px!important;display:inline-block;width:60%;vertical-align:middle}
+  .tbl-wrap{max-height:none!important}
+  .btn,.btn-sm{min-height:34px}
+  .ic-btn,.act button{width:34px!important;height:34px!important}
+  .modal-box{max-width:100%!important;margin:0 8px;padding:16px!important;max-height:92vh;overflow-y:auto}
+  .page-title h2{font-size:1rem!important}
+  .kpis,.kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
+
+/* ===================================================================
+   v21 — ريسبونسيف كامل: كمبيوتر مضغوط واحترافي، وموبايل بيتفتح كأنه أبلكيشن
+   =================================================================== */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{-webkit-tap-highlight-color:transparent;overscroll-behavior-y:none}
+*{scrollbar-width:thin;scrollbar-color:#2a2a2a transparent}
+::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-thumb{background:#2a2a2a;border-radius:8px}::-webkit-scrollbar-track{background:transparent}
+img,svg,canvas,video{max-width:100%}
+canvas{height:auto}
+
+/* ---------- الكمبيوتر: محتوى أصغر وأكثف ---------- */
+@media(min-width:1025px){
+  html{font-size:13px}
+  :root{--sidebar-w:188px}
+  .content{padding:14px 18px!important}
+  .topbar{padding:8px 18px!important;min-height:52px}
+  .page-title h2{font-size:1.05rem!important}
+  .card,.panel{padding:11px 13px!important;border-radius:12px!important}
+  .kpi-grid,.kpis{gap:10px!important}
+  .nav-item{padding:7px 10px!important;font-size:.78rem!important;border-radius:9px!important}
+  .nav-label{font-size:.6rem!important;margin:8px 6px 3px!important}
+  th,td{padding:5px 6px!important}
+  .modal-box{padding:18px!important}
+}
+@media(min-width:1700px){html{font-size:13.5px}.content{padding:16px 24px!important}}
+
+/* ---------- تابلت وموبايل: شريط تنقل تحت زي الأبلكيشن ---------- */
+.app-nav,.app-more-hint{display:none}
+@media(max-width:1024px){
+  html{font-size:clamp(12.5px,11.4px + .35vw,13.5px)}
+  .main{padding-bottom:calc(64px + env(safe-area-inset-bottom))!important;min-height:100dvh}
+  .topbar{position:sticky!important;top:0;z-index:120;padding:8px 12px!important;padding-top:calc(8px + env(safe-area-inset-top))!important;gap:8px!important;background:rgba(0,0,0,.82)!important;backdrop-filter:blur(18px) saturate(140%);-webkit-backdrop-filter:blur(18px) saturate(140%);min-height:50px}
+  .topbar .burger{display:none!important}
+  .page-title{min-width:0;flex:1 1 auto}
+  .page-title h2{font-size:1.02rem!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .page-title p{display:none!important}
+  .content{padding:10px!important}
+  .card,.panel{padding:10px 11px!important;border-radius:14px!important}
+  .toast{bottom:calc(76px + env(safe-area-inset-bottom))!important;max-width:calc(100vw - 24px);padding:10px 16px!important;font-size:.8rem}
+  .sidebar{z-index:600!important;width:min(280px,84vw)!important;padding-top:calc(10px + env(safe-area-inset-top))!important;padding-bottom:calc(10px + env(safe-area-inset-bottom))!important;box-shadow:-20px 0 50px rgba(0,0,0,.6)}
+  .sidebar-overlay{z-index:590!important}
+  .sidebar .nav-item{padding:11px 12px!important;font-size:.88rem!important}
+  .app-nav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:300;height:calc(60px + env(safe-area-inset-bottom));padding:0 4px env(safe-area-inset-bottom);background:rgba(8,8,8,.92);backdrop-filter:blur(20px) saturate(150%);-webkit-backdrop-filter:blur(20px) saturate(150%);border-top:1px solid #222;user-select:none;-webkit-user-select:none}
+  .app-nav a{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:#8a8a8a;text-decoration:none;font-family:'Cairo',sans-serif;font-size:10.5px;font-weight:800;position:relative;transition:color .2s}
+  .app-nav a i{font-size:17px;line-height:1;transition:transform .2s}
+  .app-nav a span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 2px}
+  .app-nav a.on{color:var(--apache-yellow,#FFC72C)}
+  .app-nav a.on::before{content:'';position:absolute;top:0;left:22%;right:22%;height:3px;border-radius:0 0 4px 4px;background:var(--apache-yellow,#FFC72C)}
+  .app-nav a.on i{transform:translateY(-1px) scale(1.08)}
+  .app-nav a:active i{transform:scale(.88)}
+  /* المودال بيطلع من تحت زي شيت الأبلكيشن */
+  .modal{align-items:flex-end!important;padding:0!important;z-index:700!important}
+  .modal-box{max-width:100%!important;width:100%!important;margin:0!important;border-radius:20px 20px 0 0!important;max-height:90dvh!important;padding:16px 14px 0!important;animation:sheetUp .28s cubic-bezier(.16,1,.3,1)!important}
+  .modal-box::before{content:'';display:block;width:42px;height:4px;border-radius:4px;background:#333;margin:-6px auto 10px}
+  .modal-box>*:last-child{margin-bottom:0}.modal-box::after{content:'';display:block;height:calc(16px + env(safe-area-inset-bottom))}
+  .modal-actions{position:sticky;bottom:0;background:#0f0f0f;z-index:2;margin-left:-14px;margin-right:-14px;padding:12px 14px calc(12px + env(safe-area-inset-bottom))!important;box-shadow:0 -10px 20px rgba(0,0,0,.5)}
+  .modal-box:has(.modal-actions)::after{display:none}
+}
+@keyframes sheetUp{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
+
+/* ---------- موبايل ---------- */
+@media(max-width:700px){
+  .content{padding:8px!important}
+  .card,.panel{padding:10px!important;border-radius:14px!important;margin-bottom:10px}
+  .kpi-grid,.kpis{gap:8px!important}
+  .kpi,.stat,.kpi-card{padding:9px 10px!important;border-radius:12px!important}
+  .kpi-value,.kpi .v,.stat .v,.kpi-card .v{font-size:1.05rem!important}
+  .btn{min-height:38px;padding:8px 12px!important}
+  .btn-sm{min-height:34px}
+  input,select,textarea{min-height:38px;font-size:.88rem}
+  input[type=checkbox],input[type=radio]{min-height:0}
+  .search{min-width:0!important;width:100%}
+  .sel{max-width:100%}
+  .explain{font-size:.7rem!important}
+  h3{font-size:.95rem}
+}
+@media(max-width:380px){
+  .app-nav a{font-size:9.5px}
+  .app-nav a i{font-size:16px}
+  .kpi-grid,.kpis{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
+/* لما يتفتح كأبلكيشن متسطّب */
+@media(display-mode:standalone){
+  body{user-select:none;-webkit-user-select:none}
+  input,textarea,td,.selectable,[contenteditable]{user-select:text;-webkit-user-select:text}
+}
+/* زرار تسطيب الأبلكيشن في القائمة */
+.nav-item.app-install{color:var(--apache-yellow,#FFC72C)!important}
+.app-ios-tip{position:fixed;left:12px;right:12px;bottom:calc(72px + env(safe-area-inset-bottom));z-index:9998;background:#111;border:1px solid #333;border-top:3px solid var(--apache-yellow,#FFC72C);border-radius:14px;padding:12px 14px;font-family:'Cairo',sans-serif;font-size:.82rem;line-height:1.8;color:#eee;box-shadow:0 12px 40px rgba(0,0,0,.6)}
+.app-ios-tip b{color:var(--apache-yellow,#FFC72C)}
+.app-ios-tip button{float:left;background:none;border:none;color:#888;font-size:1rem;cursor:pointer}
+
+/* v21: الجداول من غير فريم ومن غير سحب — بتتعرض على قد الصفحة، وكل 10 أسماء زرار «إظهار المزيد» */
+.tbl-wrap,.table-wrap,.tw,.f-scroll,.an-scroll,.day-tbl{border:none!important;border-radius:0!important;max-height:none!important;overflow:visible!important;box-shadow:none!important;min-height:0!important}
+.tbl-wrap thead th,.f-scroll thead th,.an-scroll thead th{position:static!important}
+tr.pg-h{display:none!important}
+.pg-more{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;margin:8px 0 2px;font-family:'Cairo',sans-serif}
+.pg-more button{background:rgba(255,199,44,.08);border:1px solid rgba(255,199,44,.35);color:var(--apache-yellow,#FFC72C);border-radius:999px;padding:6px 16px;font:800 .76rem 'Cairo',sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:6px;min-height:32px}
+.pg-more button:hover{background:rgba(255,199,44,.16)}
+.pg-more button.ghost{background:none;border-color:#333;color:#9a9a9a}
+.pg-more small{color:#777;font-size:.7rem}
+@media print{tr.pg-h{display:table-row!important}.pg-more{display:none!important}}
