@@ -122,7 +122,7 @@
   const DEV = 'Eng_Saad_Elmrjawi', DEV_TEL = '+201001190450';
   function credit() {
     if (document.querySelector('.dev-credit')) return;
-    document.querySelectorAll('footer span, .footer span').forEach(s => { if (/الإصدار/.test(s.textContent)) s.textContent = 'الإصدار 25'; });
+    document.querySelectorAll('footer span, .footer span').forEach(s => { if (/الإصدار/.test(s.textContent)) s.textContent = 'الإصدار 27'; });
     const d = document.createElement('div');
     d.className = 'dev-credit';
     d.innerHTML = `<i class="fas fa-code"></i><span>تصميم وتطوير</span><b dir="ltr">${DEV}</b><span>·</span><a href="tel:${DEV_TEL}" dir="ltr">${DEV_TEL}</a>`;
@@ -187,4 +187,44 @@
     if (!seen && /dashboard\.html$/i.test(location.pathname)) setTimeout(open, 900);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();
+
+/* v26 — على الموبايل: التابات الكتير بتبقى زرار واحد مرتب بيفتح قايمة من تحت (بدل صفوف أزرار مش متساوية) */
+(function () {
+  const MQ = matchMedia('(max-width:700px)');
+  const SEL = '.otabs.tabs-wrap,.tabs.tabs-wrap,.ptabs.tabs-wrap';
+  const items = bar => [...bar.children].filter(c => c.offsetParent !== null || c.dataset.tpHidden === '1').filter(c => getComputedStyle(c).display !== 'none' || c.dataset.tpHidden === '1');
+  const active = bar => [...bar.children].find(c => c.classList.contains('on') || c.classList.contains('active') || c.getAttribute('aria-selected') === 'true') || bar.children[0];
+  function closeSheet() { const s = document.querySelector('.tp-sheet'); if (s) { s.classList.remove('on'); setTimeout(() => s.remove(), 200); } }
+  function openSheet(bar) {
+    closeSheet();
+    const s = document.createElement('div'); s.className = 'tp-sheet';
+    const cur = active(bar);
+    const list = [...bar.children].filter(c => c.style.display !== 'none');
+    s.innerHTML = '<div class="tp-box"><div class="tp-grab"></div><div class="tp-list"></div></div>';
+    const L = s.querySelector('.tp-list');
+    list.forEach(c => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'tp-item' + (c === cur ? ' on' : '');
+      b.innerHTML = c.innerHTML; b.onclick = () => { closeSheet(); c.click(); };
+      L.appendChild(b);
+    });
+    s.addEventListener('click', e => { if (e.target === s) closeSheet(); });
+    document.body.appendChild(s); requestAnimationFrame(() => s.classList.add('on'));
+  }
+  function sync(bar) {
+    let btn = bar.previousElementSibling && bar.previousElementSibling.classList.contains('tp-btn') ? bar.previousElementSibling : null;
+    const n = [...bar.children].filter(c => c.style.display !== 'none').length;
+    const use = MQ.matches && n > 4 && bar.offsetParent !== null || (btn && MQ.matches && n > 4 && bar.classList.contains('tp-off'));
+    if (!use) { if (btn) btn.remove(); bar.classList.remove('tp-off'); return; }
+    if (!btn) { btn = document.createElement('button'); btn.type = 'button'; btn.className = 'tp-btn'; bar.before(btn); btn.onclick = () => openSheet(bar); }
+    bar.classList.add('tp-off');
+    const cur = active(bar); const html = (cur ? cur.innerHTML : '') + '<i class="fas fa-chevron-down tp-caret"></i>';
+    if (btn._h !== html) { btn._h = html; btn.innerHTML = html; }
+  }
+  const all = () => document.querySelectorAll(SEL).forEach(sync);
+  let pend = false;
+  const run = () => { if (pend) return; pend = true; setTimeout(() => { pend = false; all(); }, 60); };
+  new MutationObserver(muts => { if (muts.some(m => !(m.target.closest && m.target.closest('.tp-btn,.tp-sheet')))) run(); }).observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'style'] });
+  MQ.addEventListener ? MQ.addEventListener('change', all) : MQ.addListener(all);
+  window.addEventListener('load', all); document.addEventListener('DOMContentLoaded', all);
 })();

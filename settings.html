@@ -207,6 +207,33 @@ html.is-viewer .nav-item:not(.v-ok),html.is-viewer .nav-label{display:none}
 .u-card .av.viewer{background:linear-gradient(135deg,#34d399,#059669);color:#fff}
 .u-card .scope{font-size:.68rem;color:#9adbc2;margin-top:6px;line-height:1.5}
 .u-card .acts{display:flex;flex-direction:column;gap:4px}
+/* v26: كارت المستخدم — تليفون + باسورد + واتساب */
+.u-card{flex-wrap:wrap;align-items:flex-start}
+.u-bar{flex-basis:100%;display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding-top:10px;border-top:1px dashed var(--apache-border)}
+.u-pill{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:4px 10px;border:1px solid var(--apache-border);border-radius:10px;font-size:.72rem;background:rgba(0,0,0,.35);color:#ddd;direction:ltr;max-width:100%}
+.u-pill i{color:var(--text-muted);font-size:.7rem}
+.u-pill code{font-family:'JetBrains Mono',monospace;font-size:.74rem;color:var(--apache-yellow);letter-spacing:.5px}
+.u-pill.none{color:#777;direction:rtl}
+.u-ib{width:30px;height:30px;border-radius:8px;border:0;background:transparent;color:#aaa;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;font-size:.78rem}
+.u-ib:hover{background:rgba(255,255,255,.07);color:#fff}
+.wa-btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:34px;padding:6px 14px;border-radius:10px;border:0;cursor:pointer;background:#25D366;color:#04210f;font-weight:900;font-size:.76rem;text-decoration:none;font-family:inherit;white-space:nowrap}
+.wa-btn:hover{background:#1ebe5b}
+.wa-btn.off{background:rgba(37,211,102,.1);color:#5fd38f;border:1px dashed rgba(37,211,102,.4)}
+.u-bar .wa-btn{margin-inline-start:auto}
+.pw-btn{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:6px 12px;border-radius:10px;border:1px solid var(--apache-border);background:rgba(255,255,255,.03);color:#ddd;font-weight:800;font-size:.72rem;cursor:pointer;font-family:inherit}
+.pw-btn:hover{border-color:var(--apache-yellow);color:var(--apache-yellow)}
+.nid-warn{display:flex;gap:10px;align-items:flex-start;border:1px solid rgba(245,158,11,.35);background:rgba(245,158,11,.07);color:#fcd38a;border-radius:12px;padding:10px 12px;font-size:.76rem;line-height:1.8;margin-bottom:14px}
+.bk-ph{font-family:'JetBrains Mono',monospace;direction:ltr;font-size:.72rem;color:#ccc;white-space:nowrap}
+.bk-ph.none{color:#666;font-family:inherit}
+@media(max-width:720px){
+  .users-grid{grid-template-columns:1fr}
+  .u-bar .wa-btn{flex:1 1 100%;margin:0}
+  #bulkList table.t thead{display:none}
+  #bulkList table.t,#bulkList table.t tbody,#bulkList table.t tr,#bulkList table.t td{display:block;width:100%}
+  #bulkList table.t tr{border:1px solid var(--apache-border);border-radius:12px;padding:8px 10px;margin-bottom:8px;position:relative}
+  #bulkList table.t td{border:0;padding:3px 0}
+  #bulkList table.t td.bk-ck{position:absolute;top:8px;left:10px;width:auto}
+}
 .edit{width:36px;height:36px;border-radius:10px;color:var(--apache-yellow);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:.25s;flex-shrink:0}
 .edit:hover{background:rgba(255,199,44,.12)}
 .seg.three{grid-template-columns:repeat(3,1fr)}
@@ -305,10 +332,13 @@ html.is-viewer .nav-item:not(.v-ok),html.is-viewer .nav-label{display:none}
     <!-- حسابي -->
     <section class="pane on" id="pane-account"><form class="card" onsubmit="saveSettings(event)">
       <div class="card-head"><div><h3><span class="bar"></span> بيانات الدخول</h3><p>تعديل بيانات حسابك الشخصي وكلمة المرور</p></div></div>
+      <div class="nid-warn" id="nidWarn" style="display:none"><i class="fas fa-shield-halved" style="margin-top:4px"></i><div><b>سجّل رقمك القومي.</b> لو نسيت الباسورد في أي وقت، تقدر ترجّعه بنفسك من «نسيت كلمة المرور؟» في صفحة الدخول باسم المستخدم والرقم القومي.</div></div>
       <div class="grid2">
         <div class="field"><label>الاسم الكامل</label><div class="input-wrap"><input type="text" id="setFullName" class="input-field"><i class="fas fa-signature input-icon"></i></div></div>
         <div class="field"><label>اسم المستخدم</label><div class="input-wrap"><input type="text" id="setUsername" class="input-field ltr" required><i class="fas fa-user input-icon"></i></div></div>
-        <div class="field"><label>الرقم القومي (14 رقم)</label><div class="input-wrap"><input type="text" id="setNid" class="input-field ltr" maxlength="14" inputmode="numeric" required><i class="fas fa-id-card input-icon"></i></div></div>
+        <div class="field"><label>الرقم القومي (14 رقم)</label><div class="input-wrap"><input type="text" id="setNid" class="input-field ltr" maxlength="14" inputmode="numeric" required><i class="fas fa-id-card input-icon"></i></div>
+          <div class="hint">بيتطلب لو نسيت الباسورد وعايز تغيّره بنفسك من صفحة الدخول.</div></div>
+        <div class="field"><label>رقم الموبايل (واتساب)</label><div class="input-wrap"><input type="tel" id="setPhone" class="input-field ltr" maxlength="16" inputmode="tel" placeholder="01xxxxxxxxx"><i class="fab fa-whatsapp input-icon"></i></div></div>
         <div class="field"><label>كلمة المرور الجديدة</label>
           <div class="input-wrap"><input type="password" id="setPassword" class="input-field ltr pw" placeholder="اتركها فارغة بدون تغيير" autocomplete="new-password" oninput="strength(this.value)"><i class="fas fa-lock input-icon"></i><i class="fas fa-eye eye" onclick="toggleEye(this)"></i></div>
           <div class="meter" id="meter"><i></i><i></i><i></i><i></i></div><div class="hint" id="pwHint"></div></div>
@@ -422,6 +452,7 @@ html.is-viewer .nav-item:not(.v-ok),html.is-viewer .nav-label{display:none}
     <div class="field"><label>الاسم الكامل</label><div class="input-wrap"><input type="text" id="newFullName" class="input-field"><i class="fas fa-signature input-icon"></i></div></div>
     <div class="field"><label>اسم المستخدم</label><div class="input-wrap"><input type="text" id="newUsername" class="input-field ltr" required autocomplete="off"><i class="fas fa-user input-icon"></i></div></div>
     <div class="field"><label>الرقم القومي (14 رقم) <span id="nidOpt" style="color:#777;font-weight:600"></span></label><div class="input-wrap"><input type="text" id="newNid" class="input-field ltr" maxlength="14" inputmode="numeric"><i class="fas fa-id-card input-icon"></i></div></div>
+    <div class="field"><label>رقم الموبايل (واتساب) <span style="color:#777;font-weight:600">اختياري</span></label><div class="input-wrap"><input type="tel" id="newPhone" class="input-field ltr" maxlength="16" inputmode="tel" placeholder="01xxxxxxxxx"><i class="fab fa-whatsapp input-icon"></i></div></div>
     <div class="field"><label id="pwLbl">كلمة المرور (6 أحرف على الأقل)</label><div class="input-wrap"><input type="password" id="newPassword" class="input-field ltr pw" autocomplete="new-password"><i class="fas fa-lock input-icon"></i><i class="fas fa-eye eye" onclick="toggleEye(this)"></i></div></div>
     <div class="field"><label>الصلاحية</label>
       <div class="seg three"><input type="radio" name="role" id="r3" value="viewer" onchange="roleChanged()"><label for="r3"><i class="fas fa-eye"></i> مشاهد</label>
@@ -460,6 +491,22 @@ html.is-viewer .nav-item:not(.v-ok),html.is-viewer .nav-label{display:none}
       <button type="button" class="btn btn-primary" id="bulkGo" onclick="bulkCreate()"><i class="fas fa-check"></i> عمل الحسابات المختارة</button></div>
   </div>
 </div>
+<!-- v26: باسورد جديد + رسالة واتساب -->
+<div class="modal" id="pwModal" onclick="if(event.target===this)closeModals()">
+  <div class="modal-box" style="max-width:440px">
+    <h4><i class="fas fa-key" style="color:var(--apache-yellow)"></i> <span id="pwmTitle">باسورد جديد</span></h4>
+    <div class="hint" id="pwmNote" style="margin-bottom:12px"></div>
+    <div id="pwmForm">
+      <div class="field"><label>الباسورد الجديد (6 أحرف على الأقل)</label><div class="input-wrap"><input type="text" id="pwmPass" class="input-field ltr" autocomplete="off"><i class="fas fa-lock input-icon"></i><i class="fas fa-rotate eye" title="باسورد تاني" onclick="$('pwmPass').value = genPass()"></i></div></div>
+      <div class="field"><label>رقم الموبايل (واتساب)</label><div class="input-wrap"><input type="tel" id="pwmPhone" class="input-field ltr" maxlength="16" inputmode="tel" placeholder="01xxxxxxxxx"><i class="fab fa-whatsapp input-icon"></i></div></div>
+      <div class="actions"><button type="button" class="btn btn-ghost" onclick="closeModals()">إلغاء</button><button type="button" class="btn btn-primary" id="pwmSave" onclick="pwmSave()"><i class="fas fa-floppy-disk"></i> احفظ</button></div>
+    </div>
+    <div id="pwmDone" style="display:none">
+      <div class="u-pill" style="margin-bottom:12px;width:100%;justify-content:space-between"><span><i class="fas fa-user"></i> <code id="pwmU"></code></span><span><i class="fas fa-key"></i> <code id="pwmP"></code></span></div>
+      <div class="actions"><button type="button" class="btn btn-ghost" onclick="closeModals()">تمام</button><a class="wa-btn" id="pwmWa" target="_blank" rel="noopener" onclick="setTimeout(closeModals, 300)"><i class="fab fa-whatsapp"></i> ابعتله على واتساب</a></div>
+    </div>
+  </div>
+</div>
 <!-- نافذة تأكيد الحذف -->
 <div class="modal" id="delModal" onclick="if(event.target===this)closeModals()">
   <div class="modal-box" style="max-width:400px;border-top-color:var(--apache-red);text-align:center">
@@ -490,6 +537,26 @@ const esc = s => { const d = document.createElement('div'); d.textContent = s ==
 const roleLabel = r => AuthModule.roleLabel(r);
 const SCOPE_LBL = { zone: 'زون', supervisor: 'مشرف', office: 'مكتب', followup: 'تيم المتابعة', hub: 'مقر', areaManager: 'مدير مقر', governorate: 'محافظة', ops: 'مسؤول تشغيل', perf: 'مسؤول أداء' };
 const scopeText = u => u.role === 'viewer' ? (SCOPE_LBL[u.scopeType] || '—') + ': ' + (u.scopeName === '*' ? 'كل الفريق' : (u.scopeName || '—')) : '';
+/* v26: واتساب — الرقم بصيغة 20XXXXXXXXXX ورسالة ترحيب فيها اليوزر والباسورد */
+const WA_SIGN = 'م. سعد المرجاوي — مطور السيستم\nوإدارة شركة أباتشي — مستر محمود نصار، رئيس مجلس الإدارة';
+const SITE_URL = /^https:/.test(location.protocol) && !/localhost|127\.0\.0\.1/.test(location.host) ? location.origin + location.pathname.replace(/[^/]*$/, '') : 'https://abache-system.vercel.app/';
+function waNum(v) {
+  let t = String(v == null ? '' : v).replace(/[٠-٩]/g, d => d.charCodeAt(0) - 0x0660).replace(/\D/g, '');
+  if (t.startsWith('00')) t = t.slice(2);
+  if (/^1\d{9}$/.test(t)) t = '20' + t;
+  if (/^01\d{9}$/.test(t)) t = '2' + t;
+  return /^\d{10,15}$/.test(t) ? t : '';
+}
+const showPhone = v => { const n = waNum(v); return /^20(1\d{9})$/.test(n) ? '0' + n.slice(2) : (n ? '+' + n : ''); };
+function waText(name, username, password) {
+  return `أهلاً يا ${name || username} 👋\n` +
+    `مرحباً بيك في سيستم «إدارة شركة طلبات - شركة أباتشي».\n\n` +
+    `👤 اسم المستخدم: ${username}\n🔑 كلمة المرور: ${password}\n🌐 رابط الدخول: ${SITE_URL}\n\n` +
+    `ادخل وغيّر الباسورد زي ما تحب من «الإعدادات ← حسابي»، وسجّل رقمك القومي هناك عشان لو نسيت الباسورد تقدر ترجّعه بنفسك.\n\n` +
+    `مع تحيات\n${WA_SIGN}`;
+}
+const waHref = (phone, name, username, password) => 'https://wa.me/' + waNum(phone) + '?text=' + encodeURIComponent(waText(name, username, password));
+function copyTxt(t, msg) { navigator.clipboard.writeText(t).then(() => showToast(msg || 'اتنسخ'), () => showToast('مقدرتش أنسخ', 'error')); }
 const initials = n => { const p = String(n).trim().split(/\s+/); return (p[0]?.[0] || '') + (p[1]?.[0] || ''); };
 function toggleSidebar() { $('sidebar').classList.toggle('open'); $('sidebarOverlay').classList.toggle('show'); }
 async function logout(e) { e.preventDefault(); await AuthModule.logout(); window.location.href = './index.html'; }
@@ -521,7 +588,8 @@ async function loadAudit() {
 }
 document.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { AUF = b.dataset.a; document.querySelectorAll('[data-a]').forEach(x => x.classList.toggle('on', x === b)); renderAudit(); });
 function auTime(v) { const d = new Date(v); return isNaN(d) ? esc(v) : d.toLocaleString('ar-EG', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).replace(/[٠-٩]/g, x => x.charCodeAt(0) - 0x0660); }
-const AU_K = { username: 'اسم المستخدم', fullName: 'الاسم', role: 'الصلاحية', nationalId: 'الرقم القومي', scopeType: 'نوع الجهة', scopeName: 'الجهة' };
+const AU_K = { username: 'اسم المستخدم', fullName: 'الاسم', role: 'الصلاحية', nationalId: 'الرقم القومي', phone: 'التليفون', scopeType: 'نوع الجهة', scopeName: 'الجهة' };
+const auPw = v => !v || v === '••••' || v === 'اتغيّرت' ? '' : v;
 const auVal = (k, v) => k === 'role' || k === 'الصلاحية' ? AuthModule.roleLabel(v) : k === 'scopeType' || k === 'نوع الجهة' ? (SCOPE_LBL[v] || v) : k === 'createdAt' || k === 'اتعمل' ? auTime(v) : v;
 function renderAudit() {
   if (!AUDIT) return;
@@ -536,7 +604,7 @@ function renderAudit() {
   $('auditList').innerHTML = rows.length ? rows.slice(0, 500).map(r => {
     const d = r._d || {}, ic = /حذف/.test(r.action) ? 'fa-user-minus' : /إضافة/.test(r.action) ? 'fa-user-plus' : /ضبط/.test(r.action) ? 'fa-triangle-exclamation' : 'fa-user-pen';
     let body = '';
-    if (d.changes) body = d.changes.map(c => `<li><b>${esc(c.f)}:</b> ${c.f === 'كلمة المرور' ? '<span style="color:#f59e0b">اتغيّرت</span>' : `<s style="color:#888">${esc(auVal(c.f, c.from) || '—')}</s> ← <span style="color:var(--apache-yellow)">${esc(auVal(c.f, c.to) || '—')}</span>`}</li>`).join('');
+    if (d.changes) body = d.changes.map(c => `<li><b>${esc(c.f)}:</b> ${c.f === 'كلمة المرور' ? (auPw(c.to) ? `${auPw(c.from) ? `<s style="color:#888" dir="ltr">${esc(c.from)}</s> ← ` : ''}<code dir="ltr" style="color:#f59e0b">${esc(c.to)}</code>` : '<span style="color:#f59e0b">اتغيّرت</span>') : `<s style="color:#888">${esc(auVal(c.f, c.from) || '—')}</s> ← <span style="color:var(--apache-yellow)">${esc(auVal(c.f, c.to) || '—')}</span>`}</li>`).join('');
     else body = Object.keys(d).filter(k => d[k] !== '' && d[k] != null).map(k => `<li><b>${esc(AU_K[k] || k)}:</b> ${esc(typeof d[k] === 'object' ? JSON.stringify(d[k]) : auVal(k, d[k]))}</li>`).join('');
     return `<div class="au-it"><div class="au-h"><i class="fas ${ic}"></i> <b>${esc(r.action)}</b> — حساب <b>${esc(r.username || '—')}</b><span class="au-t">${auTime(r.at)}</span></div>
       <div class="au-by">اتعمل بواسطة: ${esc(r.by || '—')}</div>${body ? `<ul>${body}</ul>` : ''}</div>`;
@@ -592,7 +660,7 @@ function renderUser(u, acc) {
   $('heroRole').className = 'chip ' + (u.role === 'admin' ? 'admin' : u.role === 'viewer' ? 'viewer' : 'user');
   $('heroRole').querySelector('span').textContent = roleLabel(u.role);
   $('heroUser').textContent = u.username;
-  if (acc) $('heroNid').textContent = '••••••••' + String(acc.nationalId).slice(-4);
+  if (acc) $('heroNid').textContent = acc.nationalId ? '••••••••' + String(acc.nationalId).slice(-4) : 'الرقم القومي مش متسجّل';
 }
 
 window.addEventListener('DOMContentLoaded', async () => {
@@ -600,7 +668,8 @@ window.addEventListener('DOMContentLoaded', async () => {
   renderUser(ME);
   try {
     const acc = await AuthModule.call('GET', '/api/account');
-    $('setFullName').value = acc.fullName || ''; $('setUsername').value = acc.username; $('setNid').value = acc.nationalId;
+    $('setFullName').value = acc.fullName || ''; $('setUsername').value = acc.username; $('setNid').value = acc.nationalId || '';
+    $('setPhone').value = showPhone(acc.phone); $('nidWarn').style.display = /^\d{14}$/.test(acc.nationalId || '') ? 'none' : 'flex';
     renderUser(ME, acc);
   } catch (err) { showToast(err.message, 'error'); }
   if (ME.role === 'admin') { $('tabUsers').style.display = 'flex'; $('tabBackup').style.display = 'flex'; $('tabAudit').style.display = 'flex'; $('tabReset').style.display = 'flex'; loadUsers(); }
@@ -611,9 +680,11 @@ async function saveSettings(e) {
   const nid = $('setNid').value.trim(), pw = $('setPassword').value;
   if (!/^\d{14}$/.test(nid)) return showToast('الرقم القومي يجب أن يكون 14 رقماً', 'error');
   if (pw && pw.length < 6) return showToast('كلمة المرور يجب أن تكون 6 أحرف على الأقل', 'error');
+  const ph = $('setPhone').value.trim();
+  if (ph && !waNum(ph)) return showToast('رقم الموبايل مش صحيح (مثال: 01012345678)', 'error');
   try {
-    const out = await AuthModule.call('POST', '/api/account', { username: $('setUsername').value.trim(), fullName: $('setFullName').value.trim(), nationalId: nid, newPassword: pw });
-    ME = out.user; renderUser(ME, { fullName: $('setFullName').value.trim(), nationalId: nid });
+    const out = await AuthModule.call('POST', '/api/account', { username: $('setUsername').value.trim(), fullName: $('setFullName').value.trim(), nationalId: nid, phone: waNum(ph), newPassword: pw });
+    ME = out.user; renderUser(ME, { fullName: $('setFullName').value.trim(), nationalId: nid }); $('nidWarn').style.display = 'none';
     $('setPassword').value = ''; strength('');
     showToast('تم حفظ التعديلات بنجاح');
     if (ME.role === 'admin') loadUsers();
@@ -621,7 +692,7 @@ async function saveSettings(e) {
 }
 
 /* ---------- v10: حساب لكل جهة ---------- */
-const BULK = { busy: false, items: [], made: null, types: new Set(['ops', 'perf', 'followup', 'zone', 'supervisor', 'office']) };
+const BULK = { busy: false, items: [], made: null, types: new Set(['ops', 'perf', 'followup', 'zone', 'supervisor', 'office', 'hub']) };
 const BPFX = { ops: 'ops', perf: 'perf', zone: 'zn', supervisor: 'sup', office: 'off', followup: 'fu', hub: 'hub', areaManager: 'am', governorate: 'gov' };
 const kN = s => String(s == null ? '' : s).toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/[ً-ْـ]/g, '').replace(/[\s:：_\-.,،()]+/g, '');
 const kS = s => String(s == null ? '' : s).toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/[ً-ْـ]/g, '')
@@ -633,8 +704,10 @@ async function openBulk() {
   $('bulkMsg').textContent = 'جاري تحميل الجهات...'; $('bulkList').innerHTML = '';
   ['bulkCopy', 'bulkCsv'].forEach(i => $(i).style.display = 'none'); $('bulkGo').style.display = ''; $('bulkGo').disabled = true;
   $('bulkModal').classList.add('show');
-  let V;
-  try { V = await AuthModule.call('GET', '/api/mt/view', {}); } catch (e) { $('bulkMsg').textContent = e.message; return; }
+  let V, ORGU = [];
+  try {
+    [V, ORGU] = await Promise.all([AuthModule.call('GET', '/api/mt/view', {}).catch(() => ({ rows: [], month: '' })), loadOrg()]);
+  } catch (e) { $('bulkMsg').textContent = e.message; return; }
   const users = USERS.filter(u => u.role === 'viewer'), taken = new Set(USERS.map(u => String(u.username).toLowerCase()));
   const has = (type, names) => users.some(u => u.scopeType === type && (u.scopeName === '*' || String(u.scopeName).split('|').some(n => names.some(m => kN(m) === kN(n)))));
   const groups = new Map();
@@ -647,14 +720,25 @@ async function openBulk() {
     if (!r.noTarget) g.hasT = true;
     g.hours += +(r.ach && r.ach.hours) || 0;
   });
+  // v26: كل اللي متسجّل في «إدارة طلبات» (المشرفين، المكاتب، المتابعة، مديرين المقرات، التشغيل والأداء) حتى لو مالوش تارجت، ومعاه رقمه
+  ORGU.forEach(u => {
+    if (!BPFX[u.type] || !u.name || u.type === 'zone' || u.type === 'governorate') return;
+    const own = u.type === 'office' || u.type === 'supervisor' ? kS(personOf(u.name)) : kN(u.name);
+    const key = u.type + '|' + own;
+    const g = groups.get(key) || groups.set(key, { type: u.type, names: [u.name], hasT: false, hours: 0 }).get(key);
+    const ph = waNum(u.type === 'hub' ? u.managerPhone : u.phone);
+    if (ph && !g.phone) g.phone = ph;
+    if (!g.person) g.person = (u.type === 'hub' || u.type === 'office') ? (u.manager || '') : u.name;
+  });
   const cnt = {};
   BULK.items = [...groups.values()].filter(g => !has(g.type, g.names)).map(g => {
     const p = personOf(g.names[0]);
-    const title = g.type === 'office' ? (/مكتب/.test(p) ? p : 'مكتب ' + p) : g.names.length > 1 && (g.type === 'supervisor') ? p : g.names[0];
+    const title = g.type === 'office' ? (/مكتب/.test(p) ? p : 'مكتب ' + p) : g.type === 'hub' ? (/مقر/.test(g.names[0]) ? g.names[0] : 'مقر ' + g.names[0]) : g.names.length > 1 && (g.type === 'supervisor') ? p : g.names[0];
     let n = (cnt[g.type] || 0) + 1, un; do { un = BPFX[g.type] + n++; } while (taken.has(un)); cnt[g.type] = n - 1; taken.add(un);
-    return { ...g, title, username: un, pick: g.hasT };
-  }).sort((a, b) => Object.keys(BPFX).indexOf(a.type) - Object.keys(BPFX).indexOf(b.type) || (b.hasT - a.hasT) || a.title.localeCompare(b.title, 'ar'));
-  $('bulkMsg').textContent = BULK.items.length ? `الشهر: ${V.month} — المتعلّم عليهم = الجهات اللي ليها تارجت. شيل أو حط علامة براحتك، وتقدر تغيّر اسم المستخدم.` : 'كل الجهات ليها حسابات بالفعل.';
+    return { ...g, title, person: g.person || '', phone: g.phone || '', username: un, pick: !!g.phone || g.hasT };
+  }).sort((a, b) => Object.keys(BPFX).indexOf(a.type) - Object.keys(BPFX).indexOf(b.type) || (!!b.phone - !!a.phone) || (b.hasT - a.hasT) || a.title.localeCompare(b.title, 'ar'));
+  const nPh = BULK.items.filter(x => x.phone).length;
+  $('bulkMsg').textContent = BULK.items.length ? `${BULK.items.length} جهة من غير حساب (${nPh} منهم متسجّل ليهم رقم موبايل). المتعلّم عليهم = اللي ليهم رقم أو تارجت. شيل أو حط علامة براحتك، وتقدر تغيّر اسم المستخدم.` : 'كل الجهات ليها حسابات بالفعل.';
   renderBulk();
 }
 function renderBulk() {
@@ -663,12 +747,12 @@ function renderBulk() {
   $('bulkTypes').innerHTML = BULK.made ? '' : present.map(t => `<span class="fb ${BULK.types.has(t) ? 'on' : ''}" data-t="${t}">${TL[t]} (${BULK.items.filter(x => x.type === t).length})</span>`).join('');
   $('bulkTypes').querySelectorAll('.fb').forEach(b => b.onclick = () => { const t = b.dataset.t; BULK.types.has(t) ? BULK.types.delete(t) : BULK.types.add(t); renderBulk(); });
   const list = BULK.made || BULK.items.filter(x => BULK.types.has(x.type));
-  $('bulkList').innerHTML = list.length ? `<table class="t" style="width:100%;font-size:.78rem"><thead><tr>${BULK.made ? '' : '<th></th>'}<th>الجهة</th><th>هيشوف</th><th>اسم المستخدم</th>${BULK.made ? '<th>كلمة المرور</th>' : ''}</tr></thead><tbody>${list.map((x, i) => `<tr>
-    ${BULK.made ? '' : `<td><input type="checkbox" data-i="${BULK.items.indexOf(x)}" ${x.pick ? 'checked' : ''}></td>`}
-    <td><b>${esc(x.title)}</b><br><small style="color:#888">${SCOPE_LBL[x.type]}${x.hasT ? '' : ' — مالوش تارجت الشهر ده'}</small></td>
-    <td><small>${esc(x.names.join(' | '))}</small></td>
+  $('bulkList').innerHTML = list.length ? `<table class="t" style="width:100%;font-size:.78rem"><thead><tr>${BULK.made ? '' : '<th></th>'}<th>الجهة</th><th>الموبايل</th><th>اسم المستخدم</th>${BULK.made ? '<th>كلمة المرور</th><th></th>' : '<th>هيشوف</th>'}</tr></thead><tbody>${list.map((x, i) => `<tr>
+    ${BULK.made ? '' : `<td class="bk-ck"><input type="checkbox" data-i="${BULK.items.indexOf(x)}" ${x.pick ? 'checked' : ''}></td>`}
+    <td><b>${esc(x.title)}</b>${x.person && x.person !== x.title ? ` <small style="color:#bbb">(${esc(x.person)})</small>` : ''}<br><small style="color:#888">${SCOPE_LBL[x.type]}${x.hasT ? '' : ' — مالوش تارجت الشهر ده'}</small></td>
+    <td>${x.phone ? `<span class="bk-ph">${esc(showPhone(x.phone))}</span>` : '<span class="bk-ph none">مفيش رقم</span>'}</td>
     <td>${BULK.made ? `<code>${esc(x.username)}</code>` : `<input class="input-field ltr" style="padding:4px 8px;width:110px" data-u="${BULK.items.indexOf(x)}" value="${esc(x.username)}">`}</td>
-    ${BULK.made ? `<td><code>${esc(x.password)}</code></td>` : ''}</tr>`).join('')}</tbody></table>` : '<div class="hint">مفيش جهات في الأنواع المختارة.</div>';
+    ${BULK.made ? `<td><code>${esc(x.password)}</code></td><td>${x.phone ? `<a class="wa-btn" target="_blank" rel="noopener" href="${esc(waHref(x.phone, x.person || x.title, x.username, x.password))}"><i class="fab fa-whatsapp"></i> واتساب</a>` : ''}</td>` : `<td><small>${esc(x.names.join(' | '))}</small></td>`}</tr>`).join('')}</tbody></table>` : '<div class="hint">مفيش جهات في الأنواع المختارة.</div>';
   $('bulkList').querySelectorAll('input[type=checkbox]').forEach(c => c.onchange = () => { BULK.items[+c.dataset.i].pick = c.checked; bulkCount(); });
   $('bulkList').querySelectorAll('input[data-u]').forEach(c => c.oninput = () => { BULK.items[+c.dataset.u].username = c.value.trim(); });
   bulkCount();
@@ -684,28 +768,47 @@ async function bulkCreate() {
   BULK.busy = true; $('bulkGo').disabled = true;
   pick.forEach(x => { x.password = genPass(); });
   try {
-    const out = await AuthModule.call('POST', '/api/users/bulk', { users: pick.map(x => ({ username: x.username, fullName: x.title, password: x.password, scopeType: x.type, scopeName: x.names.join(' | ') })),
+    const out = await AuthModule.call('POST', '/api/users/bulk', { users: pick.map(x => ({ username: x.username, fullName: x.person && x.person !== x.title ? x.person + ' — ' + x.title : x.title, password: x.password, phone: x.phone || '', scopeType: x.type, scopeName: x.names.join(' | ') })),
       onProgress: (i, n) => { $('bulkMsg').textContent = `جاري تشفير الباسوردات... ${i} من ${n}`; } });
     const ok = new Set(out.made || []);
     BULK.made = pick.filter(x => ok.has(x.username));
-    $('bulkMsg').innerHTML = `<b style="color:var(--green)">اتعمل ${BULK.made.length} حساب.</b> ${(out.skipped || []).length ? `اتساب ${out.skipped.length}: ${esc(out.skipped.map(s => s.username + ' (' + s.why + ')').join('، '))}. ` : ''}<b style="color:#f59e0b">الباسوردات بتظهر المرة دي بس — انسخها أو نزّلها دلوقتي.</b>`;
+    $('bulkMsg').innerHTML = `<b style="color:var(--green)">اتعمل ${BULK.made.length} حساب.</b> ${(out.skipped || []).length ? `اتساب ${out.skipped.length}: ${esc(out.skipped.map(s => s.username + ' (' + s.why + ')').join('، '))}. ` : ''}دوس <b style="color:#25D366">واتساب</b> جنب كل واحد عشان تبعتله اليوزر والباسورد ورسالة الترحيب. والباسوردات هتفضل ظاهرة ليك في كارت كل مستخدم.`;
     $('bulkGo').style.display = 'none'; ['bulkCopy', 'bulkCsv'].forEach(i => $(i).style.display = '');
     renderBulk(); loadUsers();
   } catch (e) { $('bulkMsg').textContent = e.message; $('bulkGo').disabled = false; }
   BULK.busy = false;
 }
-function bulkRows() { return [['الجهة', 'النوع', 'اسم المستخدم', 'كلمة المرور', 'هيشوف']].concat((BULK.made || []).map(x => [x.title, SCOPE_LBL[x.type], x.username, x.password, x.names.join(' | ')])); }
+function bulkRows() { return [['الجهة', 'النوع', 'الاسم', 'الموبايل', 'اسم المستخدم', 'كلمة المرور', 'هيشوف']].concat((BULK.made || []).map(x => [x.title, SCOPE_LBL[x.type], x.person || '', showPhone(x.phone), x.username, x.password, x.names.join(' | ')])); }
 function bulkCopy() { navigator.clipboard.writeText(bulkRows().map(r => r.join('\t')).join('\n')).then(() => showToast('اتنسخ — الصقه في Excel'), () => showToast('مقدرتش أنسخ', 'error')); }
 function bulkCsv() {
   const csv = '﻿' + bulkRows().map(r => r.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(',')).join('\r\n');
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = 'حسابات الجهات.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
 
-let USERS = [], UFILTER = '', ENT = null, EDIT_ID = null;
+let USERS = [], UFILTER = '', ENT = null, EDIT_ID = null, ORG = null, PWU = null;
+async function loadOrg() {
+  if (ORG) return ORG;
+  try { const v = (await AuthModule.call('GET', '/api/data/orgUnits')).value; ORG = Array.isArray(v) ? v : []; } catch (e) { ORG = []; }
+  return ORG;
+}
+// رقم الموبايل: المتسجّل في الحساب، ولو مفيش بنجيبه من «إدارة طلبات» حسب الجهة المربوط بيها
+function userPhone(u) {
+  if (u.phone) return waNum(u.phone);
+  if (u.role !== 'viewer' || !ORG || !u.scopeName || u.scopeName === '*') return '';
+  const names = String(u.scopeName).split('|').map(x => x.trim()).filter(Boolean);
+  const keyOf = (t, n) => t === 'office' || t === 'supervisor' ? kS(personOf(n)) : kN(n);
+  const want = new Set(names.map(n => keyOf(u.scopeType, n)));
+  for (const o of ORG) {
+    if (u.scopeType === 'areaManager' && o.type === 'hub' && o.manager && names.some(n => kN(n) === kN(o.manager)) && waNum(o.managerPhone)) return waNum(o.managerPhone);
+    if (o.type === u.scopeType && want.has(keyOf(o.type, o.name))) { const p = waNum(o.type === 'hub' ? o.managerPhone : o.phone); if (p) return p; }
+  }
+  return '';
+}
 const ROLE_IC = { admin: 'fa-user-shield', user: 'fa-pen-to-square', viewer: 'fa-eye' };
 async function loadUsers() {
   try {
     const { users } = await AuthModule.call('GET', '/api/users');
+    await loadOrg();
     USERS = users; $('usersN').textContent = users.length; renderUsers();
   } catch (err) { showToast(err.message, 'error'); }
 }
@@ -719,8 +822,53 @@ function renderUsers() {
       ${u.role === 'viewer' ? `<div class="scope"><i class="fas fa-link"></i> ${esc(scopeText(u))}</div>` : ''}</div>
       <div class="acts">${u.id === ME.id ? '<span class="me-tag">أنت</span>' : ''}
         <div class="edit" title="تعديل الصلاحية / كلمة المرور" onclick="openEdit(${Number(u.id)})"><i class="fas fa-pen"></i></div>
-        ${u.id === ME.id ? '' : `<div class="del" title="حذف" onclick="askDel(${Number(u.id)}, this.dataset.n)" data-n="${esc(nm)}"><i class="fas fa-trash"></i></div>`}</div></div>`;
+        ${u.id === ME.id ? '' : `<div class="del" title="حذف" onclick="askDel(${Number(u.id)}, this.dataset.n)" data-n="${esc(nm)}"><i class="fas fa-trash"></i></div>`}</div>
+      ${userBar(u, nm)}</div>`;
   }).join('') || '<div class="hint">مفيش مستخدمين بالصلاحية دي</div>';
+}
+function userBar(u, nm) {
+  const ph = userPhone(u), id = Number(u.id);
+  const pw = u.pw ? `<span class="u-pill"><i class="fas fa-key"></i><code data-pw="${id}">••••••</code>
+      <button class="u-ib" title="إظهار" onclick="pwShow(${id}, this)"><i class="fas fa-eye"></i></button><button class="u-ib" title="نسخ" onclick="pwCopy(${id})"><i class="fas fa-copy"></i></button></span>`
+    : `<button class="pw-btn" onclick="openPw(${id})" title="الباسورد القديم مش محفوظ — اعمل واحد جديد"><i class="fas fa-key"></i> باسورد جديد</button>`;
+  const phone = ph ? `<span class="u-pill"><i class="fas fa-phone"></i>${esc(showPhone(ph))}</span>` : `<span class="u-pill none"><i class="fas fa-phone-slash"></i> مفيش رقم</span>`;
+  const wa = ph && u.pw ? `<a class="wa-btn" target="_blank" rel="noopener" href="${esc(waHref(ph, nm, u.username, u.pw))}"><i class="fab fa-whatsapp"></i> واتساب</a>`
+    : `<button class="wa-btn off" onclick="openPw(${id})"><i class="fab fa-whatsapp"></i> واتساب</button>`;
+  return `<div class="u-bar">${phone}${pw}${wa}</div>`;
+}
+function pwShow(id, btn) {
+  const u = USERS.find(x => x.id === id), c = document.querySelector(`[data-pw="${id}"]`); if (!u || !c) return;
+  const on = c.textContent !== u.pw; c.textContent = on ? u.pw : '••••••'; btn.innerHTML = `<i class="fas ${on ? 'fa-eye-slash' : 'fa-eye'}"></i>`;
+}
+function pwCopy(id) { const u = USERS.find(x => x.id === id); if (u && u.pw) copyTxt(u.pw, 'الباسورد اتنسخ'); }
+// باسورد جديد (للي الباسورد بتاعه مش محفوظ أو مالوش رقم) وبعدين زرار واتساب
+function openPw(id) {
+  const u = USERS.find(x => x.id === id); if (!u) return;
+  PWU = u; const ph = userPhone(u);
+  $('pwmTitle').textContent = 'باسورد ورسالة واتساب — ' + (u.fullName || u.username);
+  $('pwmNote').innerHTML = u.pw ? 'اكتب رقم الموبايل اللي هتبعتله عليه، وتقدر تغيّر الباسورد كمان.'
+    : 'الباسورد الحالي مش محفوظ عندنا (الحساب ده اتعمل قبل التحديث). اعمل له باسورد جديد عشان يتبعتله في رسالة الترحيب. <b>الباسورد القديم هيبطل.</b>';
+  $('pwmPass').value = u.pw || genPass(); $('pwmPhone').value = showPhone(ph);
+  $('pwmForm').style.display = ''; $('pwmDone').style.display = 'none'; $('pwmSave').disabled = false;
+  $('pwModal').classList.add('show');
+}
+async function pwmSave() {
+  const u = PWU; if (!u) return;
+  const pass = $('pwmPass').value.trim(), phRaw = $('pwmPhone').value.trim(), ph = waNum(phRaw);
+  if (pass.length < 6) return showToast('الباسورد لازم 6 أحرف على الأقل', 'error');
+  if (phRaw && !ph) return showToast('رقم الموبايل مش صحيح (مثال: 01012345678)', 'error');
+  const body = { role: u.role, scopeType: u.scopeType || '', scopeName: u.scopeName || '' };
+  if (pass !== u.pw) body.password = pass;
+  if (ph !== waNum(u.phone)) body.phone = ph;
+  $('pwmSave').disabled = true;
+  try {
+    if (body.password || body.phone !== undefined) await AuthModule.call('PUT', '/api/users/' + u.id, body);
+    $('pwmU').textContent = u.username; $('pwmP').textContent = pass;
+    $('pwmForm').style.display = 'none'; $('pwmDone').style.display = '';
+    const a = $('pwmWa');
+    if (ph) { a.style.display = ''; a.href = waHref(ph, u.fullName || u.username, u.username, pass); } else a.style.display = 'none';
+    showToast(body.password ? 'الباسورد الجديد اتحفظ' : 'اتحفظ'); AUDIT = null; loadUsers();
+  } catch (e) { showToast(e.message, 'error'); $('pwmSave').disabled = false; }
 }
 document.querySelectorAll('#userFilter .fb').forEach(b => b.onclick = () => {
   UFILTER = b.dataset.r; document.querySelectorAll('#userFilter .fb').forEach(x => x.classList.toggle('on', x === b)); renderUsers();
@@ -762,7 +910,7 @@ function openAdd() {
 function openEdit(id) {
   const u = USERS.find(x => x.id === id); if (!u) return;
   EDIT_ID = id; $('addUserForm').reset();
-  $('newFullName').value = u.fullName || ''; $('newUsername').value = u.username;
+  $('newFullName').value = u.fullName || ''; $('newUsername').value = u.username; $('newPhone').value = showPhone(u.phone || userPhone(u));
   $('scopeType').value = u.scopeType || 'supervisor'; setRole(u.role); $('scopeName').value = u.scopeName || '';
   $('uModalTitle').textContent = 'تعديل المستخدم والصلاحية'; $('uModalIc').className = 'fas fa-user-pen';
   $('pwLbl').textContent = 'كلمة مرور جديدة (سيبها فاضية لو مش عايز تغيّرها)'; $('nidOpt').textContent = '(سيبه فاضي بدون تغيير)';
@@ -773,9 +921,10 @@ async function addUser(e) {
   e.preventDefault();
   const role = document.querySelector('input[name=role]:checked').value;
   const body = { fullName: $('newFullName').value.trim(), username: $('newUsername').value.trim(),
-    nationalId: $('newNid').value.trim(), password: $('newPassword').value, role,
+    nationalId: $('newNid').value.trim(), password: $('newPassword').value, role, phone: waNum($('newPhone').value),
     scopeType: role === 'viewer' ? $('scopeType').value : '', scopeName: role === 'viewer' ? $('scopeName').value.trim() : '' };
   if (role === 'viewer' && !body.scopeName) return showToast('اختار الجهة اللي المشاهد هيشوف تارجتها', 'error');
+  if ($('newPhone').value.trim() && !body.phone) return showToast('رقم الموبايل مش صحيح (مثال: 01012345678)', 'error');
   try {
     if (EDIT_ID) {
       if (!body.nationalId) delete body.nationalId;

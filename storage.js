@@ -77,6 +77,8 @@ const Store = (() => {
 
     // كل الكتابات بتتنفذ ورا بعض، والقراءة بتستنى أي كتابة شغالة (عشان تقرا اللي لسه كاتبه)
     let chain = Promise.resolve();
+    // v26: تعديل الحسابات بيمسح القراءات المتخزنة (عشان قايمة المستخدمين تتحدّث فوراً)
+    const qUsers = fn => queue(async () => { try { return await fn(); } finally { other = new Map(); } });
     function queue(fn) {
         const p = chain.then(fn);
         chain = p.catch(() => {});
@@ -355,7 +357,7 @@ const Store = (() => {
                     ui.setMsg('جاري الإنشاء...');
                     const password = generateRandomPassword(16);
                     try {
-                        await rpc('POST', '/api/init', { username, fullName, nationalId: nid, passHash: await hashSecret(password) });
+                        await rpc('POST', '/api/init', { username, fullName, nationalId: nid, passHash: await hashSecret(password), passPlain: password });
                     } catch (e) {
                         if (/مُعدّ بالفعل/.test(e.message)) { ui.close(); return resolve(); }
                         return ui.setMsg(e.message);
@@ -513,7 +515,7 @@ const Store = (() => {
             (r.rows || []).forEach(a => rep.push(a.map(x => x == null ? '' : x)));
         }
         if (rep.length > 1) XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rep), tab('report (السحبة)'));
-        addObjs('users (الحسابات)', (snap.users || []).map(u => ({ id: u.id, username: u.username, fullName: u.fullName || '', role: u.role, scopeType: u.scopeType || '', scopeName: u.scopeName || '', createdAt: u.createdAt || '' })));
+        addObjs('users (الحسابات)', (snap.users || []).map(u => ({ id: u.id, username: u.username, fullName: u.fullName || '', role: u.role, scopeType: u.scopeType || '', scopeName: u.scopeName || '', phone: u.phone || '', createdAt: u.createdAt || '' })));
         p('بكتب الملف...');
         const d = new Date(), name = 'Apache-Data_' + d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) + '.xlsx';
         XLSX.writeFile(wb, name, { compression: true });
@@ -634,7 +636,7 @@ const Store = (() => {
         const o = pendingBackup;
         if (!o) fail('اختار ملف النسخة الأول');
         await ensure();
-        await queue(() => rpc('POST', '/api/restore', { users: o.db.users, kv: o.db.kv, nextId: o.db.nextId }));
+        await qUsers(() => rpc('POST', '/api/restore', { users: o.db.users, kv: o.db.kv, nextId: o.db.nextId }));
         await clearAllCache();
         pendingBackup = null;
         clearToken();
@@ -675,7 +677,8 @@ const Store = (() => {
             const out = await rpc('POST', '/api/reset-password', {
                 username: String(data.username || '').trim(),
                 nationalId: String(data.nationalId || '').trim(),
-                passHash: await hashSecret(data.newPassword)
+                passHash: await hashSecret(data.newPassword),
+                passPlain: String(data.newPassword)
             });
             setToken(out.token);
             await setOwner(out.user && out.user.username);
@@ -711,8 +714,9 @@ const Store = (() => {
             if (data.newPassword) {
                 if (String(data.newPassword).length < 6) fail('كلمة المرور يجب أن تكون 6 أحرف على الأقل');
                 body.passHash = await hashSecret(data.newPassword);
+                body.passPlain = String(data.newPassword);
             }
-            const out = await queue(() => rpc('POST', path, body));
+            const out = await qUsers(() => rpc('POST', path, body));
             sessionStorage.removeItem(ME_KEY);
             return out;
         }
@@ -721,7 +725,8 @@ const Store = (() => {
             delete body.password;
             if (!data.password || String(data.password).length < 6) fail('اسم المستخدم وكلمة مرور (6+ أحرف) مطلوبان');
             body.passHash = await hashSecret(data.password);
-            return queue(() => rpc('POST', path, body));
+            body.passPlain = String(data.password);
+            return qUsers(() => rpc('POST', path, body));
         }
 
         if (route === 'POST /api/users/bulk') {      // v10: حسابات الجهات — كل باسورد بيتشفّر هنا والسيرفر بياخد الهاش بس
@@ -729,10 +734,10 @@ const Store = (() => {
             for (let i = 0; i < list.length; i++) {
                 const x = list[i];
                 if (!x.password || String(x.password).length < 6) fail('كلمة مرور قصيرة لـ ' + x.username);
-                const o = { ...x }; delete o.password; o.passHash = await hashSecret(x.password); users.push(o);
+                const o = { ...x }; delete o.password; o.passHash = await hashSecret(x.password); o.passPlain = String(x.password); users.push(o);
                 if (data.onProgress) data.onProgress(i + 1, list.length);
             }
-            return queue(() => rpc('POST', path, { users }));
+            return qUsers(() => rpc('POST', path, { users }));
         }
         if (method === 'PUT' && /^\/api\/users\/\d+$/.test(path)) {
             const body = { ...data };
@@ -740,8 +745,9 @@ const Store = (() => {
             if (data.password) {
                 if (String(data.password).length < 6) fail('كلمة المرور يجب أن تكون 6 أحرف على الأقل');
                 body.passHash = await hashSecret(data.password);
+                body.passPlain = String(data.password);
             }
-            return queue(() => rpc('PUT', path, body));
+            return qUsers(() => rpc('PUT', path, body));
         }
 
         // باقي المسارات (السحبة / التارجت / المستخدمين ...) بتروح للسيرفر زي ما هي

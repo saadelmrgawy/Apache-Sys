@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>تسطيب أباتشي - إدارة شركة طلبات</title>
+<title>تحميل أباتشي</title>
 <link rel="manifest" href="./manifest.json">
 <meta name="theme-color" content="#000000">
 <link rel="icon" type="image/png" href="./icons/favicon.png">
@@ -11,202 +11,53 @@
 <link href="./vendor/fonts/g.css" rel="stylesheet">
 <link rel="stylesheet" href="./vendor/fa/css/all.min.css">
 <style>
-:root{--y:#FFC72C;--y2:#ff9d00;--r:#E53935;--bg:#000;--card:#0e0e0e;--line:#222;--mut:#9a9a9a;--txt:#f2f2f2}
 *{box-sizing:border-box;margin:0;padding:0}
 html{overflow-x:hidden}
-body{overflow-x:clip;background:var(--bg);color:var(--txt);font-family:'Cairo',sans-serif;line-height:1.7;min-height:100vh;
-  background-image:radial-gradient(ellipse 80% 50% at 50% -10%,rgba(255,199,44,.16),transparent 60%),radial-gradient(ellipse 60% 40% at 100% 100%,rgba(229,57,53,.10),transparent 60%)}
+body{overflow-x:clip;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;padding:28px 16px;
+  background:#000 radial-gradient(ellipse 70% 45% at 50% 0%,rgba(255,199,44,.13),transparent 65%);color:#eee;font-family:'Cairo',sans-serif}
 a{color:inherit;text-decoration:none}
-.wrap{max-width:1020px;margin:0 auto;padding:22px 18px 40px}
-.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:26px}
-.top img{height:44px}
-.top a.login{font-size:.85rem;font-weight:700;color:var(--mut);border:1px solid var(--line);padding:7px 14px;border-radius:10px}
-.top a.login:hover{color:var(--y);border-color:rgba(255,199,44,.4)}
-.hero{display:grid;grid-template-columns:1.1fr .9fr;gap:30px;align-items:center;margin-bottom:34px}
-.badge{display:inline-flex;align-items:center;gap:7px;font-size:.75rem;font-weight:800;color:var(--y);background:rgba(255,199,44,.08);border:1px solid rgba(255,199,44,.25);padding:4px 12px;border-radius:30px;margin-bottom:12px}
-h1{font-size:2.1rem;font-weight:900;line-height:1.35;margin-bottom:10px}
-h1 span{color:var(--y)}
-.lead{color:#bdbdbd;font-size:1rem;margin-bottom:22px;max-width:520px}
-.cta{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;font:800 1rem 'Cairo',sans-serif;border:none;cursor:pointer;border-radius:14px;padding:13px 26px;transition:transform .15s,box-shadow .2s}
-.btn-y{background:linear-gradient(135deg,var(--y),var(--y2));color:#000;box-shadow:0 10px 30px rgba(255,199,44,.22)}
-.btn-y:hover{transform:translateY(-2px);box-shadow:0 14px 36px rgba(255,199,44,.32)}
-.btn-o{background:transparent;color:var(--txt);border:1px solid #333}
-.btn-o:hover{border-color:var(--y);color:var(--y)}
-.btn[disabled]{opacity:.55;cursor:default;transform:none}
-.note{font-size:.78rem;color:var(--mut);margin-top:10px}
-.note.ok{color:#4caf50}
-.shot{position:relative;border-radius:22px;border:1px solid #2a2a2a;background:linear-gradient(180deg,#121212,#070707);padding:26px;text-align:center;overflow:hidden}
-.shot::before{content:'';position:absolute;inset:-40% -40% auto auto;width:260px;height:260px;background:radial-gradient(circle,rgba(255,199,44,.18),transparent 70%)}
-.shot img.ic{width:132px;height:132px;border-radius:30px;box-shadow:0 18px 50px rgba(0,0,0,.7),0 0 0 1px rgba(255,255,255,.04);position:relative}
-.shot h3{margin-top:14px;font-size:1.15rem;font-weight:900}
-.shot p{color:var(--mut);font-size:.82rem}
-.shot .meta{display:flex;justify-content:center;gap:16px;margin-top:14px;font-size:.75rem;color:#bbb}
-.shot .meta b{display:block;color:var(--y);font-size:.95rem}
-.feat{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:34px}
-.feat div{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
-.feat i{color:var(--y);font-size:1.1rem;margin-bottom:6px}
-.feat b{display:block;font-size:.9rem}
-.feat span{font-size:.75rem;color:var(--mut)}
-h2{font-size:1.35rem;font-weight:900;margin-bottom:4px}
-.sub{color:var(--mut);font-size:.85rem;margin-bottom:14px}
-.tabs{display:flex;gap:6px;background:#0b0b0b;border:1px solid var(--line);border-radius:14px;padding:5px;margin-bottom:14px;flex-wrap:wrap}
-.tabs button{flex:1 1 120px;font:800 .88rem 'Cairo',sans-serif;color:#aaa;background:transparent;border:none;border-radius:10px;padding:9px 10px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:7px}
-.tabs button.on{background:var(--y);color:#000}
-.panel{display:none;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px}
-.panel.on{display:block}
-.steps{list-style:none;counter-reset:s;display:grid;gap:10px}
-.steps li{counter-increment:s;display:grid;grid-template-columns:34px 1fr;gap:12px;align-items:start}
-.steps li::before{content:counter(s);width:34px;height:34px;border-radius:10px;background:rgba(255,199,44,.1);border:1px solid rgba(255,199,44,.35);color:var(--y);font:900 .95rem 'Orbitron',sans-serif;display:flex;align-items:center;justify-content:center}
-.steps b{color:#fff}
-.steps p{font-size:.9rem;color:#cfcfcf}
-.kbd{display:inline-flex;align-items:center;gap:5px;background:#1a1a1a;border:1px solid #333;border-radius:7px;padding:0 8px;font-size:.8rem;color:#fff;white-space:nowrap}
-.alt{margin-top:14px;padding:12px 14px;border-radius:12px;background:rgba(255,199,44,.05);border:1px dashed rgba(255,199,44,.3);font-size:.84rem;color:#ddd}
-.alt .btn{padding:9px 18px;font-size:.88rem;margin-top:8px}
-.faq{margin-top:30px;display:grid;gap:8px}
-.faq details{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 16px}
-.faq summary{cursor:pointer;font-weight:800;font-size:.92rem;list-style:none;display:flex;justify-content:space-between;gap:10px}
-.faq summary::after{content:'+';color:var(--y);font-weight:900}
-.faq details[open] summary::after{content:'–'}
-.faq p{font-size:.86rem;color:#bdbdbd;margin-top:8px}
-.foot{margin-top:34px;padding-top:16px;border-top:1px solid var(--line);display:flex;flex-direction:column;align-items:center;gap:3px;font-size:.78rem;color:#777;text-align:center}
-.foot b{color:#ddd;font-size:.9rem;letter-spacing:.3px}
-.foot a{color:var(--y);font-family:'JetBrains Mono',monospace;font-weight:700}
-@media(max-width:820px){
-  .hero{grid-template-columns:1fr;gap:18px}.shot{order:-1;padding:18px}.shot img.ic{width:96px;height:96px;border-radius:22px}
-  h1{font-size:1.5rem}.lead{font-size:.9rem;margin-bottom:16px}
-  .feat{grid-template-columns:repeat(2,1fr)}
-  .btn{width:100%}.cta{flex-direction:column;align-items:stretch}
-  .tabs{display:grid;grid-template-columns:1fr 1fr}.tabs button{font-size:.8rem;padding:8px 6px;white-space:nowrap}
-  .wrap{padding:14px 14px 30px}.top{margin-bottom:16px}.top img{height:36px}
-}
+.logo{width:min(230px,58vw);height:auto}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%;max-width:520px}
+.dl{display:flex;flex-direction:column;align-items:center;gap:6px;padding:22px 12px;border-radius:18px;background:#0f0f0f;border:1px solid #262626;transition:border-color .2s,transform .15s}
+.dl:hover{border-color:#FFC72C;transform:translateY(-2px)}
+.dl i{font-size:2rem;color:#FFC72C}
+.dl div{display:flex;flex-direction:column;align-items:center;gap:2px}
+.dl b{font-size:1.02rem;font-weight:800}
+.dl span{font-size:.75rem;color:#888}
+.dl.main{background:linear-gradient(135deg,#FFC72C,#ff9d00);border:none;color:#000}
+.dl.main i{color:#000}.dl.main span{color:#3a2a00}
+.ios{width:100%;max-width:520px;border:1px solid #1f1f1f;border-radius:16px;padding:14px 16px;font-size:.85rem;color:#bbb;line-height:2}
+.ios b{color:#fff;display:flex;align-items:center;gap:7px;margin-bottom:2px}
+.ios i{color:#fff}
+.dev{font-size:.72rem;color:#666;text-align:center;line-height:1.6}
+.dev b{color:#bbb;display:block;font-size:.82rem}
+.dev a{color:#FFC72C;font-family:'JetBrains Mono',monospace}
+@media(max-width:420px){.btns{grid-template-columns:1fr}.dl{flex-direction:row;justify-content:flex-start;gap:14px;padding:16px 18px;text-align:right}.dl i{font-size:1.6rem;width:34px;text-align:center}.dl div{display:flex;flex-direction:column;align-items:flex-start}}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <div class="top">
-    <img src="./assets/apache.png" alt="Apache">
-    <a class="login" href="./index.html"><i class="fas fa-right-to-bracket"></i> دخول السيستم</a>
+  <a href="./index.html"><img class="logo" src="./assets/apache.png" alt="Apache"></a>
+
+  <div class="btns">
+    <a class="dl" id="pc" href="./download/Apache-Setup.exe" download><i class="fab fa-windows"></i><div><b>تحميل للكمبيوتر</b><span>ويندوز 10 و 11</span></div></a>
+    <a class="dl" id="and" href="./download/Apache.apk" download><i class="fab fa-android"></i><div><b>تحميل للأندرويد</b><span>أندرويد 7 أو أحدث</span></div></a>
   </div>
 
-  <section class="hero">
-    <div>
-      <div class="badge"><i class="fas fa-circle-check"></i> الإصدار 25 · مجاني لفريق أباتشي</div>
-      <h1>سطّب <span>أباتشي</span> على جهازك<br>وافتحه بضغطة زي أي برنامج</h1>
-      <p class="lead">نفس السيستم ونفس البيانات على الكمبيوتر والموبايل. أيقونة على سطح المكتب أو الشاشة الرئيسية، يفتح في شباك لوحده من غير المتصفح، وبيتحدث لوحده كل ما نزّلنا تحسين جديد.</p>
-      <div class="cta">
-        <button class="btn btn-y" id="installBtn"><i class="fas fa-download"></i> <span>سطّب البرنامج الآن</span></button>
-        <a class="btn btn-o" href="#steps"><i class="fas fa-list-ol"></i> خطوات التسطيب</a>
-      </div>
-      <p class="note" id="installNote"></p>
-    </div>
-    <div class="shot">
-      <img class="ic" src="./icons/icon-512.png" alt="أيقونة أباتشي">
-      <h3>أباتشي - إدارة شركة طلبات</h3>
-      <p>شركة أباتشي للتوصيل والتسويق</p>
-      <div class="meta"><div><b>ويندوز</b>Edge / Chrome</div><div><b>أندرويد</b>تطبيق أو Chrome</div><div><b>&lt; 1 ميجا</b>مساحة</div></div>
-    </div>
-  </section>
-
-  <section class="feat">
-    <div><i class="fas fa-bolt"></i><b>سريع</b><span>بيفتح في ثانية والشاشات محفوظة على الجهاز</span></div>
-    <div><i class="fas fa-rotate"></i><b>بيتحدث لوحده</b><span>مش محتاج تسطب تاني مع كل تعديل</span></div>
-    <div><i class="fas fa-shield-halved"></i><b>آمن</b><span>نفس اليوزر والصلاحيات، وكل البيانات على السيرفر</span></div>
-    <div><i class="fas fa-laptop-mobile"></i><b>كل الأجهزة</b><span>كمبيوتر وموبايل وتابلت بنفس البيانات</span></div>
-  </section>
-
-  <section id="steps">
-    <h2>خطوات التسطيب</h2>
-    <p class="sub">اختار جهازك. الصفحة بتختار لك جهازك لوحدها.</p>
-    <div class="tabs" id="tabs">
-      <button data-t="win"><i class="fab fa-windows"></i> ويندوز (Edge)</button>
-      <button data-t="chrome"><i class="fab fa-chrome"></i> Chrome</button>
-      <button data-t="android"><i class="fab fa-android"></i> أندرويد</button>
-      <button data-t="ios"><i class="fab fa-apple"></i> آيفون</button>
-    </div>
-
-    <div class="panel" data-p="win">
-      <ol class="steps">
-        <li><div><b>افتح الصفحة دي من متصفح Microsoft Edge</b><p>Edge موجود في كل أجهزة ويندوز 10 و 11.</p></div></li>
-        <li><div><b>دوس زرار «سطّب البرنامج الآن» اللي فوق</b><p>أو من قايمة Edge <span class="kbd">⋯</span> ← <span class="kbd">التطبيقات</span> ← <span class="kbd">تثبيت أباتشي</span>.</p></div></li>
-        <li><div><b>دوس «تثبيت» في الرسالة اللي هتظهر</b><p>هيسألك تحطه على سطح المكتب وفي شريط المهام وقايمة ابدأ. علّم عليهم كلهم.</p></div></li>
-        <li><div><b>خلاص! افتحه من أيقونة أباتشي</b><p>بيفتح في شباك لوحده باسم أباتشي، ومش بيتأثر بـ Smart App Control لأنه مسطّب من المتصفح نفسه.</p></div></li>
-      </ol>
-    </div>
-
-    <div class="panel" data-p="chrome">
-      <ol class="steps">
-        <li><div><b>افتح الصفحة دي من Google Chrome</b><p>على الكمبيوتر (ويندوز أو ماك).</p></div></li>
-        <li><div><b>دوس «سطّب البرنامج الآن»</b><p>أو دوس أيقونة التسطيب <span class="kbd"><i class="fas fa-desktop"></i>⬇</span> في آخر شريط العنوان، أو من القايمة <span class="kbd">⋮</span> ← <span class="kbd">حفظ ومشاركة</span> ← <span class="kbd">تثبيت أباتشي</span>.</p></div></li>
-        <li><div><b>دوس «تثبيت»</b><p>هيظهر لك أيقونة أباتشي على سطح المكتب وفي قايمة ابدأ.</p></div></li>
-      </ol>
-    </div>
-
-    <div class="panel" data-p="android">
-      <ol class="steps">
-        <li><div><b>افتح الصفحة دي من Chrome على الموبايل</b><p>ودوس «سطّب البرنامج الآن».</p></div></li>
-        <li><div><b>دوس «تثبيت»</b><p>أو من قايمة Chrome <span class="kbd">⋮</span> ← <span class="kbd">إضافة إلى الشاشة الرئيسية</span> ← <span class="kbd">تثبيت</span>.</p></div></li>
-        <li><div><b>هتلاقي أيقونة أباتشي على الموبايل</b><p>افتحها وادخل بيوزرك. بيفتح بملء الشاشة زي أي أبلكيشن.</p></div></li>
-      </ol>
-      <div class="alt"><i class="fab fa-android" style="color:#3ddc84"></i> <b>أو حمّل تطبيق الأندرويد (APK) مباشرة:</b> لو عايز ملف تطبيق تبعته لحد. بعد التحميل افتحه ودوس «تثبيت»، ولو طلب «السماح من هذا المصدر» فعّله.<br>
-        <a class="btn btn-o" href="./download/Apache.apk" download><i class="fas fa-download"></i> تحميل Apache.apk</a></div>
-    </div>
-
-    <div class="panel" data-p="ios">
-      <ol class="steps">
-        <li><div><b>افتح الصفحة دي من Safari</b><p>لازم Safari بالذات على الآيفون.</p></div></li>
-        <li><div><b>دوس زرار المشاركة <i class="fas fa-arrow-up-from-bracket"></i></b><p>اللي تحت في نص الشاشة.</p></div></li>
-        <li><div><b>اختار «إضافة إلى الشاشة الرئيسية» ثم «إضافة»</b><p>هتلاقي أيقونة أباتشي على الشاشة الرئيسية.</p></div></li>
-      </ol>
-    </div>
-  </section>
-
-  <section class="faq">
-    <details><summary>هل لازم أسطّب حاجة على السيرفر؟</summary><p>لأ. التسطيب بس بيحط أيقونة السيستم على جهازك. البيانات واليوزرات زي ما هي.</p></details>
-    <details><summary>إزاي بيتحدث؟</summary><p>لوحده. كل ما نزّلنا نسخة جديدة على الموقع، البرنامج بيفتح بيها المرة الجاية من غير أي تسطيب.</p></details>
-    <details><summary>ويندوز قالي «Smart App Control» أو «Windows protected your PC»؟</summary><p>ده بيظهر مع ملف Apache.exe بس. التسطيب من الصفحة دي (Edge أو Chrome) مش بيطلع الرسالة دي خالص، وهو الطريقة اللي بننصح بيها.</p></details>
-    <details><summary>إزاي أشيله؟</summary><p>على الكمبيوتر: افتحه ودوس <span class="kbd">⋯</span> فوق ← «إلغاء التثبيت». على الموبايل: اضغط مطوّل على الأيقونة ← «إلغاء التثبيت».</p></details>
-  </section>
-
-  <div class="foot">
-    <span>تصميم وتطوير</span>
-    <b dir="ltr">Eng_Saad_Elmrjawi</b>
-    <a href="tel:+201001190450" dir="ltr">+201001190450</a>
+  <div class="ios">
+    <b><i class="fab fa-apple"></i> آيفون</b>
+    افتح الموقع من Safari ← زرار المشاركة <i class="fas fa-arrow-up-from-bracket"></i> ← «إضافة إلى الشاشة الرئيسية».
   </div>
-</div>
+
+  <div class="dev">تصميم وتطوير<b dir="ltr">Eng_Saad_Elmrjawi</b><a href="tel:+201001190450" dir="ltr">+201001190450</a></div>
 
 <script>
+// ملف الكمبيوتر كبير (حوالي 75 ميجا)، فلو مش مرفوع جنب الموقع بنحمّله من صفحة الإصدارات على جيت هاب
+var PC_RELEASE = 'https://github.com/saadelmrgawy/apache.sys/releases/latest/download/Apache-Setup.exe';
 (function () {
-  var ua = navigator.userAgent, deferred = null;
-  var btn = document.getElementById('installBtn'), note = document.getElementById('installNote');
-  var isIOS = /iphone|ipad|ipod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  var isAndroid = /android/i.test(ua), isEdge = /Edg\//.test(ua);
-  var standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
-
-  // اختيار التاب حسب الجهاز
-  var tabs = document.querySelectorAll('#tabs button');
-  function show(t) {
-    tabs.forEach(function (b) { b.classList.toggle('on', b.dataset.t === t); });
-    document.querySelectorAll('.panel').forEach(function (p) { p.classList.toggle('on', p.dataset.p === t); });
-  }
-  tabs.forEach(function (b) { b.onclick = function () { show(b.dataset.t); }; });
-  show(isIOS ? 'ios' : isAndroid ? 'android' : isEdge ? 'win' : /Chrome\//.test(ua) ? 'chrome' : 'win');
-
-  function setNote(t, ok) { note.textContent = t; note.className = 'note' + (ok ? ' ok' : ''); }
-  if (standalone) { btn.innerHTML = '<i class="fas fa-circle-check"></i> <span>البرنامج متسطّب وشغال</span>'; btn.onclick = function () { location.href = './index.html'; }; setNote('إنت فاتح البرنامج المسطّب دلوقتي.', true); }
-  else setNote(isIOS ? 'على الآيفون التسطيب من زرار المشاركة في Safari (الخطوات تحت).' : 'لو الزرار مش بيفتح رسالة تسطيب، اتبع الخطوات تحت.');
-
+  var pc = document.getElementById('pc'), ua = navigator.userAgent;
+  if (/android/i.test(ua)) document.getElementById('and').classList.add('main'); else if (!/iphone|ipad|ipod/i.test(ua)) pc.classList.add('main');
+  fetch(pc.getAttribute('href'), { method: 'HEAD' }).then(function (r) { if (!r.ok) throw 0; }).catch(function () { pc.href = PC_RELEASE; pc.removeAttribute('download'); });
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('./sw.js').catch(function () {});
-  window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); deferred = e; setNote('جاهز للتسطيب بضغطة واحدة.', true); });
-  window.addEventListener('appinstalled', function () {
-    deferred = null; btn.innerHTML = '<i class="fas fa-circle-check"></i> <span>اتسطّب بنجاح</span>';
-    setNote('تمام! هتلاقي أيقونة أباتشي على سطح المكتب أو الشاشة الرئيسية.', true);
-  });
-  if (!standalone) btn.onclick = function () {
-    if (deferred) { deferred.prompt(); deferred.userChoice.then(function (c) { if (c.outcome !== 'accepted') setNote('اتلغى. تقدر تدوس الزرار تاني في أي وقت.'); }); deferred = null; return; }
-    document.getElementById('steps').scrollIntoView({ behavior: 'smooth' });
-    setNote(isIOS ? 'اتبع خطوات الآيفون تحت.' : 'المتصفح ده مش بيدعم التسطيب بضغطة، أو البرنامج متسطّب قبل كده. اتبع الخطوات تحت.');
-  };
 })();
 </script>
 </body>
