@@ -436,10 +436,10 @@ td.dim.ph{font-size:.72rem}
       <div class="toolbar">
         <div class="tb-row">
           <div class="search"><i class="fas fa-magnifying-glass"></i><input id="q" type="search" placeholder="بحث بالاسم أو الإيدي أو التليفون أو البطاقة أو المشرف..." autocomplete="off"></div>
-          <button class="btn btn-primary" onclick="openEdit()"><i class="fas fa-plus"></i> إضافة مندوب</button>
+          <button class="btn btn-primary" onclick="openEdit()" data-s="إضافة"><i class="fas fa-plus"></i> إضافة مندوب</button>
           <button class="btn btn-ghost" onclick="openImport()"><i class="fas fa-file-import"></i> استيراد (ملف / لصق)</button>
           <button class="btn btn-ghost" onclick="exportCsv()"><i class="fas fa-file-export"></i> تصدير</button>
-          <button class="btn btn-ghost" onclick="tidyAll()" title="تنسيق الأسماء والأرقام والتواريخ في كل السجل الحالي"><i class="fas fa-wand-magic-sparkles"></i> تنسيق السجل</button>
+          <button class="btn btn-ghost" onclick="tidyAll()" title="تنسيق الأسماء والأرقام والتواريخ في كل السجل الحالي" data-s="تنسيق"><i class="fas fa-wand-magic-sparkles"></i> تنسيق السجل</button>
         </div>
         <div class="tb-row">
           <select class="sel" id="fStatus"><option value="">كل الحالات</option><option value="on">نشط (ليه ساعات في الفترة)</option><option value="idle">مش نشط</option><option value="off">إقالة</option></select>
@@ -510,7 +510,7 @@ td.dim.ph{font-size:.72rem}
         <div class="toolbar">
           <div class="tb-row">
             <div class="search"><i class="fas fa-magnifying-glass"></i><input id="oq" type="search" placeholder="بحث بالاسم..." autocomplete="off"></div>
-            <button class="btn btn-primary" onclick="openOrg()"><i class="fas fa-plus"></i> <span id="orgAddTxt">إضافة</span></button>
+            <button class="btn btn-primary" onclick="openOrg()"><i class="fas fa-plus"></i> <span class="bs">إضافة</span><span class="bl" id="orgAddTxt">إضافة</span></button>
             <button class="btn btn-ghost" onclick="openOrgImport()"><i class="fas fa-file-import"></i> استيراد (ملف / لصق)</button>
             <button class="btn btn-ghost" onclick="saveDerived()" id="orgSyncBtn"><i class="fas fa-download"></i> حفظ الأسماء اللي في بيانات المناديب</button>
             <button class="btn btn-ghost" onclick="exportOrg()"><i class="fas fa-file-export"></i> تصدير</button>
@@ -1580,9 +1580,9 @@ function renderSteps(){
     if (noLead.length) warn.push(`زونات مفيش مشرف ولا مكتب ماسكها: ${noLead.join('، ')}`);
     if (noFu.length) warn.push(`زونات مالهاش موظف متابعة: ${noFu.join('، ')}`);
   }
-  el.innerHTML = st.map(([t, l, c], i) => `<span class="st ${c ? 'ok' : i === lead ? 'now' : ''}" data-go="${t}" title="${l}${c ? ' (' + fmt(c) + ')' : ''}">${c ? '✓ ' : ''}${l}${c ? ` (${fmt(c)})` : ''}</span>`).join('')
-    + (lead >= 0 ? `<span class="hint">الخطوة الجاية: <b>${st[lead][1].replace(/^\d+\. /, '')}</b> — سجّل بالترتيب ده عشان كل حاجة تتربط صح ومفيش حاجة تتكتب غلط.</span>` : '')
-    + (warn.length ? `<span class="hint" style="color:#f59e0b">⚠ ${warn.map(esc).join(' · ')}</span>` : '');
+  el.innerHTML = st.map(([t, l, c], i) => `<span class="st ${c ? 'ok' : i === lead ? 'now' : ''}" data-go="${t}" data-tip="${l}${c ? ' (' + fmt(c) + ')' : ' — لسه'}" title="${l}${c ? ' (' + fmt(c) + ')' : ''}"><b class="sn">${c ? '<i class="fas fa-check"></i>' : i + 1}</b><span class="sl">${c ? '✓ ' : ''}${l}${c ? ` (${fmt(c)})` : ''}</span></span>`).join('')
+    + (lead >= 0 ? `<span class="hint hint-next">الخطوة الجاية: <b>${st[lead][1].replace(/^\d+\. /, '')}</b> — سجّل بالترتيب ده عشان كل حاجة تتربط صح ومفيش حاجة تتكتب غلط.</span>` : '')
+    + (warn.length ? `<span class="hint hint-warn" style="color:#f59e0b" onclick="this.classList.toggle('open')">⚠ ${warn.map(esc).join(' · ')}</span>` : '');
 }
 $('stepsLine').addEventListener('click', e => { const x = e.target.closest('[data-go]'); if (!x) return; const t = x.dataset.go; if (t === 'report') location.href = './shifts.html'; else showTab(t); });
 // أول مرة: المحافظات اللي إنت موجود فيها (القاهرة/الإسكندرية/الجيزة) بتتسجل لوحدها

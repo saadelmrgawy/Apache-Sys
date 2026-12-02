@@ -322,7 +322,8 @@ html.is-viewer .ed-only{display:none!important}
     <div class="toolbar">
       <select class="month-sel" id="monthSel" title="الشهر"></select>
       <button class="btn btn-ghost btn-sm" onclick="exportExcel()"><i class="fas fa-file-excel"></i> تصدير إكسيل</button>
-      <button class="btn btn-ghost btn-sm" onclick="printPage()"><i class="fas fa-print"></i> طباعة التقرير</button>
+      <button class="btn btn-ghost btn-sm" onclick="printPage()" data-s="طباعة"><i class="fas fa-print"></i> طباعة التقرير</button>
+      <a class="btn btn-ghost btn-sm ed-only" id="tgtBtn" href="./month-targets.html" style="display:none" data-s="التارجت"><i class="fas fa-bullseye"></i> إدخال / تعديل التارجت</a>
     </div>
   </header>
 
@@ -334,9 +335,6 @@ html.is-viewer .ed-only{display:none!important}
       <div class="toolbar" style="justify-content:space-between">
         <div class="basis-line" id="basisLine"></div>
         <div id="namesAlert" class="no-print" style="margin-top:6px"></div>
-        <div class="toolbar">
-          <a class="btn btn-ghost btn-sm" href="./month-targets.html"><i class="fas fa-bullseye"></i> إدخال / تعديل التارجت الشهري</a>
-        </div>
       </div>
     </div>
 
@@ -492,7 +490,7 @@ window.addEventListener('DOMContentLoaded', async () => {
   EDITOR = ME.role === 'admin' || ME.role === 'user';
   const nm = ME.name || ME.username;
   $('userName').textContent = nm; $('avatarTxt').textContent = initials(nm); $('userRole').textContent = AuthModule.roleLabel(ME.role);
-  if (EDITOR) $('edBar').style.display = '';
+  if (EDITOR) { $('edBar').style.display = ''; $('tgtBtn').style.display = ''; }
   else $('subTitle').textContent = 'التارجت بتاعك والمحقق منه من السحبة';
   $('monthSel').onchange = () => load($('monthSel').value);
   try { const t = localStorage.getItem('apache_perf_tab'); if (TY[t] || t === 'riders') TAB = t; } catch (e) { /* ignore */ }
@@ -522,9 +520,8 @@ function fillMonths() {
 }
 function basisHtml() {
   const d = VIEW.dates || [];
-  const per = d.length ? `<span class="pill"><i class="fas fa-calendar-days"></i> السحبة: <b>${d.length}</b> يوم (من ${dayLbl(d[0])} لـ ${dayLbl(d[d.length - 1])})</span>` : '<span class="pill" style="color:#f59e0b"><i class="fas fa-circle-exclamation"></i> لسه مفيش سحبة مترفوعة للشهر ده</span>';
-  return `<span class="pill"><i class="fas fa-calendar"></i> <b>${monthName(MONTH)}</b> (${VIEW.daysInMonth} يوم)</span>${per}
-    <span class="pill"><i class="fas fa-clock"></i> المحقق = ساعات الشغل الفعلية</span>`;
+  const per = d.length ? `<span class="pill"><i class="fas fa-calendar-days"></i> السحبة: <b>${d.length}</b> يوم (${dayLbl(d[0])} - ${dayLbl(d[d.length - 1])})</span>` : '';
+  return `<span class="pill"><i class="fas fa-calendar"></i> <b>${monthName(MONTH)}</b> (${VIEW.daysInMonth} يوم)</span><span class="pill"><i class="fas fa-clock"></i> المحقق = ساعات الشغل الفعلية</span>${per}`;
 }
 
 /* ---------- عرض المدير / المحرر ---------- */

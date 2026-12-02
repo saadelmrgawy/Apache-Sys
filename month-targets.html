@@ -317,10 +317,10 @@ html.is-viewer .ed-only{display:none!important}
       <div class="toolbar" style="justify-content:space-between">
         <div class="basis-line" id="basisLine"></div>
         <div class="toolbar">
-          <button class="btn btn-primary btn-sm" onclick="openPaste()"><i class="fas fa-paste"></i> لصق جدول تارجت</button>
-          <button class="btn btn-ghost btn-sm" onclick="openEdit()"><i class="fas fa-plus"></i> إضافة تارجت</button>
-          <button class="btn btn-ghost btn-sm" onclick="copyPrev()"><i class="fas fa-copy"></i> نسخ تارجت الشهر اللي فات</button>
-          <a class="btn btn-ghost btn-sm" href="./supervisors.html"><i class="fas fa-ranking-star"></i> متابعة الأداء</a>
+          <button class="btn btn-primary btn-sm" onclick="openPaste()" data-s="لصق جدول"><i class="fas fa-paste"></i> لصق جدول تارجت</button>
+          <button class="btn btn-ghost btn-sm" onclick="openEdit()" data-s="إضافة"><i class="fas fa-plus"></i> إضافة تارجت</button>
+          <button class="btn btn-ghost btn-sm" onclick="copyPrev()" data-s="نسخ السابق"><i class="fas fa-copy"></i> نسخ تارجت الشهر اللي فات</button>
+          <a class="btn btn-ghost btn-sm" href="./supervisors.html" data-s="الأداء"><i class="fas fa-ranking-star"></i> متابعة الأداء</a>
         </div>
       </div>
     </div>
@@ -590,7 +590,7 @@ function namesPill() {
 function renderEditor() {
   $('editorArea').style.display = '';
   $('basisLine').innerHTML = `<span class="pill"><i class="fas fa-calendar"></i> تارجت شهر <b>${monthName(MONTH)}</b> (${VIEW.daysInMonth} يوم)</span>
-    <span class="pill"><i class="fas fa-circle-info"></i> الشهري = اليومي × 30 لو سبته فاضي</span>${namesPill()}`;
+${namesPill()}`;
   $('printTitle').textContent = 'التارجت الشهري — ' + monthName(MONTH);
   const all = VIEW.rows || [];
   $('tabs').innerHTML = [{ k: 'all', l: 'الكل', ic: 'fa-layer-group' }, ...TORDER.map(k => TY[k])].map(t =>

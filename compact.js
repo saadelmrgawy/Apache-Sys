@@ -61,7 +61,7 @@
   document.addEventListener('DOMContentLoaded', all);
 })();
 
-/* v21 — على الموبايل/التابلت: شريط تنقل تحت زي الأبلكيشن + تسطيب السيستم كأبلكيشن (PWA) */
+/* v21 — على الموبايل/التابلت: شريط تنقل تحت زي الأبلكيشن + تثبيت السيستم كأبلكيشن (PWA) */
 (function () {
   const ITEMS = [
     ['dashboard.html', 'fa-chart-pie', 'الرئيسية'],
@@ -99,7 +99,7 @@
   new MutationObserver(() => requestAnimationFrame(build)).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
   window.addEventListener('load', build);
 
-  // ---------- تسطيب كأبلكيشن ----------
+  // ---------- تثبيت كأبلكيشن ----------
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || ['localhost', '127.0.0.1'].includes(location.hostname))) {
     window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => { }));
   }
@@ -109,12 +109,12 @@
   window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; setupInstall(); });
   window.addEventListener('appinstalled', () => { deferred = null; document.querySelectorAll('.app-install').forEach(x => x.remove()); });
   function setupInstall() {
-    // v25: زرار التسطيب بيودّي لصفحة التسطيب الاحترافية (فيها زرار بضغطة واحدة + الخطوات)
+    // v25: زرار التثبيت بيودّي لصفحة التثبيت الاحترافية (فيها زرار بضغطة واحدة + الخطوات)
     const sb = document.getElementById('sidebar');
     if (!sb || standalone() || sb.querySelector('.app-install')) return;
     const a = document.createElement('a');
     a.href = './install.html'; a.className = 'nav-item v-ok app-install';
-    a.innerHTML = '<i class="fas fa-download"></i><span>سطّب البرنامج على جهازك</span>';
+    a.innerHTML = '<i class="fas fa-download"></i><span>ثبّت البرنامج على جهازك</span>';
     const out = sb.querySelector('a.nav-item[onclick*="logout"]');
     out ? sb.insertBefore(a, out) : sb.appendChild(a);
   }
@@ -122,7 +122,7 @@
   const DEV = 'Eng_Saad_Elmrjawi', DEV_TEL = '+201001190450';
   function credit() {
     if (document.querySelector('.dev-credit')) return;
-    document.querySelectorAll('footer span, .footer span').forEach(s => { if (/الإصدار/.test(s.textContent)) s.textContent = 'الإصدار 27'; });
+    document.querySelectorAll('footer span, .footer span').forEach(s => { if (/الإصدار/.test(s.textContent)) s.textContent = 'الإصدار 28'; });
     const d = document.createElement('div');
     d.className = 'dev-credit';
     d.innerHTML = `<i class="fas fa-code"></i><span>تصميم وتطوير</span><b dir="ltr">${DEV}</b><span>·</span><a href="tel:${DEV_TEL}" dir="ltr">${DEV_TEL}</a>`;
@@ -130,7 +130,7 @@
     const host = document.querySelector('.main') || (lf && lf.parentElement) || document.body;
     if (!document.getElementById('sidebar')) {
       d.classList.add('login-credit');
-      if (lf && !standalone() && !/ApacheApp|Electron/.test(navigator.userAgent)) { const ins = document.createElement('a'); ins.href = './install.html'; ins.className = 'login-install'; ins.innerHTML = '<i class="fas fa-download"></i> سطّب البرنامج على جهازك'; lf.after(ins); }
+      if (lf && !standalone() && !/ApacheApp|Electron/.test(navigator.userAgent)) { const ins = document.createElement('a'); ins.href = './install.html'; ins.className = 'login-install'; ins.innerHTML = '<i class="fas fa-download"></i> ثبّت البرنامج على جهازك'; lf.after(ins); }
     }
     host.appendChild(d);
     const lc = document.querySelector('.loader-content');
@@ -148,7 +148,7 @@
     ['fa-compass', 'التنقل بين الصفحات', 'من القايمة الجانبية على الكمبيوتر، أو الشريط اللي تحت على الموبايل، بتروح لـ: الرئيسية، طلبات، السحبة، الأداء، والتارجت.'],
     ['fa-file-arrow-up', 'السحبة كل يوم', 'كل يوم أو يومين ارفع ملف أداء طلبات من صفحة «السحبة» ← «إضافة سحبة». السيستم بيعرف التاريخ لوحده، وبينبّهك على أي مندوب مش متسجل.'],
     ['fa-bullseye', 'التارجت والأداء', 'في «التارجت» بتحط الساعات والبونص لكل جهة، وفي «الأداء» بتشوف مين محقق ومين متأخر. وتحت كل رسم فيه شرح بسيط.'],
-    ['fa-file-excel', 'تصدير وطباعة وتسطيب', 'أي جدول تقدر تصدّره إكسيل أو تطبعه. ولو لسه مسطّبتش البرنامج، دوس «سطّب البرنامج على جهازك» من القايمة.'],
+    ['fa-file-excel', 'تصدير وطباعة وتثبيت', 'أي جدول تقدر تصدّره إكسيل أو تطبعه. ولو لسه ما ثبّتش البرنامج، دوس «ثبّت البرنامج على جهازك» من القايمة.'],
   ];
   function open() {
     if (document.querySelector('.tour')) return;
@@ -189,42 +189,165 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
 
-/* v26 — على الموبايل: التابات الكتير بتبقى زرار واحد مرتب بيفتح قايمة من تحت (بدل صفوف أزرار مش متساوية) */
+/* v28 — موبايل: شريط أيقونات فوق بدل القايمة، صف واحد لكل سطر في الجداول (عين/تعديل/حذف)، مراحل بأرقام، أزرار في صف واحد */
 (function () {
   const MQ = matchMedia('(max-width:700px)');
-  const SEL = '.otabs.tabs-wrap,.tabs.tabs-wrap,.ptabs.tabs-wrap';
-  const items = bar => [...bar.children].filter(c => c.offsetParent !== null || c.dataset.tpHidden === '1').filter(c => getComputedStyle(c).display !== 'none' || c.dataset.tpHidden === '1');
-  const active = bar => [...bar.children].find(c => c.classList.contains('on') || c.classList.contains('active') || c.getAttribute('aria-selected') === 'true') || bar.children[0];
-  function closeSheet() { const s = document.querySelector('.tp-sheet'); if (s) { s.classList.remove('on'); setTimeout(() => s.remove(), 200); } }
-  function openSheet(bar) {
-    closeSheet();
-    const s = document.createElement('div'); s.className = 'tp-sheet';
-    const cur = active(bar);
-    const list = [...bar.children].filter(c => c.style.display !== 'none');
-    s.innerHTML = '<div class="tp-box"><div class="tp-grab"></div><div class="tp-list"></div></div>';
-    const L = s.querySelector('.tp-list');
-    list.forEach(c => {
-      const b = document.createElement('button'); b.type = 'button'; b.className = 'tp-item' + (c === cur ? ' on' : '');
-      b.innerHTML = c.innerHTML; b.onclick = () => { closeSheet(); c.click(); };
-      L.appendChild(b);
-    });
-    s.addEventListener('click', e => { if (e.target === s) closeSheet(); });
-    document.body.appendChild(s); requestAnimationFrame(() => s.classList.add('on'));
+  const mob = () => MQ.matches;
+  const inModal = el => !!el.closest('.modal,.modal-overlay,.tour,.rt-pop,.tp-sheet');
+
+  // ---------- فقاعة الاسم لما تدوس على أيقونة ----------
+  let tipT = 0;
+  function tip(anchor, text) {
+    let t = document.querySelector('.ic-tip');
+    if (!t) { t = document.createElement('div'); t.className = 'ic-tip'; document.body.appendChild(t); }
+    t.textContent = text; t.style.display = 'block';
+    const r = anchor.getBoundingClientRect(), w = t.offsetWidth;
+    let x = r.left + r.width / 2 - w / 2; x = Math.max(8, Math.min(innerWidth - w - 8, x));
+    t.style.left = x + 'px'; t.style.top = (r.bottom + 6) + 'px';
+    clearTimeout(tipT); tipT = setTimeout(() => { t.style.display = 'none'; }, 1600);
   }
-  function sync(bar) {
-    let btn = bar.previousElementSibling && bar.previousElementSibling.classList.contains('tp-btn') ? bar.previousElementSibling : null;
-    const n = [...bar.children].filter(c => c.style.display !== 'none').length;
-    const use = MQ.matches && n > 4 && bar.offsetParent !== null || (btn && MQ.matches && n > 4 && bar.classList.contains('tp-off'));
-    if (!use) { if (btn) btn.remove(); bar.classList.remove('tp-off'); return; }
-    if (!btn) { btn = document.createElement('button'); btn.type = 'button'; btn.className = 'tp-btn'; bar.before(btn); btn.onclick = () => openSheet(bar); }
+  window.apacheTip = tip;
+
+  // ---------- التابات: شريط أيقونات ----------
+  const isTab = c => !/^(SELECT|INPUT|LABEL)$/.test(c.tagName) && c.querySelector('i');
+  const tabsOf = bar => [...bar.children].filter(isTab);
+  const shown = c => c.style.display !== 'none';
+  const labelOf = c => { const x = c.cloneNode(true); x.querySelectorAll('.n,.cnt,.badge').forEach(n => n.remove()); return (x.textContent || '').replace(/\s+/g, ' ').trim(); };
+  const isOn = c => c.classList.contains('on') || c.classList.contains('active') || c.getAttribute('aria-selected') === 'true';
+  function strip(bar, first) {
+    const tabs = tabsOf(bar).filter(shown);
+    let s = bar._strip;
+    const use = mob() && tabs.length >= 3 && !inModal(bar) && bar.parentElement && bar.parentElement.offsetParent !== null;
+    if (!use) { if (s) { s.remove(); bar._strip = null; } bar.classList.remove('tp-off'); return; }
+    if (!s) {
+      s = document.createElement('div'); s.className = 'ic-strip'; s.setAttribute('role', 'tablist'); bar._strip = s;
+      s.addEventListener('click', e => { const b = e.target.closest('button'); if (!b || !b._tab) return; b._tab.click(); tip(b, b._lbl); });
+    }
+    const tb = document.querySelector('.topbar');
+    const host = first && tb && !inModal(bar) ? tb : null;
+    if (host ? s.parentElement !== host : s.nextElementSibling !== bar) { host ? host.appendChild(s) : bar.before(s); }
+    s.classList.toggle('in-top', !!host);
     bar.classList.add('tp-off');
-    const cur = active(bar); const html = (cur ? cur.innerHTML : '') + '<i class="fas fa-chevron-down tp-caret"></i>';
-    if (btn._h !== html) { btn._h = html; btn.innerHTML = html; }
+    bar.classList.toggle('tp-empty', tabsOf(bar).length === bar.children.length);
+    const sig = tabs.map(c => (isOn(c) ? '1' : '0') + c.innerHTML).join('|');
+    if (s._sig === sig) return; s._sig = sig;
+    s.innerHTML = '';
+    tabs.forEach(c => {
+      const b = document.createElement('button'); b.type = 'button'; b._tab = c;
+      const n = c.querySelector('.n,.cnt,.badge'), nv = n ? n.textContent.trim() : '';
+      b._lbl = labelOf(c) + (nv && nv !== '0' ? ' (' + nv + ')' : '');
+      b.title = b._lbl; b.setAttribute('aria-label', b._lbl);
+      b.className = (isOn(c) ? 'on ' : '') + (c.classList.contains('alert') ? 'al' : '');
+      const ic = c.querySelector('i'); b.innerHTML = ic ? ic.outerHTML : '';
+      if (c.classList.contains('alert') && nv && nv !== '0') b.innerHTML += '<em>' + nv + '</em>';
+      s.appendChild(b);
+    });
   }
-  const all = () => document.querySelectorAll(SEL).forEach(sync);
+  function strips() {
+    let first = true;
+    document.querySelectorAll('.otabs,.tabs,.ptabs').forEach(bar => {
+      if (bar.closest('.topbar')) return;
+      strip(bar, first && !inModal(bar) && bar.parentElement && bar.parentElement.offsetParent !== null && tabsOf(bar).filter(shown).length >= 3 ? (first = false, true) : false);
+    });
+  }
+
+  // ---------- فترة النشاط: صغيرة جوه الشريط اللي فوق ----------
+  function range() {
+    const sel = document.getElementById('fRange'), rb = document.querySelector('.range-bar'), tb = document.querySelector('.topbar');
+    if (!sel || !rb || !tb) return;
+    let w = document.querySelector('.tb-range');
+    if (mob()) {
+      if (!w) { w = document.createElement('label'); w.className = 'tb-range'; w.innerHTML = '<i class="fas fa-calendar-days"></i>'; const ib = tb.querySelector('.icon-btn'); ib ? tb.insertBefore(w, ib) : tb.appendChild(w); }
+      if (sel.parentElement !== w) w.appendChild(sel);
+      rb.classList.add('rb-off');
+    } else if (w) { const t = document.getElementById('rangeTxt'); t ? rb.insertBefore(sel, t) : rb.appendChild(sel); w.remove(); rb.classList.remove('rb-off'); }
+  }
+
+  // ---------- أزرار بأسماء قصيرة على الموبايل ----------
+  function shortBtns() {
+    document.querySelectorAll('.topbar .btn,.toolbar .btn,.tb-row .btn').forEach(b => {
+      if (b.querySelector('.bs') || inModal(b)) return;
+      const full = [...b.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join(' ').replace(/\s+/g, ' ').trim();
+      if (!full || [...b.children].some(e => e.tagName !== 'I')) return;
+      let sh = b.dataset.s || full.replace(/\s*\(.*?\)\s*/g, ' ').trim();
+      if (!b.dataset.s && sh.split(' ').length > 2) sh = sh.split(' ').slice(0, 2).join(' ');
+      if (sh === full) return;
+      [...b.childNodes].forEach(n => { if (n.nodeType === 3) n.remove(); });
+      const l = document.createElement('span'); l.className = 'bl'; l.textContent = full;
+      const k = document.createElement('span'); k.className = 'bs'; k.textContent = sh;
+      b.append(l, k);
+    });
+  }
+
+  // ---------- الجداول: سطر واحد + عين بتفتح التفاصيل ----------
+  const txt = td => (td.textContent || '').replace(/\s+/g, ' ').trim();
+  const isAct = td => !txt(td) && td.querySelector('i') && td.querySelector('button,.ic-btn,[onclick],a,.del');
+  function rows(t) {
+    if (t.classList.contains('no-cards') || !t.classList.contains('rt') || inModal(t)) { t.classList.remove('r1'); return; }
+    const hr = t.querySelector('thead tr:last-child');
+    const cols = hr ? [...hr.children].filter(th => { const n = txt(th).replace(/[▲▼]/g, '').trim(); return n && n !== '#'; }).length : 0;
+    if (cols < 4) { t.classList.remove('r1'); return; }
+    t.classList.add('r1');
+    t.querySelectorAll('tbody>tr,tfoot>tr').forEach(tr => {
+      const tds = [...tr.children].filter(c => c.tagName === 'TD');
+      if (tr._r1 === tr.innerHTML.length + ':' + tds.length) return;
+      if (tds.length <= 1) { tds.forEach(td => td.classList.add('rt-name', 'rt-solo')); tr._r1 = tr.innerHTML.length + ':' + tds.length; return; }
+      let nm = tds.find(td => td.classList.contains('nm') || td.classList.contains('sup'))
+        || tds.find(td => { const v = txt(td); return v && td.getAttribute('data-l') !== '#' && /[A-Za-z؀-ۿ]/.test(v) && !td.querySelector('.badge'); }) || tds[0];
+      tds.forEach(td => td.classList.toggle('rt-name', td === nm));
+      let act = tds.filter(isAct);
+      act.forEach(td => td.classList.add('rt-act'));
+      const hasEye = act.some(td => td.querySelector('.fa-eye'));
+      if (!hasEye) {
+        let host = act[0];
+        if (!host) { host = document.createElement('td'); host.className = 'rt-act rt-gen'; host.setAttribute('data-l', ''); tr.appendChild(host); }
+        if (!host.querySelector('.rt-eye')) {
+          const e = document.createElement('button'); e.type = 'button'; e.className = 'rt-eye'; e.title = 'عرض البيانات'; e.innerHTML = '<i class="fas fa-eye"></i>';
+          e.addEventListener('click', ev => { ev.stopPropagation(); ev.preventDefault(); pop(tr); });
+          const box = host.querySelector('.act') || host; box.insertBefore(e, box.firstChild);
+        }
+      }
+      tr._r1 = tr.innerHTML.length + ':' + [...tr.children].filter(c => c.tagName === 'TD').length;
+    });
+  }
+  function pop(tr) {
+    const tds = [...tr.children].filter(c => c.tagName === 'TD');
+    const nm = tds.find(td => td.classList.contains('rt-name')) || tds[0];
+    const el = document.createElement('div'); el.className = 'rt-pop';
+    const items = tds.filter(td => td !== nm && !td.classList.contains('rt-act') && txt(td) && td.getAttribute('data-l') !== '#');
+    el.innerHTML = '<div class="rt-card" role="dialog" aria-modal="true"><div class="rt-h"><b></b><button type="button" class="rt-x" aria-label="قفل"><i class="fas fa-xmark"></i></button></div><div class="rt-list"></div><div class="rt-f"></div></div>';
+    el.querySelector('.rt-h b').innerHTML = nm ? nm.innerHTML : '';
+    const L = el.querySelector('.rt-list');
+    items.forEach(td => { const r = document.createElement('div'); r.className = 'rt-i'; const l = td.getAttribute('data-l') || ''; r.innerHTML = (l ? '<span></span>' : '') + '<div></div>'; if (l) r.firstChild.textContent = l; r.lastChild.innerHTML = td.innerHTML; L.appendChild(r); });
+    if (!items.length) L.innerHTML = '<div class="rt-i"><div style="color:#777">مفيش بيانات تانية</div></div>';
+    const F = el.querySelector('.rt-f');
+    tds.filter(td => td.classList.contains('rt-act')).forEach(td => td.querySelectorAll('button,.ic-btn,[onclick],.del').forEach(b => {
+      if (b.classList.contains('rt-eye') || b.querySelector('.fa-eye') || b.parentElement.closest('button,.ic-btn,[onclick]') !== null && b.parentElement.closest('td') === td && b.parentElement.closest('button,.ic-btn,[onclick]') !== b) return;
+      const c = document.createElement('button'); c.type = 'button';
+      const del = b.querySelector('.fa-trash,.fa-trash-can'); c.className = 'rt-fb' + (del ? ' d' : '');
+      c.innerHTML = (b.querySelector('i') ? b.querySelector('i').outerHTML : '') + '<span>' + (b.title || (del ? 'حذف' : 'تعديل')) + '</span>';
+      c.onclick = () => { close(); b.click(); }; F.appendChild(c);
+    }));
+    if (!F.children.length) F.remove();
+    const close = () => el.remove();
+    el.addEventListener('click', e => { if (e.target === el || e.target.closest('.rt-x')) close(); });
+    document.addEventListener('keydown', function k(e) { if (e.key === 'Escape') { close(); document.removeEventListener('keydown', k); } });
+    document.body.appendChild(el);
+  }
+
+  // ---------- المراحل: تايم لاين بأرقام ----------
+  document.addEventListener('click', e => {
+    const st = e.target.closest('.steps-line .st'); if (!st || !mob()) return;
+    tip(st, st.dataset.tip || txt(st));
+    if (st.dataset.go === 'report') { e.stopImmediatePropagation(); setTimeout(() => { location.href = './shifts.html'; }, 900); }
+  }, true);
+
+  const all = () => { strips(); range(); shortBtns(); document.querySelectorAll('table.rt').forEach(rows); };
   let pend = false;
-  const run = () => { if (pend) return; pend = true; setTimeout(() => { pend = false; all(); }, 60); };
-  new MutationObserver(muts => { if (muts.some(m => !(m.target.closest && m.target.closest('.tp-btn,.tp-sheet')))) run(); }).observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'style'] });
+  const run = () => { if (pend) return; pend = true; requestAnimationFrame(() => { pend = false; all(); }); };
+  new MutationObserver(muts => { if (muts.some(m => !(m.target.closest && m.target.closest('.ic-strip,.ic-tip,.rt-pop')))) run(); })
+    .observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'style'] });
   MQ.addEventListener ? MQ.addEventListener('change', all) : MQ.addListener(all);
   window.addEventListener('load', all); document.addEventListener('DOMContentLoaded', all);
+  window.addEventListener('scroll', () => { const t = document.querySelector('.ic-tip'); if (t) t.style.display = 'none'; }, { passive: true });
 })();
