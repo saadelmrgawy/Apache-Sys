@@ -32,7 +32,7 @@ const AuthModule = (() => {
 
     // الصفحة الرئيسية حسب الصلاحية: المشاهد (مشرف/مكتب/مقر/متابعة) بيروح لصفحة الأداء (تارجته والمحقق منه) بس
     const VIEWER_HOME = './supervisors.html';
-    const VIEWER_PAGES = /(supervisors|settings|chat)\.html$/;
+    const VIEWER_PAGES = /(supervisors|settings|chat|bookings|custody|wallets)\.html$/;   // v34: الحجوزات والعهدة والمحافظ (مناديب جهته بس)
     function homeFor(u) { return u && u.role === 'viewer' ? VIEWER_HOME : './dashboard.html'; }
     function lastUser() { try { return (JSON.parse(sessionStorage.getItem('apache_hr_session')) || {}).user || null; } catch (e) { return null; } }
 

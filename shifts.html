@@ -376,6 +376,10 @@ td.dim.ph{font-size:.72rem}
   <a href="./supervisors.html" class="nav-item"><i class="fas fa-ranking-star"></i><span>الأداء</span></a>
   <a href="./month-targets.html" class="nav-item"><i class="fas fa-bullseye"></i><span>التارجت الشهري</span></a>
 
+  <div class="nav-label">الحجوزات والعهدة</div>
+  <a href="./bookings.html" class="nav-item v-ok"><i class="fas fa-calendar-check"></i><span>إدارة الحجوزات</span></a>
+  <a href="./custody.html" class="nav-item v-ok"><i class="fas fa-boxes-stacked"></i><span>العهدة والمخزن</span></a>
+  <a href="./wallets.html" class="nav-item v-ok"><i class="fas fa-wallet"></i><span>المحافظ الإلكترونية</span></a>
   <div class="nav-label">النظام</div>
   <a href="./settings.html" class="nav-item"><i class="fas fa-gear"></i><span>الإعدادات</span></a>
   <a href="./index.html" class="nav-item" onclick="logout(event)"><i class="fas fa-right-from-bracket"></i><span>تسجيل الخروج</span></a>
@@ -724,13 +728,13 @@ const pctCls = (v, good, warn, lowBetter) => v == null ? 'n' : lowBetter ? (v <=
 const pcell = (v, good, warn, low) => `<td><span class="pct ${pctCls(v, good, warn, low)}">${pc(v)}</span></td>`;
 const GCOLS = [
   { k: 'key', l: 'الاسم' }, { k: 'nRiders', l: 'المناديب' }, { k: 'avgActive', l: 'النشطين (Active)' }, { k: 'worked', l: 'ساعات فعلية' }, { k: 'planned', l: 'ساعات مخططة' },
-  { k: 'commit', l: 'الالتزام' }, { k: 'avgH', l: 'ساعات المندوب/يوم' }, { k: 'ordersDone', l: 'طلبات مكتملة' }, { k: 'utr', l: 'UTR' },
+  { k: 'commit', l: 'الالتزام' }, { k: 'avgHW', l: 'متوسط ساعات المندوب/يوم' }, { k: 'ordersDone', l: 'طلبات مكتملة' }, { k: 'utr', l: 'UTR' },
   { k: 'noShowRate', l: 'الغياب' }, { k: 'lateRate', l: 'التأخير' }, { k: 'accRate', l: 'القبول' }
 ];
 const sortBy = (arr, s) => arr.sort((a, b) => { const x = a[s.k], y = b[s.k]; if (typeof x === 'string' || typeof y === 'string') return String(x).localeCompare(String(y), 'ar') * s.d; return ((x == null ? -1e9 : x) - (y == null ? -1e9 : y)) * s.d; });
 function head(id, cols, s){ $(id).innerHTML = cols.map(c => `<th class="sortable ${c.k === 'key' || c.k === 'name' ? 'sup' : ''}" data-k="${c.k}" style="${s.k === c.k ? 'color:var(--apache-yellow)' : ''}">${c.l}${s.k === c.k ? (s.d > 0 ? ' ▲' : ' ▼') : ''}</th>`).join(''); }
 function rowCells(x){
-  return `<td class="n">${fmt(x.nRiders)}</td><td class="n" title="زي طلبات: النشط = عمل أوردر واحد على الأقل (متوسط اليوم لو فترة). اشتغلوا ساعات: ${fmt(x.nWorkers)}">${x.avgActive == null ? '—' : (Math.round(x.avgActive * 10) / 10).toLocaleString('en-US')}${x.nWorkers > Math.round(x.avgActive || 0) ? `<small style="display:block;color:#888;font-size:.68rem">اشتغلوا ${fmt(x.nWorkers)}</small>` : ''}</td><td class="n">${fh(x.worked)}</td><td class="n mut">${fh(x.planned)}</td>${pcell(x.commit, .9, .8)}<td class="n">${fh(x.avgH)}</td><td class="n">${fmt(x.ordersDone)}</td><td class="n">${f2(x.utr)}</td>${pcell(x.noShowRate, .03, .08, true)}${pcell(x.lateRate, .1, .2, true)}${pcell(x.accRate, .95, .9)}`;
+  return `<td class="n">${fmt(x.nRiders)}</td><td class="n" title="زي طلبات: النشط = عمل أوردر واحد على الأقل (متوسط اليوم لو فترة). اشتغلوا ساعات: ${fmt(x.nWorkers)}">${x.avgActive == null ? '—' : (Math.round(x.avgActive * 10) / 10).toLocaleString('en-US')}${x.nWorkers > Math.round(x.avgActive || 0) ? `<small style="display:block;color:#888;font-size:.68rem">اشتغلوا ${fmt(x.nWorkers)}</small>` : ''}</td><td class="n">${fh(x.worked)}</td><td class="n mut">${fh(x.planned)}</td>${pcell(x.commit, .9, .8)}<td class="n" title="الساعات الفعلية ÷ كل المناديب اللي اشتغلوا (لكل يوم)">${fh(x.avgHW)}${x.avgH != null ? `<small style="display:block;color:#888;font-size:.68rem" title="H/R زي طلبات = الساعات ÷ النشطين">H/R ${fh(x.avgH)}</small>` : ''}</td><td class="n">${fmt(x.ordersDone)}</td><td class="n">${f2(x.utr)}</td>${pcell(x.noShowRate, .03, .08, true)}${pcell(x.lateRate, .1, .2, true)}${pcell(x.accRate, .95, .9)}`;
 }
 let GR = [];
 function renderGroups(R){
@@ -788,7 +792,7 @@ function renderAlerts(R){
 document.addEventListener('click', e => { const it = e.target.closest('.al-it, tr[data-id]'); if (it && it.dataset.id) openCourier(it.dataset.id); });
 
 /* ---------- جدول المناديب ---------- */
-const CCOLS = [{ k: 'key', l: 'الإيدي' }, { k: 'name', l: 'الاسم' }, { k: 'hub', l: 'المقر' }, { k: 'sup', l: 'المشرف' }, ...GCOLS.slice(2)];
+const CCOLS = [{ k: 'key', l: 'الإيدي' }, { k: 'name', l: 'الاسم' }, { k: 'hub', l: 'المقر' }, { k: 'sup', l: 'المشرف' }, { k: 'riderDays', l: 'أيام الشغل' }, ...GCOLS.slice(3)];
 function buildCouriers(){
   const q = DB.nz($('q').value);
   VIEW = PER.map(x => ({ ...x, name: x.I.name, hub: x.I.hub, sup: x.I.sup }))
@@ -799,7 +803,7 @@ function renderCouriers(){
   head('cHead', CCOLS, cSort);
   const rows = VIEW.slice(0, shown);
   $('cBody').innerHTML = rows.map(x => `<tr data-id="${esc(x.key)}" style="cursor:pointer"><td class="n">${esc(x.key)}</td><td class="l nm">${x.I.reg || x.I.name !== x.key ? esc(x.name) : '<span style="color:#666">بدون بيانات</span>'}${x.I.reg ? '' : `<a class="unreg" href="./couriers.html#add=${encodeURIComponent(x.key)}" onclick="event.stopPropagation()" title="سجّل بياناته في إدارة طلبات">مش في إدارة طلبات — سجّل بياناته</a>`}</td><td class="mut">${esc(x.hub)}</td><td class="mut" style="white-space:normal">${esc(x.sup)}</td>
-    <td class="n">${fmt(x.riderDays)}</td><td class="n">${fh(x.worked)}</td><td class="n mut">${fh(x.planned)}</td>${pcell(x.commit, .9, .8)}<td class="n">${fh(x.avgH)}</td><td class="n">${fmt(x.ordersDone)}</td><td class="n">${f2(x.utr)}</td>${pcell(x.noShowRate, .03, .08, true)}${pcell(x.lateRate, .1, .2, true)}${pcell(x.accRate, .95, .9)}</tr>`).join('')
+    <td class="n">${fmt(x.riderDays)}</td><td class="n">${fh(x.worked)}</td><td class="n mut">${fh(x.planned)}</td>${pcell(x.commit, .9, .8)}<td class="n" title="الساعات الفعلية ÷ كل المناديب اللي اشتغلوا (لكل يوم)">${fh(x.avgHW)}${x.avgH != null ? `<small style="display:block;color:#888;font-size:.68rem" title="H/R زي طلبات = الساعات ÷ النشطين">H/R ${fh(x.avgH)}</small>` : ''}</td><td class="n">${fmt(x.ordersDone)}</td><td class="n">${f2(x.utr)}</td>${pcell(x.noShowRate, .03, .08, true)}${pcell(x.lateRate, .1, .2, true)}${pcell(x.accRate, .95, .9)}</tr>`).join('')
     || `<tr><td colspan="${CCOLS.length}" class="al-empty">مفيش نتائج</td></tr>`;
   $('resultLine').innerHTML = `<b>${fmt(VIEW.length)}</b> مندوب`;
   $('moreCnt').innerHTML = `معروض <b>${fmt(rows.length)}</b> من ${fmt(VIEW.length)}`;
