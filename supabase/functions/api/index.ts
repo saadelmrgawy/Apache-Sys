@@ -35,7 +35,7 @@ var STR_FIELDS = { id: 1, emp: 1, empId: 1, nationalId: 1, phone: 1 };   // دا
 var NAME_RE = /^[\w.-]{1,64}$/;
 var HASH_RE = /^[0-9a-f]{32}:[0-9a-f]{64}$/;
 var TZ = 'Africa/Cairo';
-var LAZY = { dailyHours: 1 };                         // مجموعات كبيرة: بتتقري من القاعدة وقت الطلب بس
+var LAZY = { dailyHours: 1, walletSnap: 1 };                         // مجموعات كبيرة: بتتقري من القاعدة وقت الطلب بس
 
 /* ================= الجداول ================= */
 var SCHEMA_SQL = `
@@ -361,7 +361,7 @@ async function auditRead(d) {
 }
 
 var RESET_WORD = 'امسح كل حاجة';
-var SERVER_VER = 33;   // الصفحات بتتأكد إن السيرفر متحدّث قبل العمليات المهمة
+var SERVER_VER = 34;   // الصفحات بتتأكد إن السيرفر متحدّث قبل العمليات المهمة
 async function systemReset(me, d) {
   var nw = function (s) { return String(s || '').replace(/[ةه]/g, 'ه').replace(/[أإآ]/g, 'ا').replace(/\s+/g, ' ').trim(); };   // «حاجه» = «حاجة»
   if (nw(d.confirm) !== nw(RESET_WORD)) fail('اكتب «' + RESET_WORD + '» عشان تأكد');
@@ -397,7 +397,7 @@ function nextUserId(users) {
 function requireAdmin(me) { if (me.role !== 'admin') fail('صلاحية المدير فقط'); }
 function requireEditor(me) { if (me.role !== 'admin' && me.role !== 'user') fail('الحساب ده للمشاهدة فقط'); }
 // المشاهد: مسموح له بمسارات محددة بس (أي حاجة تانية مرفوضة من السيرفر حتى لو حد عدّل الصفحة)
-var VIEWER_ROUTES = { 'POST /api/batch': 1, 'GET /api/me': 1, 'GET /api/account': 1, 'POST /api/account': 1, 'GET /api/mt/view': 1, 'GET /api/mt/riders': 1 };
+var VIEWER_ROUTES = { 'POST /api/batch': 1, 'GET /api/me': 1, 'GET /api/account': 1, 'POST /api/account': 1, 'GET /api/mt/view': 1, 'GET /api/mt/riders': 1, 'GET /api/ops/data': 1 };
 
 /* ================= البيانات: قراءة/كتابة مجموعة ================= */
 // كل الكتابة بقت في transaction واحدة مقفولة (pg_advisory_xact_lock) — فالـ withLock بقت مجرد تنفيذ
@@ -463,6 +463,9 @@ async function route(req, meIn) {
     if (m && method === 'DELETE') return withLock(function () { return delUser(me, Number(m[1])); });
     if (m && method === 'PUT') return withLock(function () { return editUser(me, Number(m[1]), data); });
   }
+
+  // ---- v34: الحجوزات والعهدة والمخزن والمحافظ (المشاهد بيشوف مناديب جهته بس) ----
+  if (key === 'GET /api/ops/data') return opsData(me, data);
 
   // ---- التارجت الشهري ----
   if (key === 'GET /api/mt/view') return mtView(me, data);
@@ -1576,6 +1579,81 @@ function mtEntities() {
   orgUnits().forEach(function (u) { var l = out.org[u.type] || (out.org[u.type] = []); l.push(String(u.name).trim());
     if (u.type === 'hub' && String(u.manager || '').trim()) (out.org.areaManager || (out.org.areaManager = [])).push(String(u.manager).trim()); });
   out.followups = orgUnits().filter(function (u) { return u.type === 'followup'; }).map(function (u) { return { name: u.name, zones: splitList(u.zones) }; });
+  return out;
+}
+
+
+/* =====================================================================================
+   v34: الحجوزات + العهدة والمخزن + المحافظ الإلكترونية
+   - المجموعات: stockItems (الأصناف) · stockMoves (حركات المخزن والعهدة والمدفوعات) · walletSnap (آخر ملف محافظ) · walletHist (إجماليات كل ملف)
+   - المحرر والمدير بيشوفوا كل حاجة ويكتبوا؛ المشاهد (مشرف/مكتب/مقر/...) بيشوف مناديب جهته بس (قراية بس)
+   ===================================================================================== */
+var OPS_C_FIELDS = ['id', 'name', 'supervisor', 'office', 'hub', 'zone', 'followUp', 'areaManager', 'governorate', 'status', 'vehicle', 'lastWorkDate', 'contractDate', 'phone'];
+function opsScopeFn(me) {
+  if (me.role !== 'viewer' || MT_ALL_TYPES[me.scopeType]) return null;
+  var f = MT_TYPE_FIELD[me.scopeType];
+  if (!f) return function () { return false; };
+  if (me.scopeName === ALL_SCOPE) return function (c) { return String(c[f] || '').trim() !== ''; };
+  var names = splitScope(me.scopeName), keys = {}, sks = {};
+  names.forEach(function (n) { keys[nkey(n, f)] = 1; var k = skel(n); if (k) sks[k] = 1; });
+  return function (c) { var v = String(c[f] || '').trim(); if (!v) return false; if (keys[nkey(v, f)]) return true; var k = skel(v); return !!(k && sks[k]); };
+}
+// مفتاح الوحدة (مشرف أو مكتب) زي ما بيتخزن في الحركات: «s:اسم» أو «o:اسم»
+function opsUnitKey(t, n) { return (t === 'office' ? 'o:' : 's:') + nkey(n, t === 'office' ? 'office' : 'supervisor'); }
+function opsCourierUnit(c) { return String(c.supervisor || '').trim() ? opsUnitKey('supervisor', c.supervisor) : String(c.office || '').trim() ? opsUnitKey('office', c.office) : ''; }
+// رصيد المخزن لكل صنف من كل الحركات (المشاهد بيشوف إجماليات المخزن من غير تفاصيل الجهات التانية)
+function opsWarehouse(moves) {
+  var w = {};
+  var g = function (k) { return w[k] || (w[k] = { in: 0, out: 0, back: 0, co: 0, sup: 0, cour: 0 }); };
+  moves.forEach(function (m) {
+    if (!m || !m.item) return;
+    var q = Number(m.qty) || 0, x = g(m.item);
+    if (m.type === 'in') { x.in += q; if (Number(m.price) > 0) x.p = Number(m.price); }
+    else if (m.type === 'issueSup') { x.out += q; x.sup += q; }
+    else if (m.type === 'issueCourier') { if (m.src === 'wh') x.out += q; else x.sup -= q; x.cour += q; }
+    else if (m.type === 'retStore') { x.back += q; if (m.from === 'sup') x.sup -= q; else x.cour -= q; }
+    else if (m.type === 'retSup') { x.cour -= q; x.sup += q; }
+    else if (m.type === 'retCompany') x.co += q;
+  });
+  return w;
+}
+async function opsData(me, d) {
+  var parts = {}; (Array.isArray(d.parts) ? d.parts : String(d.parts || '').split(',')).forEach(function (p) { parts[String(p).trim()] = 1; });
+  var fn = opsScopeFn(me), all = colRead('couriers') || [];
+  if (!Array.isArray(all)) all = [];
+  var mine = fn ? all.filter(function (c) { return c && fn(c); }) : all.filter(function (c) { return c && c.id != null; });
+  var ids = {}, units = {};
+  mine.forEach(function (c) { ids[String(c.id).trim()] = 1; var u = opsCourierUnit(c); if (u) units[u] = 1; });
+  if (fn && (me.scopeType === 'supervisor' || me.scopeType === 'office') && me.scopeName !== ALL_SCOPE) splitScope(me.scopeName).forEach(function (n) { units[opsUnitKey(me.scopeType, n)] = 1; });
+  var out = { viewer: !!fn, editor: me.role !== 'viewer', scope: fn ? { type: me.scopeType, name: me.scopeName } : null, ver: SERVER_VER };
+  out.couriers = mine.map(function (c) { var o = {}; OPS_C_FIELDS.forEach(function (k) { if (c[k] != null && c[k] !== '') o[k] = c[k]; }); o.id = String(c.id).trim(); return o; });
+  var org = orgUnits();
+  out.hubs = org.filter(function (u) { return u.type === 'hub'; }).map(function (u) { return { name: u.name, manager: u.manager || '', governorate: u.governorate || '' }; });
+  out.units = org.filter(function (u) { return (u.type === 'supervisor' || u.type === 'office') && (!fn || units[opsUnitKey(u.type, u.name)]); })
+    .map(function (u) { return { type: u.type, name: u.name, hub: u.hub || '', manager: u.manager || '', zones: splitList(u.zones) }; });
+  out.dates = ((MEM.ridx && MEM.ridx.val.dates) || []).map(function (x) { return x.date; });
+  if (parts.last) {   // آخر يوم شغل لكل مندوب من السحبة (ساعات فعلية أو أوردرات)
+    var lr = await S.db`select id, max(date)::text as d from apache.report where worked > 0 or orders_done > 0 group by id`;
+    out.last = {}; lr.forEach(function (r) { if (!fn || ids[String(r.id)]) out.last[String(r.id)] = r.d; });
+  }
+  if (parts.custody) {
+    var moves = colRead('stockMoves'); if (!Array.isArray(moves)) moves = [];
+    out.items = colRead('stockItems') || null;
+    out.wh = opsWarehouse(moves);
+    out.moves = fn ? moves.filter(function (m) { return m && ((m.cid && ids[String(m.cid)]) || (m.unit && units[m.unit])); }) : moves;
+  }
+  if (parts.wallets) {
+    var snap = await readCollectionAsync('walletSnap');
+    if (snap && Array.isArray(snap.rows) && fn) snap.rows = snap.rows.filter(function (r) { return ids[String(r[0])]; });
+    out.wallet = snap || null;
+    var hist = colRead('walletHist'); if (!Array.isArray(hist)) hist = [];
+    out.walletHist = fn ? [] : hist;
+  }
+  if (parts.rows) {
+    var rr = await reportRows({ from: d.from, to: d.to || d.from });
+    if (fn) rr.rows = rr.rows.filter(function (r) { return ids[String(r[1])]; });
+    out.rows = rr.rows; out.cols = rr.cols;
+  }
   return out;
 }
 
