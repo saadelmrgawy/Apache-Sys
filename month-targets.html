@@ -760,6 +760,9 @@ async function openEdit(id) {
   ['o1Daily', 'o1Monthly', 'o2Daily', 'o2Monthly'].forEach(k => { $('e_' + k).closest('.f').style.display = t === 'perf' ? 'none' : ''; });
   $('e_autoInfo').style.display = der ? '' : 'none';
   $('e_autoInfo').innerHTML = der ? `<i class="fas fa-wand-magic-sparkles"></i> <b>التارجت هنا بيتحسب لوحده</b> = مجموع تارجت ${t === 'ops' ? 'كل الزونات' : 'الزونات اللي تحته'}${r && (r.autoZones || []).length ? ': ' + esc(r.autoZones.join('، ')) : ''}. لو عايز تغيّره، غيّر تارجت الزونات. <b>إنت بتكتب البونص بس.</b>` : '';
+  if (der && r && !r.auto) $('e_autoInfo').innerHTML += `<div style="color:#f87171;margin-top:4px"><i class="fas fa-triangle-exclamation"></i> <b>السيرفر لسه على النسخة القديمة</b>، عشان كده الأرقام فاضية. اعمل Deploy لملف index.ts في Supabase (Edge Functions ← api ← Code) وبعدين Ctrl+F5.</div>`;
+  else if (der && r && !(r.autoZonesAll > 0)) $('e_autoInfo').innerHTML += `<div style="color:#f59e0b;margin-top:4px"><i class="fas fa-circle-info"></i> مفيش زونات مربوطة بالجهة دي في إدارة طلبات${t === 'followup' ? ' (افتح موظف المتابعة في إدارة طلبات واختار زوناته)' : ''}.</div>`;
+  else if (der && r && (r.autoMissing || []).length) $('e_autoInfo').innerHTML += `<div style="color:#f59e0b;margin-top:4px"><i class="fas fa-circle-info"></i> زونات لسه مالهاش تارجت الشهر ده: <b>${esc(r.autoMissing.join('، '))}</b> — حط تارجتها من تاب الزونات والرقم هنا هيتجمع لوحده.</div>`;
   $('editModal').classList.add('show');
   setTimeout(() => $(r && der ? 'e_bonus1' : r && r.noTarget ? 'e_t1Daily' : 'e_name').focus(), 60);
 }

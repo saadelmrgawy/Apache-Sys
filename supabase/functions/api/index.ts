@@ -1388,11 +1388,11 @@ function deriveFromZones(rows, dim) {
     else if (r.type === 'areaManager') zl = zonesOfHubs(hubs.filter(function (h) { return nkey(h.manager, 'areaManager') === nkey(r.name, 'areaManager'); }));
     else if (r.type === 'governorate') zl = zonesOfHubs(hubs.filter(function (h) { return nkey(h.governorate, 'governorate') === nkey(r.name, 'governorate'); }));
     else zl = zones.map(function (z) { return z.name; });
-    var sum = {}, used = [], seen = {};
+    var sum = {}, used = [], seen = {}, miss = [];
     TGT_F.forEach(function (f) { sum[f] = 0; });
-    zl.forEach(function (z) { var k = nkey(z, 'zone'); if (seen[k]) return; seen[k] = 1; var e = zt[k]; if (!e) return; used.push(e.name); TGT_F.forEach(function (f) { sum[f] += e.t[f]; }); });
+    zl.forEach(function (z) { var k = nkey(z, 'zone'); if (seen[k]) return; seen[k] = 1; var e = zt[k]; if (!e) { miss.push(String(z).trim()); return; } used.push(e.name); TGT_F.forEach(function (f) { sum[f] += e.t[f]; }); });
     TGT_F.forEach(function (f) { r[f] = sum[f] > 0 ? Math.round(sum[f] * 10) / 10 : ''; });
-    r.auto = true; r.autoZones = used; r.autoZonesAll = zl.length;
+    r.auto = true; r.autoZones = used; r.autoZonesAll = zl.length; r.autoMissing = miss;
     r.noTarget = !(sum.t1Monthly > 0);
   });
 }
