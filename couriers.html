@@ -799,6 +799,33 @@ async function loadWorked(){
 const vget = (c, k) => { const id = String(c.id).trim(); return k === '_last' ? (LAST.get(id) || '') : k === '_h7' ? (H7.get(id) || 0) : c[k]; };
 // v14: المقر/المحافظة/مدير المقر/المتابعة بتتحسب من الزون (مش من اللي مكتوب في السجل)
 function deriveAll(){ const S = STR(); if (!S.has) return; ALL.forEach(c => { const zi = Struct.zoneInfo(S, c.zone); if (zi) Object.assign(c, zi); }); }
+/* v33 (طلب الإدارة 2/12): الإسكندرية — مدير المقر «أحمد امبابي»، و«عماد سليم» يرجع مشرف على زون الإسكندرية، ومناديبه اللي مالهمش مشرف ولا مكتب يرجعوا تحته.
+   بيتعمل مرة واحدة بس (علامة alex33 في مجموعة migrations) */
+async function fixAlexOnce(){
+  const mg = await DB.get('migrations', {}).catch(() => ({})), M = mg && typeof mg === 'object' && !Array.isArray(mg) ? { ...mg } : {};
+  if (M.alex33) return false;
+  const K = v => Struct.key(v), isAlex = v => /سكندر|alex/i.test(String(v || ''));
+  const orgs = (await DB.getList(ORG).catch(() => [])).filter(u => u && u.type && u.name).map(u => ({ ...u }));
+  const hub = orgs.find(u => u.type === 'hub' && isAlex(u.name));
+  const zones = orgs.filter(u => u.type === 'zone' && (isAlex(u.name) || (hub && K(u.hub) === K(hub.name)))).map(u => u.name);
+  if (!hub || !zones.length) { M.alex33 = 'skip ' + new Date().toISOString(); await DB.set('migrations', M); return false; }
+  const SUP = 'عماد سليم خميس';
+  let phone = '';
+  if (/عماد/.test(hub.manager || '') || !/امبابي|امبابى|إمبابي/.test(hub.manager || '')) { if (/عماد/.test(hub.manager || '')) phone = hub.managerPhone || ''; hub.manager = 'أحمد امبابي'; if (phone) hub.managerPhone = ''; }
+  let sup = orgs.find(u => u.type === 'supervisor' && /عماد\s*سليم/.test(DB.collapse(u.name)));
+  if (!sup) { sup = { id: newOrgId(), type: 'supervisor', name: SUP, phone, zones: zones.slice(), note: '' }; orgs.push(sup); }
+  else { const zs = listOf(sup.zones); zones.forEach(z => { if (!zs.some(x => K(x) === K(z))) zs.push(z); }); sup.zones = zs; }
+  const zk = new Set(zones.map(K));
+  const cs = (await fetchList()).map(c => c && typeof c === 'object' ? { ...c } : c);
+  let n = 0, nAct = 0;
+  cs.forEach(c => { if (!c || !zk.has(K(c.zone)) || DB.collapse(c.supervisor) || DB.collapse(c.office)) return; c.supervisor = sup.name; n++; if (!DB.isLeft(c)) nAct++; });
+  await DB.set(ORG, orgs);
+  if (n) await DB.set(COL, cs);
+  M.alex33 = { at: new Date().toISOString(), couriers: n, active: nAct };
+  await DB.set('migrations', M);
+  toast(`الإسكندرية اتظبطت: مدير المقر أحمد امبابي، والمشرف عماد سليم ورجعله ${nAct} مندوب شغال (+ ${n - nAct} مقال)`, 'info');
+  return true;
+}
 async function loadData(manual){
   try {
     ALL = await fetchList();
@@ -807,6 +834,7 @@ async function loadData(manual){
     try { const f = await DB.get(FLEET, {}); FLEET_MAP = f && typeof f === 'object' && !Array.isArray(f) ? f : {}; } catch (e) { FLEET_MAP = {}; }
     try { DB.applySettings(await DB.get('fleetSettings', {})); } catch (e) { /* ignore */ }
     await loadOrgs(); await ensureGovs();
+    if (ME && ME.role !== 'viewer') { try { if (await fixAlexOnce()) { ALL = await fetchList(); await loadOrgs(); } } catch (e) { console.error('fixAlex', e); } }
     deriveAll();
     fillFilters(); fillOrgLists(); applyFilters(); renderOrgCounts(); renderSteps();
     if (OT[TAB]) renderOrg();

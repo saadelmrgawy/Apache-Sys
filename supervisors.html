@@ -14,8 +14,8 @@
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="./icons/favicon.png">
 <title>الأداء — إدارة شركة طلبات - شركة أباتشي</title>
-<link href="./vendor/fonts/g.css" rel="stylesheet">
-<link rel="stylesheet" href="./vendor/fa/css/all.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Orbitron:wght@600;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 <style>
 :root{
   --apache-yellow:#FFC72C;
@@ -368,6 +368,7 @@ html.is-viewer .ed-only{display:none!important}
 <script src="storage.js"></script>
 <script src="auth.js"></script>
 <script src="chat.js" defer></script>
+<script src="targets.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const esc = s => { const d = document.createElement('div'); d.textContent = s == null ? '' : String(s); return d.innerHTML; };
@@ -438,28 +439,9 @@ function calcPerf(r) {
     projected: 0, daysLeft: Math.max(0, dim - lastDay), rem1: 0, rem2: 0, need1: 0, need2: 0, st, stL, bonus, days, dim };
 }
 const utrTxt = v => v == null ? '—' : (Math.round(v * 100) / 100).toFixed(2);
-function calc(r) {
+function calc(r) {   // v33: تارجت ساعات + أوردرات (targets.js)
   if (r.type === 'perf') return calcPerf(r);
-  const a = r.ach || { hours: 0, days: 0, riders: 0, avgRiders: 0, avgDaily: 0, daily: {} };
-  const t1D = n0(r.t1Daily) || n0(r.t1Monthly) / 30, t1M = n0(r.t1Monthly) || n0(r.t1Daily) * 30;
-  const t2D = n0(r.t2Daily) || n0(r.t2Monthly) / 30, t2M = n0(r.t2Monthly) || n0(r.t2Daily) * 30;
-  const dates = (VIEW && VIEW.dates) || [], days = dates.length, dim = (VIEW && VIEW.daysInMonth) || 30;
-  const lastDay = days ? +String(dates[days - 1]).slice(8, 10) : 0;
-  const hours = n0(a.hours);
-  const pct1 = t1M > 0 ? hours / t1M : null, pct2 = t2M > 0 ? hours / t2M : null;
-  const due = t1D * days, pace = due > 0 ? hours / due : null;
-  const projected = days ? (hours / days) * dim : 0;
-  const daysLeft = Math.max(0, dim - lastDay);
-  const rem1 = Math.max(0, t1M - hours), rem2 = Math.max(0, t2M - hours);
-  const need1 = daysLeft ? rem1 / daysLeft : rem1, need2 = daysLeft ? rem2 / daysLeft : rem2;
-  let st = 'na', stL = 'مفيش تارجت', bonus = 0;
-  if (t2M > 0 && hours >= t2M) { st = 't2'; stL = 'حقق التارجت التاني'; bonus = n0(r.bonus2) || n0(r.bonus1); }
-  else if (t1M > 0 && hours >= t1M) { st = 't1'; stL = 'حقق التارجت الأول'; bonus = n0(r.bonus1); }
-  else if (t1M > 0 && !days) { st = 'na'; stL = 'مفيش سحبة للشهر'; }
-  else if (t1M > 0 && projected >= t1M) { st = 'ok'; stL = 'ماشي صح'; }
-  else if (t1M > 0 && pace != null && pace >= 0.85) { st = 'near'; stL = 'قريب'; }
-  else if (t1M > 0) { st = 'bad'; stL = 'متأخر'; }
-  return { a, t1D, t1M, t2D, t2M, hours, pct1, pct2, due, pace, projected, daysLeft, rem1, rem2, need1, need2, st, stL, bonus, days, dim };
+  return Tgt.calc(r, VIEW);
 }
 // نفس منطق الربط اللي على السيرفر (عشان يتعرض للمستخدم)
 const LINK_LBL = { supervisor: 'المشرف', hub: 'المقر', followUp: 'المتابعة', zone: 'الزون', areaManager: 'مدير المقر', governorate: 'المحافظة', office: 'المكتب', all: 'كل الشركة' };
@@ -597,9 +579,9 @@ function sectionHtml(t, rows) {
       <td>${i + 1}</td>
       <td class="nm">${esc(r.name)}${warn}${sub ? `<small>${esc(sub)}</small>` : ''}</td>
       <td><span class="num" title="مناديب إدارة طلبات المربوطين بالجهة (من غير المقالين)">${fmt(r.couriers || 0)}</span> <small style="color:#888" title="اشتغلوا في السحبة الشهر ده">· اشتغل ${fmt((r.ach || {}).riders || 0)}</small></td>
-      ${r.noTarget ? `<td colspan="4"><small style="color:#f59e0b">${r.partial ? 'جزء منه بس تحتك (التارجت للجهة كلها)' : 'مالوش تارجت للشهر ده'}</small></td>` : `<td><span class="num">${fmt(c.t1D, 1)}</span> <small style="color:#777">/</small> <b class="num">${fmt(c.t1M)}</b></td><td><span class="num">${fmt(r.bonus1)}</span></td>
-      <td>${c.t2M ? `<span class="num">${fmt(c.t2D, 1)}</span> <small style="color:#777">/</small> <b class="num">${fmt(c.t2M)}</b>` : '—'}</td><td><span class="num">${c.t2M ? fmt(r.bonus2) : '—'}</span></td>`}
-      <td style="color:var(--apache-yellow);font-weight:900"><span class="num">${fmt(c.hours, 1)}</span></td>
+      ${r.noTarget ? `<td colspan="4"><small style="color:#f59e0b">${r.partial ? 'جزء منه بس تحتك (التارجت للجهة كلها)' : 'مالوش تارجت للشهر ده'}</small></td>` : `<td><span class="num">${fmt(c.t1D, 1)}</span> <small style="color:#777">/</small> <b class="num">${fmt(c.t1M)}</b>${Tgt.ordT(c.o1D, c.o1M)}</td><td><span class="num">${fmt(r.bonus1)}</span></td>
+      <td>${c.t2M ? `<span class="num">${fmt(c.t2D, 1)}</span> <small style="color:#777">/</small> <b class="num">${fmt(c.t2M)}</b>${Tgt.ordT(c.o2D, c.o2M)}` : '—'}</td><td><span class="num">${c.t2M ? fmt(r.bonus2) : '—'}</span></td>`}
+      <td style="color:var(--apache-yellow);font-weight:900"><span class="num">${fmt(c.hours, 1)}</span>${Tgt.ordA(c)}</td>
       <td>${r.noTarget ? '—' : progHtml(c)}</td>
       <td><span class="num">${fmt(c.projected)}</span></td>
       <td>${stHtml(c)}</td>
@@ -613,9 +595,9 @@ function sectionHtml(t, rows) {
     <div class="sec-h"><h3><span class="bar"></span><i class="fas ${t.ic}" style="color:var(--apache-yellow)"></i> أداء ${t.l} — ${monthName(MONTH)}</h3></div>
     <div class="tbl-wrap"><table class="t">
       <thead><tr><th>#</th><th>${t.nameL}</th><th>المناديب <small style="color:#888;font-weight:400">(تلقائي)</small></th>
-        <th class="g1">تارجت 1<br><small>يومي / شهري</small></th><th class="g1">بونص 1</th>
-        <th class="g2">تارجت 2<br><small>يومي / شهري</small></th><th class="g2">بونص 2</th>
-        <th>المحقق (ساعة)</th><th>الإنجاز</th><th>التوقع آخر الشهر</th><th>الحالة</th></tr></thead>
+        <th class="g1">تارجت 1<br><small>ساعات يومي / شهري<br>+ أوردرات</small></th><th class="g1">بونص 1</th>
+        <th class="g2">تارجت 2<br><small>ساعات يومي / شهري<br>+ أوردرات</small></th><th class="g2">بونص 2</th>
+        <th>المحقق<br><small>ساعات + أوردرات</small></th><th>الإنجاز</th><th>التوقع آخر الشهر</th><th>الحالة</th></tr></thead>
       <tbody>${body}</tbody>
       <tfoot><tr><td></td><td class="nm">الإجمالي</td><td><span class="num">${fmt(T.c)}</span></td>
         <td><span class="num">${fmt(T.t1D)} / ${fmt(T.t1M)}</span></td><td><span class="num">${fmt(T.b1)}</span></td>
@@ -876,9 +858,9 @@ function detailHtml(r, inline) {
   const c = calc(r), t = TY[r.type] || {};
   if (c.perf) return perfDetailHtml(r, c, t);
   const k = (l, v, s, col) => `<div class="kpi"><div class="l">${l}</div><div class="v" style="${col ? 'color:' + col : ''}">${v}</div><div class="s">${s || ''}</div></div>`;
-  const tc = (cls, title, D, M, B, got, rem, need) => `<div class="tc ${cls} ${got ? 'got' : ''}"><b>${title}</b> ${got ? '<span class="st t1"><i class="fas fa-check"></i> اتحقق</span>' : ''}<br>
-    ${fmt(D, 1)} ساعة يومياً — <b>${fmt(M)}</b> ساعة في الشهر<br>البونص: <b>${fmt(B)}</b> ج<br>
-    ${got ? 'مبروك 🎉' : `فاضل <b>${fmt(rem)}</b> ساعة${c.daysLeft ? ` = <b>${fmt(need, 1)}</b> ساعة في اليوم في الـ ${c.daysLeft} يوم الباقيين` : ''}`}</div>`;
+  const tc = (cls, title, D, M, B, got, rem, need, OD, OM, remO, needO) => `<div class="tc ${cls} ${got ? 'got' : ''}"><b>${title}</b> ${got ? '<span class="st t1"><i class="fas fa-check"></i> اتحقق</span>' : ''}<br>
+    ${fmt(D, 1)} ساعة يومياً — <b>${fmt(M)}</b> ساعة في الشهر<br>${OM > 0 ? `${fmt(OD, 1)} أوردر يومياً — <b>${fmt(OM)}</b> أوردر في الشهر<br>` : ''}البونص: <b>${fmt(B)}</b> ج<br>
+    ${got ? 'مبروك 🎉' : `فاضل <b>${fmt(rem)}</b> ساعة${c.daysLeft ? ` = <b>${fmt(need, 1)}</b> ساعة في اليوم في الـ ${c.daysLeft} يوم الباقيين` : ''}${OM > 0 ? `<br>وفاضل <b>${fmt(remO)}</b> أوردر${c.daysLeft ? ` = <b>${fmt(needO, 1)}</b> أوردر في اليوم` : ''}` : ''}`}</div>`;
   const dates = VIEW.dates || [];
   const rows = dates.map(d => { const v = n0(c.a.daily && c.a.daily[d]), rd = n0(c.a.ridersDaily && c.a.ridersDaily[d]); const df = v - c.t1D;
     return `<tr><td>${dayLbl(d)}</td><td><span class="num">${fmt(rd)}</span></td><td><span class="num">${fmt(v, 1)}</span></td><td><span class="num">${fmt(c.t1D, 1)}</span></td>
@@ -896,7 +878,7 @@ function detailHtml(r, inline) {
         ${(() => { const K = kpiOf(c.a); return k('الالتزام', pc(K.commit, .9, .75), 'فعلي ÷ مخطط') + k('توصيلات/ساعة', K.utr == null ? '—' : K.utr.toFixed(2), fmt(K.deliv) + ' توصيلة') + k('الغياب', pc(K.noShow, .05, .1, true), 'من الشيفتات') + k('التأخير', pc(K.late, .1, .2, true), 'القبول: ' + (K.acc == null ? '—' : Math.round(K.acc * 100) + '%')); })()}
       </div></div>
     <div class="explain"><i class="fas fa-circle-info"></i>الدايرة = حققت كام % من التارجت الأول. <b>الالتزام</b> = اشتغلوا كام من الساعات اللي حجزوها · <b>توصيلات/ساعة</b> = كام أوردر اتوصّل في الساعة · <b>الغياب</b> = شيفتات محجوزة ومنزلوهاش · <b>التأخير</b> = شيفتات بدأوها متأخر.</div>
-    <div class="tiers">${c.t1M ? tc('t1', 'التارجت الأول', c.t1D, c.t1M, r.bonus1, c.hours >= c.t1M, c.rem1, c.need1) : ''}${c.t2M ? tc('t2', 'التارجت التاني', c.t2D, c.t2M, r.bonus2, c.hours >= c.t2M, c.rem2, c.need2) : ''}</div>
+    <div class="tiers">${c.t1M ? tc('t1', 'التارجت الأول', c.t1D, c.t1M, r.bonus1, c.st === 't1' || c.st === 't2', c.rem1, c.need1, c.o1D, c.o1M, c.remO1, c.needO1) : ''}${c.t2M ? tc('t2', 'التارجت التاني', c.t2D, c.t2M, r.bonus2, c.st === 't2', c.rem2, c.need2, c.o2D, c.o2M, c.remO2, c.needO2) : ''}</div>
     <div class="chart">${chartSvg(r, c)}</div>
     ${dates.length ? `<details ${inline ? '' : 'open'}><summary style="cursor:pointer;font-size:.8rem;font-weight:800;color:#ccc;margin:6px 0">الأيام بالتفصيل</summary>
       <div class="tbl-wrap" style="max-height:${inline ? '320px' : '40vh'};overflow:auto"><table class="t" style="min-width:520px">
@@ -915,7 +897,7 @@ function printPage() { closeModals(); window.print(); }
 
 
 /* ---------- Excel ---------- */
-const XLSX_URL = './vendor/xlsx.full.min.js';
+const XLSX_URL = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
 function loadXlsx() {
   if (window.XLSX) return Promise.resolve();
   return new Promise((res, rej) => { const s = document.createElement('script'); s.src = XLSX_URL; s.onload = res; s.onerror = () => rej(new Error('تعذر تحميل مكتبة Excel (محتاجة إنترنت)')); document.head.append(s); });

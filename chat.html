@@ -14,8 +14,8 @@
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="./icons/favicon.png">
 <title>المحادثات — إدارة شركة طلبات - شركة أباتشي</title>
-<link href="./vendor/fonts/g.css" rel="stylesheet">
-<link rel="stylesheet" href="./vendor/fa/css/all.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Orbitron:wght@600;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 <style>
 :root{
   --apache-yellow:#FFC72C;
@@ -410,6 +410,7 @@ function dayLbl(t) {
 function listTime(t) { if (!t) return ''; return dayKey(t) === dayKey(Date.now()) ? hm(t) : dayLbl(t) === 'امبارح' ? 'امبارح' : lat(new Date(t).toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit' })); }
 function seenTxt(id, ls) {
   if (C.isOnline(id)) return '<span class="on">متصل الآن</span>';
+  ls = Math.max(+ls || 0, C.lastSeen ? C.lastSeen(id) : 0);
   if (!ls) return 'لسه مدخلش الشات';
   const m = Math.round((Date.now() - ls) / 60000);
   if (m < 2) return 'آخر ظهور من لحظات';
@@ -458,7 +459,7 @@ function renderList() {
     const who = l && (c.k === 'group' || c.k === 'ann') && l.s && !mine ? esc(l.sn.split(' ')[0]) + ': ' : mine && c.k !== 'dm' ? 'أنت: ' : '';
     return `<div class="ci${c.u ? ' unr' : ''}${CUR && CUR.id === c.id ? ' on' : ''}" data-id="${c.id}">${avatar(c)}<div class="mid">
       <div class="r1"><span class="t">${esc(c.t)}</span>${c.k === 'ann' ? '<span class="kind">إعلانات</span>' : ''}<span class="tm">${listTime(c.at)}</span></div>
-      <div class="r2"><span class="p">${tick}${who}${esc(l ? l.x : c.k === 'ann' ? 'ابعت إعلان لكل اللي تحتك' : 'لسه مفيش رسايل')}</span>${c.mu ? '<i class="fas fa-bell-slash mu"></i>' : ''}${c.u ? `<span class="u">${c.u > 99 ? '99+' : c.u}</span>` : ''}</div></div></div>`;
+      <div class="r2"><span class="p">${actTxt(c) ? `<b style="color:#25D366">${esc(actTxt(c))}</b>` : `${tick}${who}${esc(l ? l.x : c.k === 'ann' ? 'ابعت إعلان لكل اللي تحتك' : 'لسه مفيش رسايل')}`}</span>${c.mu ? '<i class="fas fa-bell-slash mu"></i>' : ''}${c.u ? `<span class="u">${c.u > 99 ? '99+' : c.u}</span>` : ''}</div></div></div>`;
   }).join('');
   if (q && CONTACTS) appendContactHits(q);
 }
@@ -565,6 +566,11 @@ function closeConv() {
   document.querySelectorAll('.ci.on').forEach(x => x.classList.remove('on'));
 }
 window.addEventListener('popstate', e => { const c = e.state && e.state.c; if (c) openConv(c); else closeConv(); });
+const ACT_L = { t: 'بيكتب...', r: 'بيسجل رسالة صوتية...', v: 'بيبعت رسالة صوتية...', i: 'بيبعت صورة...', f: 'بيبعت ملف...' };
+function actTxt(c) {
+  const x = C.actOf && C.actOf(c.id); if (!x || !ACT_L[x.a]) return '';
+  return (c.k === 'dm' ? '' : (x.n || 'حد') + ' ') + ACT_L[x.a];
+}
 function headSub() {
   const c = CUR.c; if (!c) return;
   let s = '';
@@ -572,8 +578,10 @@ function headSub() {
   else if (c.k === 'sys') s = 'رسايل تلقائية من السيستم';
   else if (c.k === 'ann') s = c.o === ME.id ? 'بتوصل لـ ' + Math.max(0, CUR.members.length - 1) + ' حساب تحتك — هما يقروا بس' : 'إعلانات — للقراية بس';
   else s = CUR.members.map(m => m.id === ME.id ? 'أنت' : m.n.split(' ')[0]).join('، ');
-  if (!C.state.connected) s = '<span class="conn">بيتصل...</span> ' + s;
-  $('cS').innerHTML = s; $('cS').className = C.isOnline(c.p) && c.k === 'dm' ? 'on' : '';
+  // v33: كلمة «بيتصل» اتشالت (كانت بتظهر وتختفي) — مكانها نشاط الطرف التاني: بيكتب / بيسجل صوت / بيبعت صورة
+  const ac = actTxt(c);
+  if (ac) s = '<span class="on">' + ac + '</span>';
+  $('cS').innerHTML = s; $('cS').className = (C.isOnline(c.p) && c.k === 'dm') || ac ? 'on' : '';
 }
 function drawConv() {
   const c = CUR.c; if (!c) return;
@@ -740,7 +748,7 @@ function drawComposer() {
     <button class="send" id="bSend" title="ابعت"><i class="fas ${P.media && !CUR.draft ? 'fa-microphone' : 'fa-paper-plane'}"></i></button></div></div>`;
   const tx = $('tx');
   const grow = () => { tx.style.height = 'auto'; tx.style.height = Math.min(130, tx.scrollHeight) + 'px'; CUR.draft = tx.value; $('bSend').innerHTML = `<i class="fas ${P.media && !tx.value.trim() ? 'fa-microphone' : 'fa-paper-plane'}"></i>`; };
-  tx.oninput = grow; grow();
+  tx.oninput = () => { grow(); if (tx.value.trim() && C.act) C.act(CUR.id, 't'); }; grow();
   tx.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !/Mobi|Android|iPhone/i.test(navigator.userAgent)) { e.preventDefault(); sendText(); } };
   $('bSend').onclick = () => { if (tx.value.trim() || !P.media) sendText(); else startRec(); };
   if ($('rx')) $('rx').onclick = () => { CUR.reply = null; drawComposer(); };
@@ -749,6 +757,7 @@ function drawComposer() {
 function tmpId() { return 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
 async function sendText() {
   const tx = $('tx'); if (!tx) return;
+  if (C.act) C.act(CUR.id, 'x');
   const text = tx.value.replace(/\s+$/, ''); if (!text.trim()) return;
   tx.value = ''; CUR.draft = ''; tx.style.height = 'auto';
   await doSend({ kind: 't', text });
@@ -773,6 +782,7 @@ async function upload(blob, name, kind, meta) {
   const conv = CUR.id, up = $('upl');
   if (blob.size > 15 * 1024 * 1024) { showToast('أقصى حجم للملف 15 ميجا', 'error'); return; }
   if (up) up.innerHTML = '<div class="upl"><i class="fas fa-spinner fa-spin"></i> جاري الرفع...</div>';
+  const ak = kind === 'i' ? 'i' : kind === 'v' ? 'v' : 'f', aT = C.act ? (C.act(conv, ak), setInterval(() => C.act(conv, ak), 2600)) : 0;
   try {
     const u = await api('POST', '/api/chat/upload', { conv, name, size: blob.size });
     const r = await fetch(u.url, { method: 'PUT', body: blob, headers: { 'content-type': blob.type || 'application/octet-stream', 'x-upsert': 'false', 'cache-control': 'max-age=3600' } });
@@ -780,6 +790,7 @@ async function upload(blob, name, kind, meta) {
     if ($('upl')) $('upl').innerHTML = '';
     if (CUR && CUR.id === conv) await doSend({ kind, text: meta.text || '', file: Object.assign({ p: u.path, n: name, m: blob.type || '', z: blob.size }, meta.f || {}), local: meta.local });
   } catch (e) { if ($('upl')) $('upl').innerHTML = ''; showToast(e.message, 'error'); }
+  clearInterval(aT); if (C.act) C.act(conv, 'x');
 }
 function shrinkImage(file) {
   return new Promise(ok => {
@@ -819,7 +830,8 @@ async function startRec() {
   };
   rec.start(250);
   $('crow').innerHTML = `<button class="ib" id="rCancel" title="إلغاء"><i class="fas fa-trash-can" style="color:#FF1A1A"></i></button><div class="recbar"><span class="dotr"></span><span id="rT">0:00</span><small style="color:#888">بيسجل... دوس ✈ للإرسال</small></div><button class="send" id="rSend"><i class="fas fa-paper-plane"></i></button>`;
-  const tick = setInterval(() => { if (!REC) return clearInterval(tick); const s = (Date.now() - t0) / 1000; if ($('rT')) $('rT').textContent = durTxt(s); if (s > 300) rec.stop(); }, 250);
+  const recConv = CUR.id; if (C.act) C.act(recConv, 'r');
+  const tick = setInterval(() => { if (!REC) { if (C.act) C.act(recConv, 'x'); return clearInterval(tick); } if (C.act) C.act(recConv, 'r'); const s = (Date.now() - t0) / 1000; if ($('rT')) $('rT').textContent = durTxt(s); if (s > 300) rec.stop(); }, 250);
   $('rCancel').onclick = () => { REC.cancel = true; rec.stop(); };
   $('rSend').onclick = () => rec.stop();
 }
@@ -862,6 +874,7 @@ C.on(ev => {
   else if (ev.e === 'p') { const cc = CACHE.get(ev.c); if (cc && cc.c) { cc.c.pins = ev.pins; if (CUR === cc) { drawPins(); drawMsgs(); } } }
   else if (ev.e === 'c') { if (ev.gone) { CONVS = CONVS.filter(x => x.id !== ev.c); CACHE.delete(ev.c); if (CUR && CUR.id === ev.c) { closeConv(); showToast('الجروب ده اتمسح أو اتشلت منه', 'error'); } renderList(); } else scheduleList(); }
   else if (ev.e === 'pres') { renderList(); if (CUR && CUR.c) { headSub(); $('cAv').innerHTML = avatar({ k: CUR.c.k, p: CUR.c.p, t: CUR.c.t, id: CUR.c.p || CUR.c.id }, true); } }
+  else if (ev.e === 'act') { renderList(); if (CUR && CUR.c && CUR.id === ev.c) headSub(); }
   else if (ev.e === 'conn') { if (CUR && CUR.c) headSub(); if (ev.on) { scheduleList(); if (CUR && CUR.msgs) catchUp(); } }
   else if (ev.e === 'poll') { scheduleList(); if (CUR && CUR.msgs) catchUp(); }
 });

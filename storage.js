@@ -477,7 +477,7 @@ const Store = (() => {
         if (window.XLSX) return Promise.resolve();
         return new Promise((ok, no) => {
             const s = document.createElement('script');
-            s.src = './vendor/xlsx.full.min.js';
+            s.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
             s.onload = ok; s.onerror = () => no(new Error('تعذر تحميل مكتبة الإكسل. اتأكد من الإنترنت'));
             document.head.append(s);
         });

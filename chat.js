@@ -14,7 +14,7 @@
   const page = () => (location.pathname.split('/').pop() || '').toLowerCase();
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const subs = new Set();
-  const S = { boot: null, unread: 0, online: {}, connected: false, view: null, last: 0, pushOn: false };
+  const S = { boot: null, unread: 0, online: {}, connected: false, view: null, last: 0, pushOn: false, acts: {}, seen: {} };
   const emit = ev => subs.forEach(fn => { try { fn(ev); } catch (e) { console.error(e); } });
 
   /* ---------- البداية ---------- */
@@ -102,8 +102,10 @@
     if (f.event === 'phx_reply' && tp === b.rt.topic) { if (f.payload && f.payload.status === 'ok') state(true); return; }
     if (f.event === 'phx_error' || f.event === 'phx_close') { if (!NATIVE) { try { ws.close(); } catch (e) { } } return; }
     if (tp === b.rt.pres) {
+      // v33: «بيكتب / بيسجل صوت / بيبعت صورة» — بتتبعت على قناة الحضور وكل جهاز بيعرض اللي يخص محادثته بس
+      if (f.event === 'broadcast' && f.payload && f.payload.event === 'act') { gotAct(f.payload.payload || {}); return; }
       if (f.event === 'presence_state') { S.online = {}; Object.keys(f.payload || {}).forEach(k => { S.online[k] = 1; }); emit({ e: 'pres' }); }
-      else if (f.event === 'presence_diff') { const p = f.payload || {}; Object.keys(p.leaves || {}).forEach(k => { delete S.online[k]; }); Object.keys(p.joins || {}).forEach(k => { S.online[k] = 1; }); emit({ e: 'pres' }); }
+      else if (f.event === 'presence_diff') { const p = f.payload || {}; Object.keys(p.leaves || {}).forEach(k => { delete S.online[k]; S.seen[k] = Date.now(); }); Object.keys(p.joins || {}).forEach(k => { S.online[k] = 1; }); emit({ e: 'pres' }); }
       return;
     }
     if (tp !== b.rt.topic || f.event !== 'broadcast' || !f.payload) return;
@@ -112,6 +114,32 @@
     else if (ev.e === 'u') refreshUnread();
     emit(ev);
   }
+  /* ---------- v33: نشاط المحادثة (بيكتب...) ---------- */
+  const ACT_MS = 6000, lastAct = {};
+  function gotAct(p) {
+    const me = S.boot && S.boot.me ? S.boot.me.id : 0;
+    if (!p || !p.c || String(p.u) === String(me)) return;
+    if (p.a === 'x') { delete S.acts[p.c]; emit({ e: 'act', c: p.c }); return; }
+    S.acts[p.c] = { u: p.u, n: p.n || '', a: p.a, at: Date.now() };
+    S.online[String(p.u)] = 1;
+    emit({ e: 'act', c: p.c });
+    setTimeout(() => { const x = S.acts[p.c]; if (x && Date.now() - x.at >= ACT_MS - 50) { delete S.acts[p.c]; emit({ e: 'act', c: p.c }); } }, ACT_MS);
+  }
+  // a: t = بيكتب | r = بيسجل صوت | i = بيبعت صورة | f = بيبعت ملف | v = بيبعت رسالة صوتية | x = وقف
+  function act(conv, a) {
+    const b = S.boot; if (!b || !b.rt || !conv) return;
+    const k = conv + a, now = Date.now();
+    if (a !== 'x' && lastAct[k] && now - lastAct[k] < 2500) return;
+    lastAct[k] = now;
+    const payload = { u: b.me.id, n: String(b.me.name || b.me.n || '').split(' ')[0], c: conv, a };
+    if (ws && ws.readyState === 1) { send({ topic: 'realtime:' + b.rt.pres, event: 'broadcast', ref: String(++ref), join_ref: joinRefs[b.rt.pres], payload: { type: 'broadcast', event: 'act', payload } }); return; }
+    try {   // الأندرويد (الاتصال في خدمة الأبلكيشن) أو الويب سوكت مقفول: نبعت عن طريق REST
+      const url = b.rt.url.replace(/^ws/, 'http').replace(/\/websocket$/, '/api/broadcast');
+      const h = { 'content-type': 'application/json', apikey: b.rt.key }; if (/^eyJ/.test(b.rt.key)) h.authorization = 'Bearer ' + b.rt.key;
+      fetch(url, { method: 'POST', headers: h, body: JSON.stringify({ messages: [{ topic: b.rt.pres, event: 'act', payload, private: false }] }), keepalive: true }).catch(() => { });
+    } catch (e) { }
+  }
+  function actOf(conv) { const x = S.acts[conv]; return x && Date.now() - x.at < ACT_MS ? x : null; }
   window.__apacheRT = s => { try { frame(typeof s === 'string' ? JSON.parse(s) : s); } catch (e) { } };
   window.__apacheRTState = on => state(!!on);
 
@@ -247,6 +275,7 @@
     api, state: S, NATIVE, ELECTRON, getBoot, setUnread, refreshUnread, enablePush, pushState, logout, share, preview, beep,
     setView: c => { S.view = c || null; },
     isOnline: id => !!S.online[String(id)],
+    lastSeen: id => S.seen[String(id)] || 0, act, actOf,
     battery: () => { try { window.ApacheApp.chatBattery && window.ApacheApp.chatBattery(); } catch (e) { } }
   };
 })();

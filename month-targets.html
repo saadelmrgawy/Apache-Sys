@@ -14,8 +14,8 @@
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="./icons/favicon.png">
 <title>التارجت الشهري — إدارة شركة طلبات - شركة أباتشي</title>
-<link href="./vendor/fonts/g.css" rel="stylesheet">
-<link rel="stylesheet" href="./vendor/fa/css/all.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Orbitron:wght@600;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 <style>
 :root{
   --apache-yellow:#FFC72C;
@@ -375,16 +375,21 @@ html.is-viewer .ed-only{display:none!important}
         <div class="chips-in" id="e_links"></div>
         <div class="h">لو سبتها فاضية، الربط بيبقى بالاسم نفسه (المكتب بعمود «المكتب» في بيانات المناديب). تقدر تضيف أكتر من قيمة (مثلاً مكتب بمشرفينه: «مكتب خالد هلال : مصر الجديده» و«مكتب خالد هلال : عين شمس»).</div>
       </div>
+      <div class="full" id="e_autoInfo" style="display:none;font-size:.76rem;line-height:1.8;color:#bbb;background:rgba(96,165,250,.08);border:1px solid rgba(96,165,250,.3);border-radius:10px;padding:8px 12px"></div>
       <div class="full tier t1"><h5><i class="fas fa-flag"></i> التارجت الأول</h5>
         <div class="fgrid">
           <div class="f"><label>ساعات يومي</label><input id="e_t1Daily" type="number" min="0" step="any" class="n" oninput="autoMonthly(1)"></div>
           <div class="f"><label>ساعات شهري</label><input id="e_t1Monthly" type="number" min="0" step="any" class="n" placeholder="اليومي × 30"></div>
+          <div class="f"><label>أوردرات يومي</label><input id="e_o1Daily" type="number" min="0" step="any" class="n" oninput="autoMonthlyO(1)"></div>
+          <div class="f"><label>أوردرات شهري</label><input id="e_o1Monthly" type="number" min="0" step="any" class="n" placeholder="اليومي × أيام الشهر"></div>
           <div class="f"><label>البونص (ج)</label><input id="e_bonus1" type="number" min="0" step="any" class="n"></div>
         </div></div>
       <div class="full tier t2"><h5><i class="fas fa-flag-checkered"></i> التارجت التاني (اختياري)</h5>
         <div class="fgrid">
           <div class="f"><label>ساعات يومي</label><input id="e_t2Daily" type="number" min="0" step="any" class="n" oninput="autoMonthly(2)"></div>
           <div class="f"><label>ساعات شهري</label><input id="e_t2Monthly" type="number" min="0" step="any" class="n" placeholder="اليومي × 30"></div>
+          <div class="f"><label>أوردرات يومي</label><input id="e_o2Daily" type="number" min="0" step="any" class="n" oninput="autoMonthlyO(2)"></div>
+          <div class="f"><label>أوردرات شهري</label><input id="e_o2Monthly" type="number" min="0" step="any" class="n" placeholder="اليومي × أيام الشهر"></div>
           <div class="f"><label>البونص (ج)</label><input id="e_bonus2" type="number" min="0" step="any" class="n"></div>
         </div></div>
       <div class="f full"><label>ملاحظات</label><input id="e_note" autocomplete="off"></div>
@@ -437,6 +442,7 @@ html.is-viewer .ed-only{display:none!important}
 <script src="storage.js"></script>
 <script src="auth.js"></script>
 <script src="chat.js" defer></script>
+<script src="targets.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const esc = s => { const d = document.createElement('div'); d.textContent = s == null ? '' : String(s); return d.innerHTML; };
@@ -474,6 +480,9 @@ function showToast(msg, type = 'success') {
 function closeModals() { document.querySelectorAll('.modal').forEach(m => m.classList.remove('show')); document.body.classList.remove('print-modal'); }
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModals(); });
 
+// v33: الأنواع دي تارجتها بيتجمع من الزونات (السيرفر) — البونص بس بيتكتب
+const AUTO_T = { followup: 1, hub: 1, areaManager: 1, governorate: 1, ops: 1 };
+const TGT_KEYS = ['t1Daily', 't1Monthly', 't2Daily', 't2Monthly', 'o1Daily', 'o1Monthly', 'o2Daily', 'o2Monthly'];
 let ME = null, EDITOR = false, VIEW = null, MONTH = '', TAB = 'all', ENT = null, SHOW = 'all';
 
 /* ---------- الحسابات (نفس المنطق للمدير والمشاهد) ---------- */
@@ -496,28 +505,9 @@ function calcPerf(r) {
     projected: 0, daysLeft: Math.max(0, dim - lastDay), rem1: 0, rem2: 0, need1: 0, need2: 0, st, stL, bonus, days, dim };
 }
 const utrTxt = v => v == null ? '—' : (Math.round(v * 100) / 100).toFixed(2);
-function calc(r) {
+function calc(r) {   // v33: تارجت ساعات + أوردرات (targets.js)
   if (r.type === 'perf') return calcPerf(r);
-  const a = r.ach || { hours: 0, days: 0, riders: 0, avgRiders: 0, avgDaily: 0, daily: {} };
-  const t1D = n0(r.t1Daily) || n0(r.t1Monthly) / 30, t1M = n0(r.t1Monthly) || n0(r.t1Daily) * 30;
-  const t2D = n0(r.t2Daily) || n0(r.t2Monthly) / 30, t2M = n0(r.t2Monthly) || n0(r.t2Daily) * 30;
-  const dates = (VIEW && VIEW.dates) || [], days = dates.length, dim = (VIEW && VIEW.daysInMonth) || 30;
-  const lastDay = days ? +String(dates[days - 1]).slice(8, 10) : 0;
-  const hours = n0(a.hours);
-  const pct1 = t1M > 0 ? hours / t1M : null, pct2 = t2M > 0 ? hours / t2M : null;
-  const due = t1D * days, pace = due > 0 ? hours / due : null;
-  const projected = days ? (hours / days) * dim : 0;
-  const daysLeft = Math.max(0, dim - lastDay);
-  const rem1 = Math.max(0, t1M - hours), rem2 = Math.max(0, t2M - hours);
-  const need1 = daysLeft ? rem1 / daysLeft : rem1, need2 = daysLeft ? rem2 / daysLeft : rem2;
-  let st = 'na', stL = 'مفيش تارجت', bonus = 0;
-  if (t2M > 0 && hours >= t2M) { st = 't2'; stL = 'حقق التارجت التاني'; bonus = n0(r.bonus2) || n0(r.bonus1); }
-  else if (t1M > 0 && hours >= t1M) { st = 't1'; stL = 'حقق التارجت الأول'; bonus = n0(r.bonus1); }
-  else if (t1M > 0 && !days) { st = 'na'; stL = 'مفيش سحبة للشهر'; }
-  else if (t1M > 0 && projected >= t1M) { st = 'ok'; stL = 'ماشي صح'; }
-  else if (t1M > 0 && pace != null && pace >= 0.85) { st = 'near'; stL = 'قريب'; }
-  else if (t1M > 0) { st = 'bad'; stL = 'متأخر'; }
-  return { a, t1D, t1M, t2D, t2M, hours, pct1, pct2, due, pace, projected, daysLeft, rem1, rem2, need1, need2, st, stL, bonus, days, dim };
+  return Tgt.calc(r, VIEW);
 }
 // نفس منطق الربط اللي على السيرفر (عشان يتعرض للمستخدم)
 const LINK_LBL = { supervisor: 'المشرف', hub: 'المقر', followUp: 'المتابعة', zone: 'الزون', areaManager: 'مدير المقر', governorate: 'المحافظة', office: 'المكتب', all: 'كل الشركة' };
@@ -675,12 +665,12 @@ function sectionHtml(t, rows) {
     const nt = r.noTarget, d = '<span style="color:#555">—</span>';
     const sub = ops ? 'كل مناديب الشركة' : [r.hub, fu ? r.zone : '', fu && r.shift ? 'وردية ' + r.shift : ''].filter(Boolean).join(' · ');
     return `<tr class="row" onclick="openEdit('${esc(r.id)}')" ${nt ? 'style="opacity:.82"' : ''} title="${esc(linksOf(r))}">
-      <td>${i + 1}</td><td class="nm">${esc(r.name)}${sub ? `<small>${esc(sub)}</small>` : ''}${r.note ? `<small>${esc(r.note)}</small>` : ''}${matchWarn(r)}</td>
+      <td>${i + 1}</td><td class="nm">${esc(r.name)}${r.auto ? ' <small style="display:inline;color:#60a5fa" title="التارجت مجموع تارجت الزونات: ' + esc((r.autoZones || []).join('، ')) + '"><i class="fas fa-wand-magic-sparkles"></i> من الزونات</small>' : ''}${sub ? `<small>${esc(sub)}</small>` : ''}${r.note ? `<small>${esc(r.note)}</small>` : ''}${matchWarn(r)}</td>
       <td><span class="num" title="مناديب إدارة طلبات المربوطين بالجهة (من غير المقالين)">${fmt(r.couriers || 0)}</span> <small style="color:#888" title="اشتغلوا في السحبة الشهر ده">· اشتغل ${fmt((r.ach || {}).riders || 0)}</small></td>
-      ${nt ? `<td colspan="4" class="no-print" style="text-align:center"><span class="btn btn-primary btn-sm" style="display:inline-flex" onclick="event.stopPropagation();openEdit('${esc(r.id)}')">حدد التارجت</span></td>`
-      : `<td><span class="num">${fmt(c.t1D, 1)}</span> <small style="color:#777">/</small> <b class="num">${fmt(c.t1M)}</b></td><td><span class="num">${e(r.bonus1)}</span></td>
-      <td>${c.t2M ? `<span class="num">${fmt(c.t2D, 1)}</span> <small style="color:#777">/</small> <b class="num">${fmt(c.t2M)}</b>` : '—'}</td><td><span class="num">${c.t2M ? e(r.bonus2) : '—'}</span></td>`}
-      <td><b class="num" style="color:var(--green)">${fmt(c.hours)}</b></td><td>${nt ? d : progHtml(c)}</td>
+      ${nt ? `<td colspan="4" class="no-print" style="text-align:center">${r.auto ? `<small style="color:#f59e0b">بيتجمع من الزونات — لسه مفيش تارجت لزوناته</small>` : `<span class="btn btn-primary btn-sm" style="display:inline-flex" onclick="event.stopPropagation();openEdit('${esc(r.id)}')">حدد التارجت</span>`}</td>`
+      : `<td><span class="num">${fmt(c.t1D, 1)}</span> <small style="color:#777">/</small> <b class="num">${fmt(c.t1M)}</b>${Tgt.ordT(c.o1D, c.o1M)}</td><td><span class="num">${e(r.bonus1)}</span></td>
+      <td>${c.t2M ? `<span class="num">${fmt(c.t2D, 1)}</span> <small style="color:#777">/</small> <b class="num">${fmt(c.t2M)}</b>${Tgt.ordT(c.o2D, c.o2M)}` : '—'}</td><td><span class="num">${c.t2M ? e(r.bonus2) : '—'}</span></td>`}
+      <td><b class="num" style="color:var(--green)">${fmt(c.hours)}</b>${Tgt.ordA(c)}</td><td>${nt ? d : progHtml(c)}</td>
       <td class="no-print" onclick="event.stopPropagation()" style="white-space:nowrap">
         <span class="ic-btn" title="${nt ? 'حدد التارجت' : 'تعديل'}" onclick="openEdit('${esc(r.id)}')"><i class="fas fa-pen"></i></span>
         ${nt ? '' : `<span class="ic-btn del" title="حذف" onclick="askDelete('${esc(r.id)}')"><i class="fas fa-trash"></i></span>`}</td>
@@ -694,8 +684,8 @@ function sectionHtml(t, rows) {
       <button class="btn btn-ghost btn-sm no-print" onclick="TAB='${t.k}';openEdit()"><i class="fas fa-plus"></i> إضافة ${t.one}</button></div>
     <div class="tbl-wrap"><table class="t">
       <thead><tr><th>#</th><th>${t.nameL}</th><th>المناديب <small style="color:#888;font-weight:400">(تلقائي)</small></th>
-        <th class="g1">تارجت 1<br><small>يومي / شهري</small></th><th class="g1">بونص 1</th>
-        <th class="g2">تارجت 2<br><small>يومي / شهري</small></th><th class="g2">بونص 2</th><th>المحقق (ساعة)</th><th>نسبة التحقيق</th><th class="no-print"></th></tr></thead>
+        <th class="g1">تارجت 1<br><small>ساعات يومي / شهري<br>+ أوردرات</small></th><th class="g1">بونص 1</th>
+        <th class="g2">تارجت 2<br><small>ساعات يومي / شهري<br>+ أوردرات</small></th><th class="g2">بونص 2</th><th>المحقق<br><small>ساعات + أوردرات</small></th><th>نسبة التحقيق</th><th class="no-print"></th></tr></thead>
       <tbody>${body}</tbody>
       <tfoot><tr><td></td><td class="nm">الإجمالي</td><td><span class="num">${fmt(T.c)}</span></td>
         <td><span class="num">${fmt(T.t1D)} / ${fmt(T.t1M)}</span></td><td><span class="num">${fmt(T.b1)}</span></td>
@@ -747,24 +737,31 @@ async function fillLinkList() { const e = await entities(); dl('dlLink', e[$('e_
 function renderLinks() { $('e_links').innerHTML = LINKS.map((v, i) => `<span>${esc(v)} <i class="fas fa-xmark" onclick="LINKS.splice(${i},1);renderLinks()"></i></span>`).join(''); }
 function addLink() { const v = $('e_linkIn').value.trim(); if (v && !LINKS.includes(v)) LINKS.push(v); $('e_linkIn').value = ''; renderLinks(); }
 $('e_linkIn') && $('e_linkIn').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addLink(); } });
+function autoMonthlyO(k) { const d = n0($('e_o' + k + 'Daily').value); $('e_o' + k + 'Monthly').placeholder = d ? 'تلقائي: ' + fmt(d * 30) : 'اليومي × 30'; }
 function autoMonthly(k) { const d = n0($('e_t' + k + 'Daily').value); $('e_t' + k + 'Monthly').placeholder = d ? 'تلقائي: ' + fmt(d * 30) : 'اليومي × 30'; }
 async function openEdit(id) {
   closeModals();
   const r = id ? (VIEW.rows || []).find(x => String(x.id) === String(id)) : null;
-  EDIT = r && !r.noTarget ? r.id : null;
+  EDIT = r && !String(r.id).startsWith('e:') ? r.id : null;
   $('eTitle').textContent = r ? (r.noTarget ? 'تحديد تارجت — ' + r.name + ' (' + monthName(MONTH) + ')' : 'تعديل تارجت — ' + r.name) : 'إضافة تارجت جديد';
   const t = r ? r.type : (TAB !== 'all' ? TAB : 'supervisor');
   $('e_type').value = t;
   $('e_type').disabled = !!r; $('e_name').readOnly = !!r;   // v19: سطر جاي من إدارة طلبات = بتكتب التارجت والبونص بس
-  ['name', 'hub', 'zone', 'couriers', 'couriersNet', 't1Daily', 't1Monthly', 'bonus1', 't2Daily', 't2Monthly', 'bonus2', 'note'].forEach(k => $('e_' + k).value = r && r[k] != null ? r[k] : '');
+  ['name', 'hub', 'zone', 'couriers', 'couriersNet', 't1Daily', 't1Monthly', 'o1Daily', 'o1Monthly', 'bonus1', 't2Daily', 't2Monthly', 'o2Daily', 'o2Monthly', 'bonus2', 'note'].forEach(k => $('e_' + k).value = r && r[k] != null ? r[k] : '');
   $('e_month').value = r ? r.month : MONTH;
   LINKS = r && Array.isArray(r.links) ? r.links.slice() : [];
   renderLinks(); $('eErr').textContent = '';
   await typeChanged(!!r);
   if (r) { $('e_linkBy').value = r.linkBy || LINK_DEFAULT[r.type]; fillLinkList(); }
   autoMonthly(1); autoMonthly(2);
+  // v33: المتابعة والمقرات ومديرين المقرات والمحافظات والتشغيل = مجموع الزونات (البونص بس اللي بيتكتب)
+  const der = !!(AUTO_T[t]);
+  ['t1Daily', 't1Monthly', 't2Daily', 't2Monthly', 'o1Daily', 'o1Monthly', 'o2Daily', 'o2Monthly'].forEach(k => { $('e_' + k).readOnly = der; $('e_' + k).style.opacity = der ? .65 : 1; });
+  ['o1Daily', 'o1Monthly', 'o2Daily', 'o2Monthly'].forEach(k => { $('e_' + k).closest('.f').style.display = t === 'perf' ? 'none' : ''; });
+  $('e_autoInfo').style.display = der ? '' : 'none';
+  $('e_autoInfo').innerHTML = der ? `<i class="fas fa-wand-magic-sparkles"></i> <b>التارجت هنا بيتحسب لوحده</b> = مجموع تارجت ${t === 'ops' ? 'كل الزونات' : 'الزونات اللي تحته'}${r && (r.autoZones || []).length ? ': ' + esc(r.autoZones.join('، ')) : ''}. لو عايز تغيّره، غيّر تارجت الزونات. <b>إنت بتكتب البونص بس.</b>` : '';
   $('editModal').classList.add('show');
-  setTimeout(() => $(r && r.noTarget ? 'e_t1Daily' : 'e_name').focus(), 60);
+  setTimeout(() => $(r && der ? 'e_bonus1' : r && r.noTarget ? 'e_t1Daily' : 'e_name').focus(), 60);
 }
 async function getAllTargets() {
   const r = await Store.request('GET', '/api/data/monthlyTargets');
@@ -790,10 +787,11 @@ const numOrEmpty = v => { const s = String(v).trim(); if (s === '') return ''; c
 function cleanRow(o) {
   const out = { id: o.id || newId(), month: o.month, type: o.type, name: String(o.name || '').trim(), hub: String(o.hub || '').trim(), zone: String(o.zone || '').trim(),
     linkBy: o.linkBy || LINK_DEFAULT[o.type], links: (o.links || []).filter(Boolean) };
-  ['couriers', 'couriersNet', 't1Daily', 't1Monthly', 'bonus1', 't2Daily', 't2Monthly', 'bonus2'].forEach(k => { out[k] = numOrEmpty(o[k] == null ? '' : o[k]); });
+  ['couriers', 'couriersNet', 't1Daily', 't1Monthly', 'bonus1', 't2Daily', 't2Monthly', 'bonus2', 'o1Daily', 'o1Monthly', 'o2Daily', 'o2Monthly'].forEach(k => { out[k] = numOrEmpty(o[k] == null ? '' : o[k]); });
+  if (AUTO_T[o.type]) TGT_KEYS.forEach(k => { out[k] = ''; });   // v33: بيتجمع من الزونات على السيرفر
   if (ALL_T[o.type]) { out.hub = ''; out.zone = ''; out.links = []; out.linkBy = 'all'; }
   if (o.type === 'perf') { out.t1Monthly = ''; out.t2Monthly = ''; }
-  else ['t1', 't2'].forEach(t => { if (out[t + 'Daily'] !== '' && out[t + 'Monthly'] === '') out[t + 'Monthly'] = Math.round(out[t + 'Daily'] * 30 * 100) / 100;
+  else ['t1', 't2', 'o1', 'o2'].forEach(t => { if (out[t + 'Daily'] !== '' && out[t + 'Monthly'] === '') out[t + 'Monthly'] = Math.round(out[t + 'Daily'] * 30 * 100) / 100;
     if (out[t + 'Monthly'] !== '' && out[t + 'Daily'] === '') out[t + 'Daily'] = Math.round(out[t + 'Monthly'] / 30 * 100) / 100; });
   out.note = String(o.note || '').trim();
   return out;
@@ -810,11 +808,12 @@ async function saveTarget(e) {
   const row = cleanRow({ id: EDIT, month: $('e_month').value, type: $('e_type').value, name: $('e_name').value, hub: $('e_hub').value, zone: $('e_type').value === 'followup' ? $('e_zone').value : '',
     linkBy: $('e_linkBy').value, links: LINKS, couriers: '', couriersNet: '',
     t1Daily: $('e_t1Daily').value, t1Monthly: $('e_t1Monthly').value, bonus1: $('e_bonus1').value,
-    t2Daily: $('e_t2Daily').value, t2Monthly: $('e_t2Monthly').value, bonus2: $('e_bonus2').value, note: $('e_note').value });
+    t2Daily: $('e_t2Daily').value, t2Monthly: $('e_t2Monthly').value, bonus2: $('e_bonus2').value, note: $('e_note').value,
+    o1Daily: $('e_o1Daily').value, o1Monthly: $('e_o1Monthly').value, o2Daily: $('e_o2Daily').value, o2Monthly: $('e_o2Monthly').value });
   if (!/^\d{4}-\d{2}$/.test(row.month)) return $('eErr').textContent = 'اختار الشهر';
   if (!row.name) return $('eErr').textContent = 'الاسم مطلوب';
   { const en = await entities(), hit = orgHit(en, row.type, row.name); if (!hit) return $('eErr').innerHTML = notInOrg(row.type, row.name); row.name = hit; }
-  if (row.t1Monthly === '' && row.t1Daily === '') return $('eErr').textContent = row.type === 'perf' ? 'اكتب الـ UTR المطلوب' : 'اكتب التارجت الأول (يومي أو شهري)';
+  if (!AUTO_T[row.type] && row.t1Monthly === '' && row.t1Daily === '') return $('eErr').textContent = row.type === 'perf' ? 'اكتب الـ UTR المطلوب' : 'اكتب التارجت الأول (يومي أو شهري)';
   $('eSave').disabled = true; $('eErr').textContent = '';
   try {
     const list = await getAllTargets();
@@ -873,6 +872,7 @@ const hk = s => nkey(toEnN(s));
 function colKind(h) {
   const k = hk(h); if (!k) return null;
   if (/بونص|bonus|حافز/.test(k)) return /2|التاني|الثاني/.test(k) ? 'bonus2' : /1|الاول/.test(k) ? 'bonus1' : 'bonus';
+  if (/اوردر|طلبات|طلب|orders?/.test(k) && !/مناديب/.test(k)) return /شهري|شهرى|monthly/.test(k) ? 'omonthly' : 'odaily';   // v33: تارجت الأوردرات
   if (/يومي|يومى|daily/.test(k)) return 'daily';
   if (/شهري|شهرى|monthly/.test(k)) return 'monthly';
   if (/بعدالاجاز|بعدالاجازات|net/.test(k)) return 'couriersNet';
@@ -914,10 +914,11 @@ function analyzePaste() {
     if ($('p_block').innerHTML !== html) $('p_block').innerHTML = html;
   } else $('p_blockF').style.display = 'none';
   const [cA, cZ] = useful.length ? useful[bi] : [0, W];
-  const head = rows[hi].map((c, j) => j >= cA && j <= cZ ? colKind(c) : null), map = {}, seen = { daily: 0, monthly: 0, bonus: 0 };
+  const head = rows[hi].map((c, j) => j >= cA && j <= cZ ? colKind(c) : null), map = {}, seen = { daily: 0, monthly: 0, bonus: 0, odaily: 0, omonthly: 0 };
   head.forEach((k, j) => {
     if (!k) return;
     if (k === 'daily' || k === 'monthly') { const n = ++seen[k]; map[(n === 1 ? 't1' : 't2') + (k === 'daily' ? 'Daily' : 'Monthly')] = map[(n === 1 ? 't1' : 't2') + (k === 'daily' ? 'Daily' : 'Monthly')] ?? j; return; }
+    if (k === 'odaily' || k === 'omonthly') { const n = ++seen[k], f = (n === 1 ? 'o1' : 'o2') + (k === 'odaily' ? 'Daily' : 'Monthly'); if (map[f] == null) map[f] = j; return; }
     if (k === 'bonus') { const n = ++seen.bonus; if (map['bonus' + n] == null) map['bonus' + n] = j; return; }
     if (map[k] == null) map[k] = j;
   });
@@ -946,6 +947,7 @@ function analyzePaste() {
     out.push(cleanRow({ month, type, name, hub: type === 'hub' ? '' : cell(r, 'hub'), zone: type === 'followup' ? cell(r, 'zone') : '',
       couriers: '', couriersNet: '',
       t1Daily: t1D, t1Monthly: t1M, bonus1: pNum(cell(r, 'bonus1')), t2Daily: pNum(cell(r, 't2Daily')), t2Monthly: pNum(cell(r, 't2Monthly')), bonus2: pNum(cell(r, 'bonus2')),
+      o1Daily: pNum(cell(r, 'o1Daily')), o1Monthly: pNum(cell(r, 'o1Monthly')), o2Daily: pNum(cell(r, 'o2Daily')), o2Monthly: pNum(cell(r, 'o2Monthly')),
       note: cell(r, 'note') }));
   });
   if (!out.length) return $('pErr').textContent = 'مفيش صفوف فيها اسم وتارجت.';
@@ -999,7 +1001,7 @@ async function savePaste() {
 }
 
 /* ---------- Excel ---------- */
-const XLSX_URL = './vendor/xlsx.full.min.js';
+const XLSX_URL = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
 function loadXlsx() {
   if (window.XLSX) return Promise.resolve();
   return new Promise((res, rej) => { const s = document.createElement('script'); s.src = XLSX_URL; s.onload = res; s.onerror = () => rej(new Error('تعذر تحميل مكتبة Excel (محتاجة إنترنت)')); document.head.append(s); });

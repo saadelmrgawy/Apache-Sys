@@ -14,8 +14,8 @@
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="./icons/favicon.png">
 <title>الإعدادات — إدارة شركة طلبات - شركة أباتشي</title>
-<link href="./vendor/fonts/g.css" rel="stylesheet">
-<link rel="stylesheet" href="./vendor/fa/css/all.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Orbitron:wght@600;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 <style>
 :root{
   --apache-yellow:#FFC72C;
@@ -568,7 +568,7 @@ const SCOPE_LBL = { zone: 'زون', supervisor: 'مشرف', office: 'مكتب', 
 const scopeText = u => u.role === 'viewer' ? (SCOPE_LBL[u.scopeType] || '—') + ': ' + (u.scopeName === '*' ? 'كل الفريق' : (u.scopeName || '—')) : '';
 /* v26: واتساب — الرقم بصيغة 20XXXXXXXXXX ورسالة ترحيب فيها اليوزر والباسورد */
 const WA_SIGN = 'م. سعد المرجاوي — مطور السيستم\nوإدارة شركة أباتشي — مستر محمود نصار، رئيس مجلس الإدارة';
-const SITE_URL = /^https:/.test(location.protocol) && !/localhost|127\.0\.0\.1/.test(location.host) ? location.origin + location.pathname.replace(/[^/]*$/, '') : 'https://abache-system.vercel.app/';
+const SITE_URL = /^https:/.test(location.protocol) && !/localhost|127\.0\.0\.1/.test(location.host) ? location.origin + location.pathname.replace(/[^/]*$/, '') : 'https://apache-system.vercel.app/';
 function waNum(v) {
   let t = String(v == null ? '' : v).replace(/[٠-٩]/g, d => d.charCodeAt(0) - 0x0660).replace(/\D/g, '');
   if (t.startsWith('00')) t = t.slice(2);
@@ -800,12 +800,16 @@ async function openBulk() {
   $('bulkMsg').textContent = 'جاري تحميل الجهات...'; $('bulkList').innerHTML = '';
   ['bulkCopy', 'bulkCsv'].forEach(i => $(i).style.display = 'none'); $('bulkGo').style.display = ''; $('bulkGo').disabled = true;
   $('bulkModal').classList.add('show');
-  let V, ORGU = [];
+  let V, ORGU = [], SEEN0 = null;
   try {
-    [V, ORGU] = await Promise.all([AuthModule.call('GET', '/api/mt/view', {}).catch(() => ({ rows: [], month: '' })), loadOrg()]);
+    [V, ORGU, SEEN0] = await Promise.all([AuthModule.call('GET', '/api/mt/view', {}).catch(() => ({ rows: [], month: '' })), loadOrg(),
+      Store.request('GET', '/api/data/bulkSeen').then(r => r && r.value).catch(() => null), loadUsers().catch(() => null)]);
   } catch (e) { $('bulkMsg').textContent = e.message; return; }
+  // v33: الجهات اللي اتعرضت في «حساب لكل جهة» قبل كده — المرة الجاية بيتعلّم بس على الجديد
+  BULK.seen = new Set(Array.isArray(SEEN0) ? SEEN0 : []); BULK.firstRun = !Array.isArray(SEEN0);
   const users = USERS.filter(u => u.role === 'viewer'), taken = new Set(USERS.map(u => String(u.username).toLowerCase()));
-  const has = (type, names) => users.some(u => u.scopeType === type && (u.scopeName === '*' || String(u.scopeName).split('|').some(n => names.some(m => kN(m) === kN(n)))));
+  const pk = (type, n) => type === 'office' || type === 'supervisor' ? kS(personOf(n)) : kN(n);
+  const has = (type, names) => users.some(u => u.scopeType === type && (u.scopeName === '*' || String(u.scopeName).split('|').some(n => names.some(m => kN(m) === kN(n) || (pk(type, m) && pk(type, m) === pk(type, n))))));
   const groups = new Map();
   (V.rows || []).forEach(r => {
     if (!BPFX[r.type]) return;
@@ -822,19 +826,25 @@ async function openBulk() {
     const own = u.type === 'office' || u.type === 'supervisor' ? kS(personOf(u.name)) : kN(u.name);
     const key = u.type + '|' + own;
     const g = groups.get(key) || groups.set(key, { type: u.type, names: [u.name], hasT: false, hours: 0 }).get(key);
+    const m36 = /^o([0-9a-z]{8})/.exec(String(u.id || '')), ts = m36 ? parseInt(m36[1], 36) : 0;   // وقت إضافة الجهة (من الكود بتاعها)
+    if (ts > 1.6e12 && ts < 4e12) g.ts = Math.max(g.ts || 0, ts);
     const ph = waNum(u.type === 'hub' ? u.managerPhone : u.phone);
     if (ph && !g.phone) g.phone = ph;
     if (!g.person) g.person = (u.type === 'hub' || u.type === 'office') ? (u.manager || '') : u.name;
   });
+  // أول مرة بعد التحديث: «الجديد» = اللي اتضاف في إدارة طلبات بعد آخر حساب مشاهد اتعمل
+  const lastAcc = Math.max(0, ...users.map(u => Date.parse(u.createdAt) || 0));
   const cnt = {};
   BULK.items = [...groups.values()].filter(g => !has(g.type, g.names)).map(g => {
     const p = personOf(g.names[0]);
     const title = g.type === 'office' ? (/مكتب/.test(p) ? p : 'مكتب ' + p) : g.type === 'hub' ? (/مقر/.test(g.names[0]) ? g.names[0] : 'مقر ' + g.names[0]) : g.names.length > 1 && (g.type === 'supervisor') ? p : g.names[0];
     let n = (cnt[g.type] || 0) + 1, un; do { un = BPFX[g.type] + n++; } while (taken.has(un)); cnt[g.type] = n - 1; taken.add(un);
-    return { ...g, title, person: g.person || '', phone: g.phone || '', username: un, pick: !!g.phone || g.hasT };
-  }).sort((a, b) => Object.keys(BPFX).indexOf(a.type) - Object.keys(BPFX).indexOf(b.type) || (!!b.phone - !!a.phone) || (b.hasT - a.hasT) || a.title.localeCompare(b.title, 'ar'));
+    const key = g.type + '|' + pk(g.type, g.names[0]), old = BULK.firstRun ? !(lastAcc ? (g.ts || 0) > lastAcc : true) : BULK.seen.has(key);
+    return { ...g, key, old, title, person: g.person || '', phone: g.phone || '', username: un, pick: !old };
+  }).sort((a, b) => (a.old - b.old) || Object.keys(BPFX).indexOf(a.type) - Object.keys(BPFX).indexOf(b.type) || (!!b.phone - !!a.phone) || (b.hasT - a.hasT) || a.title.localeCompare(b.title, 'ar'));
   const nPh = BULK.items.filter(x => x.phone).length;
-  $('bulkMsg').textContent = BULK.items.length ? `${BULK.items.length} جهة من غير حساب (${nPh} منهم متسجّل ليهم رقم موبايل). المتعلّم عليهم = اللي ليهم رقم أو تارجت. شيل أو حط علامة براحتك، وتقدر تغيّر اسم المستخدم.` : 'كل الجهات ليها حسابات بالفعل.';
+  const nNew = BULK.items.filter(x => !x.old).length;
+  $('bulkMsg').textContent = BULK.items.length ? `الجديد من آخر مرة: ${nNew} جهة (متعلّم عليهم لوحدهم). ` + `${BULK.items.length} جهة من غير حساب (${nPh} منهم متسجّل ليهم رقم موبايل). اللي كانوا موجودين قبل كده ومعملتلهمش حساب مش متعلّم عليهم (تقدر تعلّم عليهم بإيدك). شيل أو حط علامة براحتك، وتقدر تغيّر اسم المستخدم.` : 'كل الجهات ليها حسابات بالفعل.';
   renderBulk();
 }
 function renderBulk() {
@@ -845,7 +855,7 @@ function renderBulk() {
   const list = BULK.made || BULK.items.filter(x => BULK.types.has(x.type));
   $('bulkList').innerHTML = list.length ? `<table class="t" style="width:100%;font-size:.78rem"><thead><tr>${BULK.made ? '' : '<th></th>'}<th>الجهة</th><th>الموبايل</th><th>اسم المستخدم</th>${BULK.made ? '<th>كلمة المرور</th><th></th>' : '<th>هيشوف</th>'}</tr></thead><tbody>${list.map((x, i) => `<tr>
     ${BULK.made ? '' : `<td class="bk-ck"><input type="checkbox" data-i="${BULK.items.indexOf(x)}" ${x.pick ? 'checked' : ''}></td>`}
-    <td><b>${esc(x.title)}</b>${x.person && x.person !== x.title ? ` <small style="color:#bbb">(${esc(x.person)})</small>` : ''}<br><small style="color:#888">${SCOPE_LBL[x.type]}${x.hasT ? '' : ' — مالوش تارجت الشهر ده'}</small></td>
+    <td><b>${esc(x.title)}</b>${x.person && x.person !== x.title ? ` <small style="color:#bbb">(${esc(x.person)})</small>` : ''}<br><small style="color:#888">${SCOPE_LBL[x.type]}</small>${BULK.made ? '' : x.old ? ' <small style="color:#777">· اتعرض قبل كده</small>' : ' <small style="color:var(--green);font-weight:800">· جديد</small>'}</td>
     <td>${x.phone ? `<span class="bk-ph">${esc(showPhone(x.phone))}</span>` : '<span class="bk-ph none">مفيش رقم</span>'}</td>
     <td>${BULK.made ? `<code>${esc(x.username)}</code>` : `<input class="input-field ltr" style="padding:4px 8px;width:110px" data-u="${BULK.items.indexOf(x)}" value="${esc(x.username)}">`}</td>
     ${BULK.made ? `<td><code>${esc(x.password)}</code></td><td>${x.phone ? `<a class="wa-btn" target="_blank" rel="noopener" href="${esc(waHref(x.phone, x.person || x.title, x.username, x.password))}"><i class="fab fa-whatsapp"></i> واتساب</a>` : ''}</td>` : `<td><small>${esc(x.names.join(' | '))}</small></td>`}</tr>`).join('')}</tbody></table>` : '<div class="hint">مفيش جهات في الأنواع المختارة.</div>';
@@ -871,6 +881,8 @@ async function bulkCreate() {
     $('bulkMsg').innerHTML = `<b style="color:var(--green)">اتعمل ${BULK.made.length} حساب.</b> ${(out.skipped || []).length ? `اتساب ${out.skipped.length}: ${esc(out.skipped.map(s => s.username + ' (' + s.why + ')').join('، '))}. ` : ''}دوس <b style="color:#25D366">واتساب</b> جنب كل واحد عشان تبعتله اليوزر والباسورد ورسالة الترحيب. والباسوردات هتفضل ظاهرة ليك في كارت كل مستخدم.`;
     $('bulkGo').style.display = 'none'; ['bulkCopy', 'bulkCsv'].forEach(i => $(i).style.display = '');
     renderBulk(); loadUsers();
+    // v33: نحفظ كل الجهات اللي اتعرضت دلوقتي — المرة الجاية بيتعلّم بس على اللي اتضاف بعد كده
+    try { const all = new Set(BULK.seen); BULK.items.forEach(x => all.add(x.key)); await Store.request('PUT', '/api/data/bulkSeen', { value: [...all].slice(-3000) }); } catch (e) { console.warn('bulkSeen', e); }
   } catch (e) { $('bulkMsg').textContent = e.message; $('bulkGo').disabled = false; }
   BULK.busy = false;
 }

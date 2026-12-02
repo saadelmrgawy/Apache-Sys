@@ -592,8 +592,17 @@ const DB = (() => {
             }
             if (!any) { st.empty++; continue; }       // صف مفيهوش أي نشاط (كله أصفار)
             const key = date + '|' + id;
-            if (out.has(key)) st.dup++;
-            out.set(key, row); dates.add(date);
+            // v33: نفس المندوب في نفس اليوم في أكتر من صف (حاجز كذا شيفت) = الأرقام بتتجمع، والنسب بتتاخد الأعلى — والمندوب بيتحسب مرة واحدة
+            if (out.has(key)) {
+                st.dup++;
+                const old = out.get(key);
+                for (let j = 2; j < RCOLS.length; j++) {
+                    const a = old[j], b = row[j];
+                    if (b == null) continue;
+                    old[j] = a == null ? b : RATE_COLS.has(RCOLS[j]) ? Math.max(a, b) : a + b;
+                }
+            } else out.set(key, row);
+            dates.add(date);
             const p = people.get(id);
             if (!p || date >= p.date) {
                 const o = { id, date };
@@ -773,12 +782,15 @@ onmessage=function(e){try{
        نسبة الغياب = شيفتات مغاب عنها ÷ (مُقيّمة + مغاب عنها + معتذر عنها) | التأخير = شيفتات متأخرة ÷ شيفتات مُقيّمة
        القبول = طلبات مقبولة ÷ إشعارات | الإكمال = طلبات مكتملة ÷ إجمالي الطلبات */
     function rsum(rows) {
-        const s = { rows: 0, days: new Set(), riders: new Set(), riderDays: 0, planned: 0, worked: 0, shifts: 0, breakH: 0, late: 0, earlyOutW: 0,
+        const s = { rows: 0, days: new Set(), riders: new Set(), workers: new Set(), active: new Set(), rd: new Set(), riderDays: 0, activeDays: 0, planned: 0, worked: 0, shifts: 0, breakH: 0, late: 0, earlyOutW: 0,
             noShow: 0, excused: 0, orders: 0, ordersDone: 0, deliv: 0, delivDone: 0, lostH: 0, notif: 0, accepted: 0, cancelled: 0, gpsPickW: 0, gpsDropW: 0 };
         const n = v => (v > 0 ? +v : 0);
         rows.forEach(r => {
             s.rows++; s.days.add(r.date); s.riders.add(String(r.id));
-            if (n(r.worked) > 0) s.riderDays++;
+            // v33: المندوب بيتحسب مرة واحدة في اليوم حتى لو ليه كذا صف (كذا شيفت)
+            const dk = r.date + '|' + r.id;
+            if (n(r.worked) > 0) { s.workers.add(String(r.id)); s.rd.add(dk); }
+            if (n(r.orders) > 0 || n(r.ordersDone) > 0 || n(r.deliv) > 0) s.active.add(dk);
             ['planned', 'worked', 'shifts', 'breakH', 'late', 'noShow', 'excused', 'orders', 'ordersDone', 'deliv', 'delivDone', 'lostH', 'notif', 'accepted', 'cancelled'].forEach(k => { s[k] += n(r[k]); });
             s.earlyOutW += n(r.earlyOut) * n(r.shifts);
             s.gpsPickW += n(r.gpsPick) * n(r.ordersDone); s.gpsDropW += n(r.gpsDrop) * n(r.ordersDone);
@@ -788,11 +800,16 @@ onmessage=function(e){try{
     function rderive(s) {
         const div = (a, b) => b > 0 ? a / b : null;
         const sched = s.shifts + s.noShow + s.excused;
+        // v33: زي داشبورد طلبات بالظبط: النشطين = اللي عملوا أوردر في اليوم | متوسط ساعات المندوب (H/R) = الساعات الفعلية ÷ النشطين
+        if (s.rd) s.riderDays = s.rd.size;
+        if (s.active) s.activeDays = s.active.size;
+        const actBase = s.activeDays || s.riderDays;
         return Object.assign(s, {
-            nDays: s.days.size, nRiders: s.riders.size,
+            nDays: s.days.size, nRiders: s.riders.size, nWorkers: s.workers ? s.workers.size : 0,
+            avgActive: div(actBase, s.days.size), avgWH: div(s.worked, s.days.size), avgPlanned: div(s.planned, s.days.size),
             commit: div(s.worked, s.planned),
             utr: div(s.delivDone, s.worked),               // زي تقرير طلبات: التوصيلات المكتملة ÷ ساعات العمل الفعلية
-            avgH: div(s.worked, s.riderDays),
+            avgH: div(s.worked, actBase),
             noShowRate: div(s.noShow, sched), excusedRate: div(s.excused, sched),
             lateRate: div(s.late, s.shifts), earlyOut: div(s.earlyOutW, s.shifts),
             accRate: div(Math.max(0, s.accepted - s.cancelled), s.notif),   // زي تقرير طلبات: (المقبولة − الملغاة يدوياً) ÷ الإشعارات doneRate: div(s.ordersDone, s.orders),

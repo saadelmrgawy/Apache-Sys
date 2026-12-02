@@ -19,7 +19,8 @@
  *        وبعدين من تفاصيل الفنكشن: اقفل «Enforce JWT verification» (الحماية بتتم هنا جوه الكود بالتوكن).
  */
 import postgres from 'npm:postgres@3.4.5';
-import { createHash, randomUUID } from 'node:crypto';
+import { Buffer } from 'node:buffer';
+import { createHash, randomUUID, randomBytes, createCipheriv, createDecipheriv } from 'node:crypto';
 
 const DB_URL = Deno.env.get('SUPABASE_DB_URL') || Deno.env.get('DATABASE_URL') || '';
 const sql = postgres(DB_URL, { prepare: false, ssl: /@(localhost|127\.0\.0\.1)[:/]/.test(DB_URL) ? false : 'prefer', max: 4, idle_timeout: 30, connect_timeout: 15, onnotice: () => {} });
@@ -44,6 +45,8 @@ create table if not exists apache.users (
   id integer primary key, username text not null, full_name text not null default '', role text not null,
   national_id text not null default '', pass_hash text not null, created_at text not null default '',
   scope_type text not null default '', scope_name text not null default '');
+alter table apache.users add column if not exists phone text not null default '';
+alter table apache.users add column if not exists pass_enc text not null default '';
 create table if not exists apache.kv (
   name text primary key, value json not null, ver text not null, size integer not null default 0,
   updated_at timestamptz not null default now());
@@ -77,7 +80,7 @@ end $$;
 `;
 var schemaReady = null;
 function ensureSchema() {
-  if (!schemaReady) schemaReady = sql.unsafe(SCHEMA_SQL).then(function () { return true; }, function (e) { schemaReady = null; throw e; });
+  if (!schemaReady) schemaReady = sql.unsafe(SCHEMA_SQL + CHAT_SQL).then(function () { return true; }, function (e) { schemaReady = null; throw e; });
   return schemaReady;
 }
 
@@ -113,9 +116,9 @@ var AUDIT_BY = '', AUDIT_HOW = '';
 async function loadSnap(db) {
   var meta = {}, users, kvs;
   (await db`select key, value from apache.meta`).forEach(function (r) { meta[r.key] = r.value; });
-  users = (await db`select id, username, full_name, role, national_id, pass_hash, created_at, scope_type, scope_name from apache.users order by id`).map(function (r) {
+  users = (await db`select id, username, full_name, role, national_id, pass_hash, created_at, scope_type, scope_name, phone, pass_enc from apache.users order by id`).map(function (r) {
     return { id: Number(r.id), username: r.username, fullName: r.full_name || '', role: ROLES.indexOf(r.role) >= 0 ? r.role : 'viewer',
-      nationalId: r.national_id || '', passHash: r.pass_hash, createdAt: r.created_at || '', scopeType: r.scope_type || '', scopeName: r.scope_name || '' };
+      nationalId: r.national_id || '', passHash: r.pass_hash, createdAt: r.created_at || '', scopeType: r.scope_type || '', scopeName: r.scope_name || '', phone: r.phone || '', passEnc: r.pass_enc || '' };
   });
   kvs = await db`select name, ver, size from apache.kv`;
   var names = {}, need = [];
@@ -155,11 +158,11 @@ async function flush(db) {
     if (S.users.length) {
       var rows = S.users.map(function (u) {
         return { id: Number(u.id), username: String(u.username), full_name: String(u.fullName || ''), role: String(u.role), national_id: String(u.nationalId || ''),
-          pass_hash: String(u.passHash), created_at: String(u.createdAt || ''), scope_type: String(u.scopeType || ''), scope_name: String(u.scopeName || '') };
+          pass_hash: String(u.passHash), created_at: String(u.createdAt || ''), scope_type: String(u.scopeType || ''), scope_name: String(u.scopeName || ''), phone: String(u.phone || ''), pass_enc: String(u.passEnc || '') };
       });
       await db`insert into apache.users ${db(rows)} on conflict (id) do update set username = excluded.username, full_name = excluded.full_name,
                role = excluded.role, national_id = excluded.national_id, pass_hash = excluded.pass_hash, created_at = excluded.created_at,
-               scope_type = excluded.scope_type, scope_name = excluded.scope_name`;
+               scope_type = excluded.scope_type, scope_name = excluded.scope_name, phone = excluded.phone, pass_enc = excluded.pass_enc`;
     }
   }
   if (S.audit.length) {
@@ -179,6 +182,44 @@ function props() {
     deleteProperty: function (k) { delete S.meta[k]; S.meta[k] = null; S.metaDirty[k] = 1; },
     getProperties: function () { var o = {}; Object.keys(S.meta).forEach(function (k) { if (S.meta[k] != null) o[k] = S.meta[k]; }); return o; }
   };
+}
+/* v26: كلمة المرور المقروءة للمدير — AES-256-GCM. المفتاح في السيرفر بس (APACHE_PASS_KEY أو مفتاح عشوائي في apache.meta)
+   والدخول نفسه لسه بالهاش (PBKDF2). محدش يقدر يفك التشفير غير السيرفر، ومش بيرجّعها غير لمدير النظام. */
+function passKey(create) {
+  var env = (typeof Deno !== 'undefined' && Deno.env.get('APACHE_PASS_KEY')) || '';
+  if (env) return createHash('sha256').update(env).digest();
+  var p = props(), k = p.getProperty('PASS_KEY');
+  if (!k) { if (!create) return null; k = randomBytes(32).toString('base64'); p.setProperty('PASS_KEY', k); }
+  return Buffer.from(k, 'base64');
+}
+function encPw(plain) {
+  plain = String(plain == null ? '' : plain).slice(0, 200);
+  if (!plain) return '';
+  var iv = randomBytes(12), c = createCipheriv('aes-256-gcm', passKey(true), iv);
+  var ct = Buffer.concat([c.update(plain, 'utf8'), c.final()]);
+  return 'v1:' + iv.toString('base64') + ':' + c.getAuthTag().toString('base64') + ':' + ct.toString('base64');
+}
+function decPw(enc) {
+  try {
+    var p = String(enc || '').split(':'); if (p.length !== 4 || p[0] !== 'v1') return '';
+    var key = passKey(false); if (!key) return '';
+    var dc = createDecipheriv('aes-256-gcm', key, Buffer.from(p[1], 'base64'));
+    dc.setAuthTag(Buffer.from(p[2], 'base64'));
+    return Buffer.concat([dc.update(Buffer.from(p[3], 'base64')), dc.final()]).toString('utf8');
+  } catch (e) { return ''; }
+}
+// الهاش + النسخة المشفّرة مع بعض. لو الصفحة مبعتتش الباسورد نفسه (نسخة قديمة) النسخة المشفّرة بتتمسح عشان متبقاش غلط
+function setPw(u, d) {
+  u.passHash = String(d.passHash);
+  u.passEnc = d.passPlain ? encPw(d.passPlain) : '';
+}
+// تليفون مصري: 01xxxxxxxxx → 201xxxxxxxxx (صيغة واتساب)
+function cleanPhone(s) {
+  var t = String(s == null ? '' : s).replace(/[٠-٩]/g, function (c) { return c.charCodeAt(0) - 0x0660; }).replace(/[^\d]/g, '');
+  if (t.indexOf('00') === 0) t = t.slice(2);
+  if (/^1\d{9}$/.test(t)) t = '20' + t;
+  if (/^01\d{9}$/.test(t)) t = '2' + t;
+  return t.slice(0, 15);
 }
 function bump(name) { var v = newVer(); props().setProperty('v:' + name, v); return v; }
 
@@ -292,8 +333,9 @@ async function loadReportIndex(db) {
   MEM.ridx = { ver: ver, val: { ver: ver, cols: REPORT_COLS, dates: rows.map(function (r) { return { date: r.d, n: Number(r.n) }; }) } };
 }
 function reportIndex() { return JSON.parse(JSON.stringify(MEM.ridx.val)); }
-var AUDIT_LBL = { username: 'اسم المستخدم', fullName: 'الاسم', role: 'الصلاحية', nationalId: 'الرقم القومي', scopeType: 'نوع الجهة', scopeName: 'الجهة' };
-function snapUser(u) { var o = {}; Object.keys(AUDIT_LBL).forEach(function (k) { o[AUDIT_LBL[k]] = u[k] == null ? '' : String(u[k]); }); o['اتعمل'] = u.createdAt || ''; return o; }
+var AUDIT_LBL = { username: 'اسم المستخدم', fullName: 'الاسم', role: 'الصلاحية', nationalId: 'الرقم القومي', phone: 'التليفون', scopeType: 'نوع الجهة', scopeName: 'الجهة' };
+var ENC_TAG = '#enc:';
+function snapUser(u) { var o = {}; Object.keys(AUDIT_LBL).forEach(function (k) { o[AUDIT_LBL[k]] = u[k] == null ? '' : String(u[k]); }); if (u.passEnc) o['كلمة المرور'] = ENC_TAG + u.passEnc; o['اتعمل'] = u.createdAt || ''; return o; }
 function auditAdd(rows) { if (rows.length) S.audit = S.audit.concat(rows); }
 
 function auditUsers(before, after) {
@@ -304,7 +346,7 @@ function auditUsers(before, after) {
     if (!o) { rows.push([at, by, 'إضافة حساب' + (AUDIT_HOW ? ' (' + AUDIT_HOW + ')' : ''), u.id, u.username, JSON.stringify(snapUser(u))]); return; }
     var ch = [];
     Object.keys(AUDIT_LBL).forEach(function (k) { if (String(o[k] == null ? '' : o[k]) !== String(u[k] == null ? '' : u[k])) ch.push({ f: AUDIT_LBL[k], from: String(o[k] == null ? '' : o[k]), to: String(u[k] == null ? '' : u[k]) }); });
-    if (o.passHash !== u.passHash) ch.push({ f: 'كلمة المرور', from: '••••', to: 'اتغيّرت' });
+    if (o.passHash !== u.passHash) ch.push({ f: 'كلمة المرور', from: o.passEnc ? ENC_TAG + o.passEnc : '••••', to: u.passEnc ? ENC_TAG + u.passEnc : 'اتغيّرت' });
     if (ch.length) rows.push([at, by, (AUDIT_HOW || 'تعديل حساب'), u.id, u.username, JSON.stringify({ changes: ch, now: snapUser(u) })]);
   });
   before.forEach(function (o) { if (!ai[o.id]) rows.push([at, by, 'حذف حساب', o.id, o.username, JSON.stringify(snapUser(o))]); });
@@ -313,11 +355,13 @@ function auditUsers(before, after) {
 async function auditRead(d) {
   var n = Math.max(50, Math.min(3000, Number(d.limit) || 1000));
   var r = await S.db`select at, by, action, user_id, username, details from apache.audit order by n desc limit ${n}`;
-  return { rows: r.map(function (x) { return { at: x.at, by: x.by, action: x.action, userId: x.user_id === '' ? '' : (isFinite(+x.user_id) ? +x.user_id : x.user_id), username: x.username, details: x.details }; }) };
+  // الباسوردات في السجل متخزنة متشفّرة، وبتتفك هنا بس (السجل للمدير بس)
+  var unEnc = function (s) { return String(s || '').indexOf(ENC_TAG) < 0 ? s : String(s).replace(/#enc:(v1:[A-Za-z0-9+\/=]+:[A-Za-z0-9+\/=]+:[A-Za-z0-9+\/=]+)/g, function (_, e) { var p = decPw(e); return p ? JSON.stringify(p).slice(1, -1) : '(مش متاحة)'; }); };
+  return { rows: r.map(function (x) { return { at: x.at, by: x.by, action: x.action, userId: x.user_id === '' ? '' : (isFinite(+x.user_id) ? +x.user_id : x.user_id), username: x.username, details: unEnc(x.details) }; }) };
 }
 
 var RESET_WORD = 'امسح كل حاجة';
-var SERVER_VER = 22;   // الصفحات بتتأكد إن السيرفر متحدّث قبل العمليات المهمة
+var SERVER_VER = 33;   // الصفحات بتتأكد إن السيرفر متحدّث قبل العمليات المهمة
 async function systemReset(me, d) {
   var nw = function (s) { return String(s || '').replace(/[ةه]/g, 'ه').replace(/[أإآ]/g, 'ا').replace(/\s+/g, ' ').trim(); };   // «حاجه» = «حاجة»
   if (nw(d.confirm) !== nw(RESET_WORD)) fail('اكتب «' + RESET_WORD + '» عشان تأكد');
@@ -402,7 +446,7 @@ async function route(req, meIn) {
     return { res: res };
   }
   if (key === 'GET /api/me') return { user: publicUser(me) };
-  if (key === 'GET /api/account') return { username: me.username, fullName: me.fullName || '', nationalId: me.nationalId };
+  if (key === 'GET /api/account') return { username: me.username, fullName: me.fullName || '', nationalId: me.nationalId, phone: me.phone || '' };
   if (key === 'POST /api/account') { AUDIT_HOW = 'عدّل حسابه بنفسه'; return withLock(function () { return updateAccount(me, data); }); }
 
   if (path === '/api/users' || path === '/api/users/bulk' || /^\/api\/users\/\d+$/.test(path)) {
@@ -410,7 +454,8 @@ async function route(req, meIn) {
     if (key === 'GET /api/users') {
       return { users: readUsers().map(function (u) {
         return { id: u.id, username: u.username, fullName: u.fullName || '', role: u.role, createdAt: u.createdAt,
-          scopeType: u.role === 'viewer' ? u.scopeType : '', scopeName: u.role === 'viewer' ? u.scopeName : '' }; }) };
+          scopeType: u.role === 'viewer' ? u.scopeType : '', scopeName: u.role === 'viewer' ? u.scopeName : '',
+          phone: u.phone || '', hasNid: !!u.nationalId, pw: u.passEnc ? decPw(u.passEnc) : '' }; }) };
     }
     if (key === 'POST /api/users') return withLock(function () { return addUser(data); });
     if (key === 'POST /api/users/bulk') { AUDIT_HOW = 'حساب لكل جهة'; return withLock(function () { return addUsersBulk(data); }); }
@@ -474,6 +519,8 @@ async function route(req, meIn) {
   if (key === 'POST /api/restore') { requireAdmin(me); return restore(data); }
   // v22: كل السحبة (للتصدير لإكسل/شيت) — للمدير والمحرر
   if (key === 'GET /api/report/all') { requireEditor(me); return reportAll(data); }
+  // v29: تنبيه الشات بعد رفع السحبة
+  if (key === 'POST /api/chat/sysreport') { requireEditor(me); return chatReportAlert(me, data); }
 
   fail('غير موجود');
 }
@@ -516,7 +563,7 @@ function initAdmin(d) {
   if (!/^\d{14}$/.test(String(d.nationalId))) fail('الرقم القومي يجب أن يكون 14 رقماً');
   if (!HASH_RE.test(String(d.passHash))) fail('كلمة مرور غير صالحة');
   writeUsers([{ id: 1, username: username, fullName: String(d.fullName || '').trim(), role: 'admin',
-    nationalId: String(d.nationalId), passHash: String(d.passHash), createdAt: new Date().toISOString() }]);
+    nationalId: String(d.nationalId), passHash: String(d.passHash), passEnc: encPw(d.passPlain), phone: cleanPhone(d.phone), createdAt: new Date().toISOString() }]);
   props().setProperty('nextId', '2');
   return { success: true };
 }
@@ -554,7 +601,7 @@ async function resetPassword(d) {
     await regFail(k);
     fail('اسم المستخدم أو الرقم القومي غير صحيح');
   }
-  u.passHash = String(d.passHash);
+  setPw(u, d);
   writeUsers(users);
   await clearFail(k);
   return { success: true, user: publicUser(u), token: await newSession(u.id) };
@@ -570,7 +617,8 @@ function updateAccount(me, d) {
   u.username = username;
   u.fullName = String(d.fullName || '').trim();
   u.nationalId = String(d.nationalId);
-  if (d.passHash) { if (!HASH_RE.test(String(d.passHash))) fail('كلمة مرور غير صالحة'); u.passHash = String(d.passHash); }
+  if (d.phone !== undefined) u.phone = cleanPhone(d.phone);
+  if (d.passHash) { if (!HASH_RE.test(String(d.passHash))) fail('كلمة مرور غير صالحة'); setPw(u, d); }
   writeUsers(users);
   return { success: true, user: publicUser(u) };
 }
@@ -595,8 +643,8 @@ function addUser(d) {
   var users = readUsers();
   if (users.some(function (u) { return same(u.username, username); })) fail('اسم المستخدم مستخدم بالفعل');
   users.push({ id: nextUserId(users), username: username, fullName: String(d.fullName || '').trim(), role: role,
-    nationalId: String(d.nationalId || ''), passHash: String(d.passHash), createdAt: new Date().toISOString(),
-    scopeType: sc.scopeType, scopeName: sc.scopeName });
+    nationalId: String(d.nationalId || ''), passHash: String(d.passHash), passEnc: encPw(d.passPlain), phone: cleanPhone(d.phone),
+    createdAt: new Date().toISOString(), scopeType: sc.scopeType, scopeName: sc.scopeName });
   writeUsers(users);
   return { success: true };
 }
@@ -614,7 +662,8 @@ function addUsersBulk(d) {
       var sc = cleanScope('viewer', x);
       if (users.some(function (u) { return u.role === 'viewer' && u.scopeType === sc.scopeType && nkey(u.scopeName) === nkey(sc.scopeName); })) fail('الجهة دي ليها حساب');
       users.push({ id: nextUserId(users), username: username, fullName: String(x.fullName || '').trim().slice(0, 120), role: 'viewer',
-        nationalId: '', passHash: String(x.passHash), createdAt: new Date().toISOString(), scopeType: sc.scopeType, scopeName: sc.scopeName });
+        nationalId: '', passHash: String(x.passHash), passEnc: encPw(x.passPlain), phone: cleanPhone(x.phone),
+        createdAt: new Date().toISOString(), scopeType: sc.scopeType, scopeName: sc.scopeName });
       made.push(username);
     } catch (e) { skipped.push({ username: username, why: String(e.message || e) }); }
   });
@@ -639,7 +688,8 @@ function editUser(me, id, d) {
   }
   if (d.fullName !== undefined) u.fullName = String(d.fullName).trim();
   if (d.nationalId) { if (!/^\d{14}$/.test(String(d.nationalId))) fail('الرقم القومي يجب أن يكون 14 رقماً'); u.nationalId = String(d.nationalId); }
-  if (d.passHash) { if (!HASH_RE.test(String(d.passHash))) fail('كلمة مرور غير صالحة'); u.passHash = String(d.passHash); }
+  if (d.phone !== undefined) u.phone = cleanPhone(d.phone);
+  if (d.passHash) { if (!HASH_RE.test(String(d.passHash))) fail('كلمة مرور غير صالحة'); setPw(u, d); }
   u.role = role; u.scopeType = sc.scopeType; u.scopeName = sc.scopeName;
   writeUsers(users);
   return { success: true };
@@ -668,6 +718,7 @@ async function restore(d) {
   writeUsers(users.map(function (u) {
     return { id: Number(u.id), username: String(u.username), fullName: String(u.fullName || ''), role: u.role,
       nationalId: String(u.nationalId || ''), passHash: String(u.passHash), createdAt: String(u.createdAt || ''),
+      phone: cleanPhone(u.phone), passEnc: /^v1:/.test(String(u.passEnc || '')) ? String(u.passEnc) : '',
       scopeType: u.role === 'viewer' ? String(u.scopeType || '') : '', scopeName: u.role === 'viewer' ? String(u.scopeName || '') : '' };
   }));
   var maxId = users.reduce(function (a, u) { return Math.max(a, Number(u.id)); }, 0);
@@ -1104,7 +1155,7 @@ function mtEntityRows(month, targets) {
 var MT_TRY = { zone: ['zone'], supervisor: ['supervisor'], office: ['supervisor', 'office'], hub: ['hub'], areaManager: ['areaManager'], governorate: ['governorate'], followup: ['followUp'] };
 
 function mtCompute(month) {
-  var ck = 'mt7:' + month + ':' + mtVer(), hit = bigGet(ck);
+  var ck = 'mt8:' + month + ':' + mtVer(), hit = bigGet(ck);
   if (hit) return JSON.parse(hit);
 
   var targets = mtAllTargets().filter(function (t) { return String(t.month) === month; });
@@ -1305,10 +1356,45 @@ function mtCompute(month) {
   Object.keys(typeTot).forEach(function (ty) { var T = typeTot[ty], h = 0, ids = Object.keys(T.ids);
     ids.forEach(function (id) { var e = hrs[id] || {}; Object.keys(e).forEach(function (dt) { h += e[dt]; }); });
     typeTot[ty] = { hours: r2(h), riders: ids.length, couriers: Object.keys(T.reg).length }; });
+  deriveFromZones(rows, D.dim);   // v33: المتابعة والمقرات ومديرين المقرات والمحافظات والتشغيل = مجموع تارجت الزونات
   var res = { basis: D.basis, dates: dl, daysInMonth: D.dim, rows: rows, unmatched: unmatched, typeTot: typeTot,
     total: { hours: r2(tot.hours), riders: tot.riders, unreg: tot.unreg, m: rmap(tot.m) } };
   try { bigPut(ck, JSON.stringify(res), 21600); } catch (e) {}
   return res;
+}
+// v33 (قرار الإدارة 2/12): التارجت بيتكتب بإيد للزونات والمشرفين والمكاتب بس (ساعات + أوردرات + بونص).
+// المتابعة = مجموع زوناتها | المقر = مجموع زوناته | مدير المقر = مجموع زونات مقراته | المحافظة = مجموع زونات مقراتها | التشغيل = كل الزونات
+// البونص بس هو اللي بيتكتب بإيد للجهات دي. مسؤول الأداء (UTR) بيفضل يدوي.
+var TGT_F = ['t1Daily', 't1Monthly', 't2Daily', 't2Monthly', 'o1Daily', 'o1Monthly', 'o2Daily', 'o2Monthly'];
+var ZONE_SUM_TYPES = { followup: 1, hub: 1, areaManager: 1, governorate: 1, ops: 1 };
+function deriveFromZones(rows, dim) {
+  var num = function (v) { var x = Number(v); return isFinite(x) && x > 0 ? x : 0; };
+  var zt = {};
+  rows.forEach(function (r) {
+    if (r.type !== 'zone' || r.noTarget) return;
+    var o = {};
+    ['t1', 't2', 'o1', 'o2'].forEach(function (p) { var d = num(r[p + 'Daily']), m = num(r[p + 'Monthly']); o[p + 'Daily'] = d || (m ? m / dim : 0); o[p + 'Monthly'] = m || d * dim; });
+    zt[nkey(r.name, 'zone')] = { name: String(r.name).trim(), t: o };
+  });
+  var units = orgUnits(), hubs = units.filter(function (u) { return u.type === 'hub'; }), zones = units.filter(function (u) { return u.type === 'zone'; });
+  var zonesOfHubs = function (hs) { var hk = {}; hs.forEach(function (h) { hk[nkey(h.name, 'hub')] = 1; });
+    return zones.filter(function (z) { return hk[nkey(z.hub, 'hub')]; }).map(function (z) { return z.name; }); };
+  var fuZ = {}; units.forEach(function (u) { if (u.type === 'followup') fuZ[nkey(u.name, 'followUp')] = splitList(u.zones); });
+  rows.forEach(function (r) {
+    if (!ZONE_SUM_TYPES[r.type]) return;
+    var zl;
+    if (r.type === 'followup') zl = fuZ[nkey(r.name, 'followUp')] || (String(r.zone || '').trim() ? [r.zone] : []);
+    else if (r.type === 'hub') zl = zonesOfHubs(hubs.filter(function (h) { return nkey(h.name, 'hub') === nkey(r.name, 'hub'); }));
+    else if (r.type === 'areaManager') zl = zonesOfHubs(hubs.filter(function (h) { return nkey(h.manager, 'areaManager') === nkey(r.name, 'areaManager'); }));
+    else if (r.type === 'governorate') zl = zonesOfHubs(hubs.filter(function (h) { return nkey(h.governorate, 'governorate') === nkey(r.name, 'governorate'); }));
+    else zl = zones.map(function (z) { return z.name; });
+    var sum = {}, used = [], seen = {};
+    TGT_F.forEach(function (f) { sum[f] = 0; });
+    zl.forEach(function (z) { var k = nkey(z, 'zone'); if (seen[k]) return; seen[k] = 1; var e = zt[k]; if (!e) return; used.push(e.name); TGT_F.forEach(function (f) { sum[f] += e.t[f]; }); });
+    TGT_F.forEach(function (f) { r[f] = sum[f] > 0 ? Math.round(sum[f] * 10) / 10 : ''; });
+    r.auto = true; r.autoZones = used; r.autoZonesAll = zl.length;
+    r.noTarget = !(sum.t1Monthly > 0);
+  });
 }
 // v11: «مراجعة الأسماء»: تأكيد ربط / تعديل اسم التارجت (ولو اسم الجهة اتغيّر، حسابات الجهة دي بتتعدّل معاه)
 function mtFix(me, d) {
@@ -1493,6 +1579,780 @@ function mtEntities() {
   return out;
 }
 
+/* =====================================================================================
+   v29: الشات الداخلي — موديول مشترك لكل أنظمة الشركة (الأرضية دلوقتي، وبعدين التسويق والموارد البشرية والمخازن والمصروفات)
+   - جداوله في schema لوحدها اسمها chat (مش مربوطة بجداول الأرضية) — والحسابات نفسها هي apache.users (دخول واحد لكل الأنظمة)
+   - الرسائل متخزنة متشفّرة (AES-256-GCM) — محدش بيقرا المحتوى غير من جوه حساب صاحبه
+   - الرسايل والصور والصوت بتتمسح لوحدها بعد 30 يوم
+   - التوصيل اللحظي: Supabase Realtime (قناة سرية لكل حساب) — الإشعارات والتطبيق مقفول: Web Push (الموقع/الكمبيوتر) + خدمة الأندرويد
+   - أي نظام جديد يقدر يبعت تنبيه لأي حساب بـ chatNotify(ids, text, opts)
+   ===================================================================================== */
+var CHAT_SQL = `
+create schema if not exists chat;
+create table if not exists chat.conv (id bigserial primary key, kind text not null, title text not null default '', owner integer not null default 0,
+  dm_key text unique, pins text not null default '[]', created_at timestamptz not null default now(), last_at timestamptz not null default now());
+create table if not exists chat.member (conv_id bigint not null references chat.conv(id) on delete cascade, user_id integer not null,
+  last_read bigint not null default 0, muted boolean not null default false, joined_at timestamptz not null default now(), primary key (conv_id, user_id));
+create index if not exists member_user_idx on chat.member (user_id);
+create table if not exists chat.msg (id bigserial primary key, conv_id bigint not null references chat.conv(id) on delete cascade, sender integer not null,
+  kind text not null default 't', body text not null default '', file text not null default '', reply bigint not null default 0, created_at timestamptz not null default now());
+create index if not exists msg_conv_idx on chat.msg (conv_id, id);
+create index if not exists msg_at_idx on chat.msg (created_at);
+create table if not exists chat.push (endpoint text primary key, user_id integer not null, p256dh text not null, auth text not null, ua text not null default '', created_at timestamptz not null default now());
+create index if not exists push_user_idx on chat.push (user_id);
+create table if not exists chat.seen (user_id integer primary key, at timestamptz not null default now(), dev text not null default '');
+create table if not exists chat.perm (user_id integer primary key, flags text not null default '{}');
+create table if not exists chat.log (n bigserial primary key, at timestamptz not null default now(), by_id integer not null default 0, action text not null default '', conv_id bigint not null default 0, details text not null default '');
+alter table chat.conv enable row level security;
+alter table chat.member enable row level security;
+alter table chat.msg enable row level security;
+alter table chat.push enable row level security;
+alter table chat.seen enable row level security;
+alter table chat.perm enable row level security;
+alter table chat.log enable row level security;
+do $$ begin
+  if exists (select 1 from pg_roles where rolname = 'anon') then
+    execute 'revoke all on all tables in schema chat from anon, authenticated';
+    execute 'revoke all on schema chat from anon, authenticated';
+  end if;
+end $$;
+`;
+var CHAT_DAYS = 30, CHAT_MAX_TXT = 4000, CHAT_MAX_FILE = 15 * 1024 * 1024, CHAT_BUCKET = 'apache-chat';
+var CH = { key: null, vapid: null, jwt: {}, dir: null, dirSig: '', org: { ver: '#', units: [] }, cleanAt: 0, seen: {}, bucket: false };
+var TE = function (s) { return new TextEncoder().encode(s); };
+function b64u(buf) { return Buffer.from(buf).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+function unb64u(s) { s = String(s || '').replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return new Uint8Array(Buffer.from(s, 'base64')); }
+function cat() { var n = 0, i, a = Array.prototype.map.call(arguments, function (x) { return x instanceof Uint8Array ? x : new Uint8Array(x); }); for (i = 0; i < a.length; i++) n += a[i].length; var o = new Uint8Array(n), p = 0; for (i = 0; i < a.length; i++) { o.set(a[i], p); p += a[i].length; } return o; }
+function env(n) { try { return (typeof Deno !== 'undefined' && Deno.env.get(n)) || ''; } catch (e) { return ''; } }
+function firstKey(n) {
+  var v = env(n); if (!v) return '';
+  try { var o = JSON.parse(v); if (typeof o === 'string') return o; if (Array.isArray(o)) return o[0] || ''; return o['default'] || Object.keys(o).map(function (k) { return o[k]; })[0] || ''; } catch (e) { return v; }
+}
+function chKeys() {
+  var url = (env('SUPABASE_URL') || '').replace(/\/+$/, '');
+  return { url: url, anon: env('APACHE_ANON_KEY') || env('SUPABASE_ANON_KEY') || firstKey('SUPABASE_PUBLISHABLE_KEYS'),
+    svc: env('APACHE_SERVICE_KEY') || env('SUPABASE_SERVICE_ROLE_KEY') || firstKey('SUPABASE_SECRET_KEYS') };
+}
+function svcHeaders(k, json) {
+  var h = { apikey: k.svc };
+  if (/^eyJ/.test(k.svc)) h.Authorization = 'Bearer ' + k.svc;
+  if (json) h['Content-Type'] = 'application/json';
+  return h;
+}
+// شغل في الخلفية بعد ما الرد يرجع (أسرع للمستخدم)
+function later(p) {
+  p = Promise.resolve(p).catch(function (e) { console.error('chat bg', e); });
+  try { if (typeof EdgeRuntime !== 'undefined' && EdgeRuntime.waitUntil) { EdgeRuntime.waitUntil(p); return Promise.resolve(); } } catch (e) {}
+  return p;
+}
+async function metaOnce(k, make) {
+  var r = await sql`select value from apache.meta where key = ${k}`;
+  if (r.length) return r[0].value;
+  var v = await make();
+  await sql`insert into apache.meta (key, value) values (${k}, ${v}) on conflict (key) do nothing`;
+  r = await sql`select value from apache.meta where key = ${k}`;
+  return r[0].value;
+}
+/* ---------- التشفير ---------- */
+async function chKey() {
+  if (CH.key) return CH.key;
+  var e = env('APACHE_CHAT_KEY');
+  if (e) CH.key = createHash('sha256').update(e).digest();
+  else CH.key = Buffer.from(await metaOnce('CHAT_KEY', function () { return randomBytes(32).toString('base64'); }), 'base64');
+  return CH.key;
+}
+function chEnc(plain) {
+  plain = String(plain == null ? '' : plain);
+  if (!plain) return '';
+  var iv = randomBytes(12), c = createCipheriv('aes-256-gcm', CH.key, iv);
+  var ct = Buffer.concat([c.update(plain, 'utf8'), c.final()]);
+  return 'c1:' + iv.toString('base64') + ':' + c.getAuthTag().toString('base64') + ':' + ct.toString('base64');
+}
+function chDec(s) {
+  s = String(s || ''); if (!s) return '';
+  var p = s.split(':'); if (p[0] !== 'c1' || p.length !== 4) return '';
+  try { var d = createDecipheriv('aes-256-gcm', CH.key, Buffer.from(p[1], 'base64')); d.setAuthTag(Buffer.from(p[2], 'base64'));
+    return Buffer.concat([d.update(Buffer.from(p[3], 'base64')), d.final()]).toString('utf8'); } catch (e) { return ''; }
+}
+function chTopic(u) { return 'ap' + createHash('sha256').update(Buffer.concat([CH.key, Buffer.from('|rt|' + u.id + '|' + (u.ph || ''))])).digest('hex').slice(0, 40); }
+function chPresTopic() { return 'pr' + createHash('sha256').update(Buffer.concat([CH.key, Buffer.from('|presence')])).digest('hex').slice(0, 32); }
+
+/* ---------- الحسابات والهيكلة: مين تحت مين ---------- */
+var CH_RANK = { governorate: 1, ops: 1, perf: 1, hub: 2, areaManager: 2, followup: 3, zone: 4, office: 5, supervisor: 5 };
+var CH_UNDER = { governorate: ['hub', 'areaManager', 'zone', 'office', 'supervisor'], hub: ['zone', 'office', 'supervisor'], areaManager: ['zone', 'office', 'supervisor'],
+  followup: ['zone', 'office', 'supervisor'], zone: ['office', 'supervisor'], ops: ['hub', 'areaManager'], perf: ['hub', 'areaManager'] };
+var CH_LBL = { governorate: 'محافظة', hub: 'مقر', areaManager: 'مدير مقر', followup: 'متابعة', zone: 'زون', office: 'مكتب', supervisor: 'مشرف', ops: 'مسؤول تشغيل', perf: 'مسؤول أداء' };
+var CH_FLAGS = ['on', 'grp', 'ann', 'media', 'all'];
+async function chUsers() {
+  var rows = await sql`select u.id, u.username, u.full_name, u.role, u.scope_type, u.scope_name, u.pass_hash, coalesce(p.flags, '{}') as flags
+    from apache.users u left join chat.perm p on p.user_id = u.id order by u.id`;
+  return rows.map(function (r) {
+    var role = ROLES.indexOf(r.role) >= 0 ? r.role : 'viewer', f = {};
+    try { f = JSON.parse(r.flags) || {}; } catch (e) {}
+    return { id: Number(r.id), username: r.username, name: r.full_name || r.username, role: role, st: role === 'viewer' ? (r.scope_type || '') : '',
+      sn: role === 'viewer' ? (r.scope_name || '') : '', ph: r.pass_hash, flags: f };
+  });
+}
+// الصلاحيات: الافتراضي حسب الدور، والمدير يقدر يغيّرها لكل حساب من لوحة الشات
+function chPerm(u) {
+  var adm = u.role === 'admin', ed = u.role === 'user', f = u.flags || {};
+  var d = { on: true, grp: true, ann: true, media: true, all: adm || ed };
+  if (adm) return { on: true, grp: true, ann: true, media: true, all: true };
+  CH_FLAGS.forEach(function (k) { if (typeof f[k] === 'boolean') d[k] = f[k]; });
+  return d;
+}
+async function chOrg() {
+  var r = await sql`select ver, case when ver = ${CH.org.ver} then null else value::text end as v from apache.kv where name = ${ORG_NAME}`;
+  if (!r.length) { CH.org = { ver: '', units: [] }; return CH.org; }
+  if (r[0].v != null) {
+    var u = []; try { u = JSON.parse(r[0].v); } catch (e) {}
+    CH.org = { ver: r[0].ver, units: Array.isArray(u) ? u.filter(function (x) { return x && x.type && String(x.name || '').trim(); }) : [] };
+  }
+  return CH.org;
+}
+function chNm(a, b, f) { if (!String(a || '').trim() || !String(b || '').trim()) return false; var sa = skel(a); return nkey(a, f) === nkey(b, f) || (sa && sa === skel(b)); }
+function chFoot(u, units) {
+  if (u.role !== 'viewer') return { all: true, z: {} };
+  var t = u.st, all = u.sn === ALL_SCOPE, names = all ? [] : splitScope(u.sn), z = {};
+  if (t === 'ops' || t === 'perf') return { all: true, z: z };
+  var hit = function (n, f) { return all ? !!String(n || '').trim() : names.some(function (x) { return chNm(x, n, f); }); };
+  var zones = units.filter(function (x) { return x.type === 'zone'; }), hubs = units.filter(function (x) { return x.type === 'hub'; });
+  var addHub = function (h) { var hk = nkey(h.name, 'hub'); zones.forEach(function (zz) { if (nkey(zz.hub, 'hub') === hk) z[nkey(zz.name, 'zone')] = 1; }); };
+  if (t === 'zone') zones.forEach(function (zz) { if (hit(zz.name, 'zone')) z[nkey(zz.name, 'zone')] = 1; });
+  else if (t === 'hub') hubs.forEach(function (h) { if (hit(h.name, 'hub')) addHub(h); });
+  else if (t === 'areaManager') hubs.forEach(function (h) { if (hit(h.manager, 'areaManager')) addHub(h); });
+  else if (t === 'governorate') hubs.forEach(function (h) { if (hit(h.governorate, 'governorate')) addHub(h); });
+  else if (t === 'followup' || t === 'office' || t === 'supervisor') units.forEach(function (x) {
+    if (x.type === t && hit(x.name, MT_TYPE_FIELD[t] || t)) splitList(x.zones).forEach(function (zn) { z[nkey(zn, 'zone')] = 1; });
+  });
+  return { all: false, z: z };
+}
+function chMeets(a, b) {
+  if (a.all) return b.all || Object.keys(b.z).length > 0;
+  if (b.all) return Object.keys(a.z).length > 0;
+  for (var k in a.z) if (b.z[k]) return true;
+  return false;
+}
+function chSub(u) {
+  if (u.role === 'admin') return 'مدير النظام';
+  if (u.role === 'user') return 'الإدارة';
+  var n = u.sn === ALL_SCOPE ? 'الكل' : splitScope(u.sn).join('، ');
+  return (CH_LBL[u.st] || 'حساب') + (n ? ' — ' + n : '');
+}
+// دليل الحسابات: لكل حساب = اللي تحته + المسؤولين المباشرين عنه + الإدارة (بيتحسب مرة ويتخزن لحد ما الحسابات أو الهيكلة تتغير)
+function chDir(users, org) {
+  var sig = org.ver + '|' + users.map(function (u) { return [u.id, u.role, u.st, u.sn, u.name, JSON.stringify(u.flags)].join('~'); }).join('#');
+  if (CH.dir && CH.dirSig === sig) return CH.dir;
+  var by = {}, F = {}, under = {}, above = {};
+  users.forEach(function (u) { by[u.id] = u; F[u.id] = chFoot(u, org.units); under[u.id] = []; above[u.id] = []; });
+  users.forEach(function (a) {
+    if (a.role !== 'viewer' || !CH_UNDER[a.st]) return;
+    users.forEach(function (b) {
+      if (b.id === a.id || b.role !== 'viewer' || CH_UNDER[a.st].indexOf(b.st) < 0) return;
+      if (chMeets(F[a.id], F[b.id])) { under[a.id].push(b.id); above[b.id].push(a.id); }
+    });
+  });
+  var contacts = {}, sup = {};
+  users.forEach(function (u) {
+    var P = chPerm(u), s = {};
+    if (u.role !== 'viewer' || P.all) users.forEach(function (x) { if (x.id !== u.id) s[x.id] = 1; });
+    else {
+      users.forEach(function (x) { if (x.role === 'admin' && x.id !== u.id) s[x.id] = 1; });
+      var ab = above[u.id], best = 0;
+      ab.forEach(function (id) { best = Math.max(best, CH_RANK[by[id].st] || 0); });
+      sup[u.id] = ab.filter(function (id) { return (CH_RANK[by[id].st] || 0) === best; });
+      sup[u.id].forEach(function (id) { s[id] = 1; });
+      under[u.id].forEach(function (id) { s[id] = 1; });
+    }
+    contacts[u.id] = s;
+  });
+  CH.dir = { by: by, under: under, sup: sup, contacts: contacts };
+  CH.dirSig = sig;
+  return CH.dir;
+}
+function chCan(D, a, b) { return !!((D.contacts[a] && D.contacts[a][b]) || (D.contacts[b] && D.contacts[b][a])); }
+function chUnderAll(D, me) {   // جمهور الإعلانات: كل اللي تحت الحساب (المدير والإدارة = الكل)
+  var u = D.by[me.id];
+  if (!u) return [];
+  if (u.role !== 'viewer') return Object.keys(D.by).map(Number).filter(function (id) { return id !== u.id; });
+  return D.under[u.id].slice();
+}
+/* ---------- الدخول ---------- */
+async function chAuth(token) {
+  if (!token) fail(NOT_LOGGED);
+  var r = await sql`select u.id, u.username, u.full_name, u.role, u.pass_hash from apache.sessions s join apache.users u on u.id = s.user_id
+    where s.token_hash = ${sha(token)} and s.expires_at > now()`;
+  if (!r.length) fail(NOT_LOGGED);
+  return { id: Number(r[0].id), username: r[0].username, name: r[0].full_name || r[0].username, role: r[0].role, ph: r[0].pass_hash };
+}
+function chSeen(id, dev) {
+  var now = Date.now();
+  if (CH.seen[id] && now - CH.seen[id] < 45000) return;
+  CH.seen[id] = now;
+  later(sql`insert into chat.seen (user_id, at, dev) values (${id}, now(), ${String(dev || '').slice(0, 20)}) on conflict (user_id) do update set at = now(), dev = case when excluded.dev = '' then chat.seen.dev else excluded.dev end`);
+}
+/* ---------- المسح بعد 30 يوم ---------- */
+async function chClean(force) {
+  if (!force && Date.now() - CH.cleanAt < 3600 * 1000) return;
+  CH.cleanAt = Date.now();
+  var old = await sql`delete from chat.msg where created_at < now() - make_interval(days => ${CHAT_DAYS}) returning file`;
+  var files = old.map(function (r) { return r.file; }).filter(Boolean).map(function (f) { try { return JSON.parse(f).p; } catch (e) { return ''; } }).filter(Boolean);
+  if (files.length) await chStorage('DELETE', '/object/' + CHAT_BUCKET, { prefixes: files }).catch(function () {});
+  await sql`delete from chat.conv c where c.kind = 'group' and not exists (select 1 from chat.member m where m.conv_id = c.id)`;
+  await sql`delete from chat.log where at < now() - interval '180 days'`;
+  await sql`delete from chat.push where user_id not in (select id from apache.users)`;
+  return { msgs: old.length, files: files.length };
+}
+/* ---------- التخزين (صور وصوت وملفات) — باكت خاص، بروابط مؤقتة بس ---------- */
+async function chStorage(method, path, body) {
+  var k = chKeys();
+  if (!k.url || !k.svc) fail('الملفات محتاجة مفتاح السيرفر (SUPABASE_SERVICE_ROLE_KEY)');
+  var r = await fetch(k.url + '/storage/v1' + path, { method: method, headers: svcHeaders(k, true), body: body ? JSON.stringify(body) : undefined });
+  var t = await r.text(), j = null;
+  try { j = JSON.parse(t); } catch (e) {}
+  if (!r.ok) { var e2 = new Error('storage ' + r.status + ': ' + t.slice(0, 200)); e2.status = r.status; e2.body = j; throw e2; }
+  return j;
+}
+async function chBucket() {
+  if (CH.bucket) return;
+  try { await chStorage('POST', '/bucket', { id: CHAT_BUCKET, name: CHAT_BUCKET, public: false, file_size_limit: CHAT_MAX_FILE }); }
+  catch (e) { if (!(e.status === 400 || e.status === 409) || !/exist|Duplicate/i.test(String(e.message))) throw e; }
+  CH.bucket = true;
+}
+async function chSignGet(paths) {
+  if (!paths.length) return {};
+  var k = chKeys(), out = {};
+  var r = await chStorage('POST', '/object/sign/' + CHAT_BUCKET, { expiresIn: 6 * 3600, paths: paths });
+  (Array.isArray(r) ? r : []).forEach(function (x) { if (x && x.signedURL && x.path) out[x.path] = k.url + '/storage/v1' + (x.signedURL.charAt(0) === '/' ? '' : '/') + x.signedURL; });
+  return out;
+}
+/* ---------- الإرسال اللحظي (Realtime broadcast) ---------- */
+async function chBroadcast(list) {
+  var k = chKeys();
+  if (!k.url || !k.svc || !list.length) return;
+  for (var i = 0; i < list.length; i += 100) {
+    await fetch(k.url + '/realtime/v1/api/broadcast', { method: 'POST', headers: svcHeaders(k, true),
+      body: JSON.stringify({ messages: list.slice(i, i + 100).map(function (x) { return { topic: x.topic, event: x.event, payload: x.payload, private: false }; }) }) })
+      .then(function (r) { if (!r.ok) return r.text().then(function (t) { console.error('broadcast', r.status, t.slice(0, 200)); }); })
+      .catch(function (e) { console.error('broadcast', e); });
+  }
+}
+/* ---------- Web Push (RFC 8291 + VAPID) — بالـ WebCrypto من غير أي مكتبة ---------- */
+async function chVapid() {
+  if (CH.vapid) return CH.vapid;
+  var v = JSON.parse(await metaOnce('VAPID', async function () {
+    var kp = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
+    return JSON.stringify({ pub: b64u(new Uint8Array(await crypto.subtle.exportKey('raw', kp.publicKey))), jwk: await crypto.subtle.exportKey('jwk', kp.privateKey) });
+  }));
+  v.key = await crypto.subtle.importKey('jwk', v.jwk, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
+  CH.vapid = v;
+  return v;
+}
+async function vapidAuth(endpoint) {
+  var v = await chVapid(), aud = new URL(endpoint).origin, c = CH.jwt[aud], now = Math.floor(Date.now() / 1000);
+  if (c && c.exp - now > 3600) return c.h;
+  var enc = function (o) { return b64u(TE(JSON.stringify(o))); };
+  var exp = now + 12 * 3600, uns = enc({ typ: 'JWT', alg: 'ES256' }) + '.' + enc({ aud: aud, exp: exp, sub: 'https://apache-system.vercel.app' });
+  var sig = new Uint8Array(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, v.key, TE(uns)));
+  var h = 'vapid t=' + uns + '.' + b64u(sig) + ', k=' + v.pub;
+  CH.jwt[aud] = { h: h, exp: exp };
+  return h;
+}
+async function hmac256(key, data) {
+  var k = await crypto.subtle.importKey('raw', key, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  return new Uint8Array(await crypto.subtle.sign('HMAC', k, data));
+}
+async function wpEncrypt(p256dh, auth, payload) {
+  var ua = unb64u(p256dh), au = unb64u(auth);
+  if (ua.length !== 65 || au.length < 16) fail('اشتراك إشعارات غير صالح');
+  var as = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits']);
+  var asPub = new Uint8Array(await crypto.subtle.exportKey('raw', as.publicKey));
+  var uaKey = await crypto.subtle.importKey('raw', ua, { name: 'ECDH', namedCurve: 'P-256' }, false, []);
+  var secret = new Uint8Array(await crypto.subtle.deriveBits({ name: 'ECDH', public: uaKey }, as.privateKey, 256));
+  var ikm = await hmac256(await hmac256(au, secret), cat(TE('WebPush: info'), [0], ua, asPub, [1]));
+  var salt = crypto.getRandomValues(new Uint8Array(16)), prk = await hmac256(salt, ikm);
+  var cek = (await hmac256(prk, cat(TE('Content-Encoding: aes128gcm'), [0, 1]))).slice(0, 16);
+  var nonce = (await hmac256(prk, cat(TE('Content-Encoding: nonce'), [0, 1]))).slice(0, 12);
+  var k = await crypto.subtle.importKey('raw', cek, { name: 'AES-GCM' }, false, ['encrypt']);
+  var ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv: nonce }, k, cat(payload, [2])));
+  var hdr = new Uint8Array(86); hdr.set(salt, 0); new DataView(hdr.buffer).setUint32(16, 4096); hdr[20] = 65; hdr.set(asPub, 21);
+  return cat(hdr, ct);
+}
+var PUSH_HOSTS = /^(fcm\.googleapis\.com|android\.googleapis\.com|updates\.push\.services\.mozilla\.com|[\w-]+\.push\.services\.mozilla\.com|[\w.-]+\.notify\.windows\.com|web\.push\.apple\.com|[\w.-]+\.push\.apple\.com)$/;
+async function chPush(userIds, data) {
+  if (!userIds.length) return;
+  var rows = await sql`select endpoint, p256dh, auth from chat.push where user_id = any(${userIds}::int[])`;
+  if (!rows.length) return;
+  var d = Object.assign({}, data); if (d.b && d.b.length > 300) d.b = d.b.slice(0, 300) + '…';
+  var body = TE(JSON.stringify(d));
+  await Promise.all(rows.map(async function (r) {
+    try {
+      var res = await fetch(r.endpoint, { method: 'POST', body: await wpEncrypt(r.p256dh, r.auth, body),
+        headers: { TTL: '172800', Urgency: 'high', 'Content-Encoding': 'aes128gcm', 'Content-Type': 'application/octet-stream', Authorization: await vapidAuth(r.endpoint) } });
+      if (res.status === 404 || res.status === 410 || res.status === 403) await sql`delete from chat.push where endpoint = ${r.endpoint}`;
+    } catch (e) { console.error('push', e); }
+  }));
+}
+/* ---------- أدوات المحادثات ---------- */
+function chPreview(kind, text, file) {
+  if (kind === 'x') return 'اتمسحت';
+  if (kind === 'i') return '📷 صورة' + (text ? ': ' + text : '');
+  if (kind === 'v') return '🎤 رسالة صوتية';
+  if (kind === 'f') { var n = ''; try { n = JSON.parse(file).n; } catch (e) {} return '📎 ' + (n || 'ملف'); }
+  return String(text || '').replace(/\s+/g, ' ').slice(0, 140);
+}
+function chMsgOut(r) {
+  var f = null;
+  if (r.file) { try { f = JSON.parse(r.file); } catch (e) {} }
+  return { id: Number(r.id), s: Number(r.sender), k: r.kind, x: r.kind === 'x' ? '' : chDec(r.body), at: new Date(r.created_at).getTime(), r: Number(r.reply) || 0,
+    f: f && r.kind !== 'x' ? { n: f.n || '', m: f.m || '', z: f.z || 0, d: f.d || 0, w: f.w || 0, h: f.h || 0, p: f.p } : null };
+}
+async function chMember(conv, uid) {
+  var r = await sql`select c.id, c.kind, c.title, c.owner, c.dm_key, c.pins, m.last_read, m.muted from chat.conv c join chat.member m on m.conv_id = c.id and m.user_id = ${uid} where c.id = ${conv}`;
+  if (!r.length) fail('المحادثة دي مش متاحة لحسابك');
+  return r[0];
+}
+async function chLog(by, action, conv, details) {
+  await sql`insert into chat.log (by_id, action, conv_id, details) values (${by}, ${action}, ${conv || 0}, ${JSON.stringify(details || {})})`;
+}
+function chTitle(D, c, meId, peer) {
+  if (c.kind === 'dm') return peer && D.by[peer] ? D.by[peer].name : 'حساب محذوف';
+  if (c.kind === 'sys') return 'تنبيهات السيستم';
+  if (c.kind === 'ann') return Number(c.owner) === meId ? 'إعلاناتي' : 'إعلانات ' + (D.by[c.owner] ? D.by[c.owner].name : '');
+  return c.title || 'جروب';
+}
+// إرسال رسالة (للكل: عادي/صورة/صوت/ملف/تنبيه) + توصيل لحظي + إشعارات
+async function chPost(D, conv, sender, kind, text, file, reply, senderName) {
+  var row = (await sql`insert into chat.msg (conv_id, sender, kind, body, file, reply) values (${conv.id}, ${sender}, ${kind}, ${chEnc(text)}, ${file ? JSON.stringify(file) : ''}, ${reply || 0})
+    returning id, created_at`)[0];
+  await sql`update chat.conv set last_at = ${row.created_at} where id = ${conv.id}`;
+  if (sender) await sql`update chat.member set last_read = ${row.id} where conv_id = ${conv.id} and user_id = ${sender}`;
+  var mem = await sql`select user_id, muted from chat.member where conv_id = ${conv.id}`;
+  var msg = { id: Number(row.id), s: sender, k: kind, x: text, at: new Date(row.created_at).getTime(), r: reply || 0, f: file ? { n: file.n || '', m: file.m || '', z: file.z || 0, d: file.d || 0, w: file.w || 0, h: file.h || 0, p: file.p } : null };
+  if (msg.f) { try { msg.f.u = (await chSignGet([msg.f.p]))[msg.f.p] || ''; } catch (e) { msg.f.u = ''; } delete msg.f.p; }   // رابط مؤقت بدل مسار الملف
+  var sn = sender ? (senderName || (D.by[sender] ? D.by[sender].name : '')) : 'السيستم';
+  var bc = [], pushTo = [];
+  mem.forEach(function (m) {
+    var u = D.by[m.user_id]; if (!u) return;
+    var peer = conv.kind === 'dm' ? (Number(m.user_id) === sender ? null : sender) : null;
+    var title = conv.kind === 'dm' ? sn : chTitle(D, conv, u.id, peer);
+    bc.push({ topic: chTopic(u), event: 'm', payload: { c: Number(conv.id), ck: conv.kind, ct: title, sn: sn, mu: !!m.muted, m: msg } });
+    if (Number(m.user_id) !== sender && !m.muted) pushTo.push(u.id);
+  });
+  var prev = chPreview(kind, text, file ? JSON.stringify(file) : '');
+  await later(Promise.all([chBroadcast(bc), chPush(pushTo, { t: conv.kind === 'dm' || conv.kind === 'sys' ? (conv.kind === 'sys' ? 'تنبيهات السيستم' : sn) : chTitle(D, conv, -1, null),
+    b: (conv.kind === 'group' || conv.kind === 'ann') && sender ? sn + ': ' + prev : prev, c: Number(conv.id), tag: 'c' + conv.id })]));
+  return msg;
+}
+async function chEvent(D, ids, event, payload) {
+  var bc = [];
+  ids.forEach(function (id) { var u = D.by[id]; if (u) bc.push({ topic: chTopic(u), event: event, payload: payload }); });
+  await later(chBroadcast(bc));
+}
+async function chMembersOf(conv) { return (await sql`select user_id from chat.member where conv_id = ${conv}`).map(function (r) { return Number(r.user_id); }); }
+// جمهور الإعلانات بيتحدّث مع كل رسالة (اللي اتضاف تحت المسؤول بيوصله، واللي اتشال مبيوصلوش)
+async function chAnnSync(D, conv, owner) {
+  var want = chUnderAll(D, { id: owner }).concat([owner]), have = await chMembersOf(conv.id);
+  var add = want.filter(function (id) { return have.indexOf(id) < 0; }), rm = have.filter(function (id) { return want.indexOf(id) < 0; });
+  if (add.length) await sql`insert into chat.member ${sql(add.map(function (id) { return { conv_id: conv.id, user_id: id }; }))} on conflict do nothing`;
+  if (rm.length) await sql`delete from chat.member where conv_id = ${conv.id} and user_id = any(${rm}::int[])`;
+}
+async function chSysConvs(ids) {
+  if (!ids.length) return {};
+  await sql`insert into chat.conv ${sql(ids.map(function (id) { return { kind: 'sys', title: '', owner: 0, dm_key: 'sys:' + id }; }))} on conflict (dm_key) do nothing`;
+  var rows = await sql`select id, kind, title, owner, dm_key from chat.conv where dm_key = any(${ids.map(function (id) { return 'sys:' + id; })})`;
+  await sql`insert into chat.member ${sql(rows.map(function (r) { return { conv_id: r.id, user_id: Number(r.dm_key.slice(4)) }; }))} on conflict do nothing`;
+  var out = {}; rows.forEach(function (r) { out[Number(r.dm_key.slice(4))] = r; });
+  return out;
+}
+// تنبيه من السيستم لحساب أو أكتر — أي نظام (الأرضية، الموارد البشرية، المخازن...) يقدر يستخدمه
+async function chatNotify(texts) {   // texts = { userId: 'النص' }
+  await chKey();
+  var D = chDir(await chUsers(), await chOrg());
+  var ids = Object.keys(texts).map(Number).filter(function (id) { return D.by[id] && String(texts[id] || '').trim(); });
+  var convs = await chSysConvs(ids), n = 0;
+  for (var i = 0; i < ids.length; i++) { await chPost(D, convs[ids[i]], 0, 'n', String(texts[ids[i]]).slice(0, CHAT_MAX_TXT), null, 0); n++; }
+  return n;
+}
+
+/* ---------- المسارات ---------- */
+var CHAT_ROUTES = {};
+CHAT_ROUTES['GET /api/chat/boot'] = async function (me, d, D) {
+  var k = chKeys(), P = chPerm(D.by[me.id] || me);
+  var un = await sql`select count(*)::int as n from chat.msg x join chat.member m on m.conv_id = x.conv_id and m.user_id = ${me.id}
+    where x.id > m.last_read and x.sender <> ${me.id} and not m.muted`;
+  var v = null; try { v = (await chVapid()).pub; } catch (e) {}
+  return { me: { id: me.id, name: me.name, role: me.role }, perm: P, unread: un[0].n, vapid: v, days: CHAT_DAYS,
+    rt: k.url && k.anon ? { url: k.url.replace(/^http/, 'ws') + '/realtime/v1/websocket', key: k.anon, topic: chTopic(me), pres: chPresTopic() } : null };
+};
+CHAT_ROUTES['GET /api/chat/list'] = async function (me, d, D) {
+  var rows = await sql`select c.id, c.kind, c.title, c.owner, c.last_at, c.created_at, c.pins, m.last_read, m.muted,
+      (select count(*)::int from chat.msg x where x.conv_id = c.id and x.id > m.last_read and x.sender <> ${me.id}) as unread,
+      (select count(*)::int from chat.member o where o.conv_id = c.id) as n,
+      (select o.user_id from chat.member o where o.conv_id = c.id and o.user_id <> ${me.id} limit 1) as peer,
+      (select o.last_read from chat.member o where o.conv_id = c.id and o.user_id <> ${me.id} limit 1) as peer_read,
+      lm.id as lm_id, lm.sender as lm_s, lm.kind as lm_k, lm.body as lm_b, lm.file as lm_f, lm.created_at as lm_at
+    from chat.member m join chat.conv c on c.id = m.conv_id
+    left join lateral (select id, sender, kind, body, file, created_at from chat.msg x where x.conv_id = c.id order by id desc limit 1) lm on true
+    where m.user_id = ${me.id} order by coalesce(lm.created_at, c.created_at) desc limit 400`;
+  var out = [];
+  rows.forEach(function (r) {
+    if (r.kind === 'dm' && !r.lm_id) return;   // محادثة فاضية
+    if (r.kind === 'ann' && !r.lm_id && Number(r.owner) !== me.id) return;
+    var peer = r.kind === 'dm' ? Number(r.peer) : 0;
+    out.push({ id: Number(r.id), k: r.kind, t: chTitle(D, r, me.id, peer), o: Number(r.owner), p: peer || 0, n: Number(r.n), u: Number(r.unread), mu: !!r.muted,
+      pr: r.kind === 'dm' ? Number(r.peer_read) || 0 : 0,
+      l: r.lm_id ? { id: Number(r.lm_id), s: Number(r.lm_s), sn: r.lm_s ? (D.by[r.lm_s] ? D.by[r.lm_s].name : '') : '', x: chPreview(r.lm_k, r.lm_k === 'x' ? '' : chDec(r.lm_b), r.lm_f), at: new Date(r.lm_at).getTime() } : null,
+      at: new Date(r.lm_at || r.created_at).getTime() });
+  });
+  return { convs: out };
+};
+CHAT_ROUTES['GET /api/chat/contacts'] = async function (me, d, D) {
+  var u = D.by[me.id], P = chPerm(u), c = D.contacts[me.id] || {}, sup = D.sup[me.id] || [], under = D.under[me.id] || [];
+  var seen = {}; (await sql`select user_id, at from chat.seen`).forEach(function (r) { seen[r.user_id] = new Date(r.at).getTime(); });
+  var card = function (id) { var x = D.by[id]; return { id: x.id, n: x.name, s: chSub(x), r: x.role, t: x.st, ls: seen[id] || 0, on: chPerm(x).on }; };
+  var groups = [], used = {};
+  var put = function (label, ids) { ids = ids.filter(function (id) { return c[id] && !used[id] && D.by[id]; }); if (!ids.length) return; ids.forEach(function (id) { used[id] = 1; });
+    groups.push({ l: label, u: ids.map(card).sort(function (a, b) { return a.n.localeCompare(b.n, 'ar'); }) }); };
+  var ids = Object.keys(c).map(Number);
+  put('مدير النظام', ids.filter(function (id) { return D.by[id] && D.by[id].role === 'admin'; }));
+  put('الإدارة', ids.filter(function (id) { return D.by[id] && D.by[id].role === 'user'; }));
+  put('المسؤول عنك', sup);
+  ['governorate', 'ops', 'perf', 'hub', 'areaManager', 'followup', 'zone', 'office', 'supervisor'].forEach(function (t) {
+    put((under.length && u.role === 'viewer' ? 'تحتك — ' : '') + ({ governorate: 'المحافظات', ops: 'مسؤولين التشغيل', perf: 'مسؤولين الأداء', hub: 'المقرات', areaManager: 'مديرين المقرات',
+      followup: 'المتابعة', zone: 'الزونات', office: 'المكاتب', supervisor: 'المشرفين' })[t], ids.filter(function (id) { return D.by[id] && D.by[id].st === t; }));
+  });
+  put('حسابات تانية', ids);
+  return { groups: groups, perm: P, annN: chUnderAll(D, me).length };
+};
+CHAT_ROUTES['POST /api/chat/open'] = async function (me, d, D) {
+  var other = Number(d.user);
+  if (!D.by[other] || other === me.id) fail('الحساب ده مش موجود');
+  if (!chCan(D, me.id, other)) fail('مش مسموح تكلّم الحساب ده (مش تحتك ولا مسؤول عنك)');
+  if (!chPerm(D.by[other]).on) fail('الشات مقفول للحساب ده من الإدارة');
+  var key = 'dm:' + Math.min(me.id, other) + ':' + Math.max(me.id, other);
+  await sql`insert into chat.conv (kind, owner, dm_key) values ('dm', ${me.id}, ${key}) on conflict (dm_key) do nothing`;
+  var c = (await sql`select id from chat.conv where dm_key = ${key}`)[0];
+  await sql`insert into chat.member ${sql([{ conv_id: c.id, user_id: me.id }, { conv_id: c.id, user_id: other }])} on conflict do nothing`;
+  return { id: Number(c.id) };
+};
+CHAT_ROUTES['POST /api/chat/ann/open'] = async function (me, d, D) {
+  if (!chPerm(D.by[me.id]).ann) fail('الإعلانات مقفولة لحسابك من الإدارة');
+  if (!chUnderAll(D, me).length) fail('الإعلانات للمسؤولين بس (مفيش حسابات تحتك)');
+  var key = 'ann:' + me.id;
+  var ins = await sql`insert into chat.conv (kind, owner, dm_key, title) values ('ann', ${me.id}, ${key}, '') on conflict (dm_key) do nothing returning id`;
+  var c = (await sql`select id, kind, owner from chat.conv where dm_key = ${key}`)[0];
+  await chAnnSync(D, c, me.id);
+  if (ins.length) await chLog(me.id, 'فتح قناة إعلانات', c.id, { members: (await chMembersOf(c.id)).length });
+  return { id: Number(c.id) };
+};
+function chCleanMembers(D, me, list) {
+  var c = D.contacts[me.id] || {};
+  return (Array.isArray(list) ? list : []).map(Number).filter(function (id, i, a) { return id !== me.id && D.by[id] && c[id] && a.indexOf(id) === i; }).slice(0, 300);
+}
+CHAT_ROUTES['POST /api/chat/group'] = async function (me, d, D) {
+  if (!chPerm(D.by[me.id]).grp) fail('إنشاء الجروبات مقفول لحسابك من الإدارة');
+  var title = String(d.title || '').replace(/\s+/g, ' ').trim().slice(0, 60);
+  if (!title) fail('اكتب اسم الجروب');
+  var mem = chCleanMembers(D, me, d.members);
+  if (!mem.length) fail('اختار عضو واحد على الأقل');
+  var c = (await sql`insert into chat.conv (kind, title, owner) values ('group', ${title}, ${me.id}) returning id, kind, title, owner`)[0];
+  await sql`insert into chat.member ${sql([me.id].concat(mem).map(function (id) { return { conv_id: c.id, user_id: id }; }))} on conflict do nothing`;
+  await chLog(me.id, 'إنشاء جروب', c.id, { title: title, members: mem });
+  await chPost(D, c, 0, 's', me.name + ' عمل الجروب «' + title + '»', null, 0);
+  return { id: Number(c.id) };
+};
+CHAT_ROUTES['POST /api/chat/group/edit'] = async function (me, d, D) {
+  var c = await chMember(Number(d.conv), me.id);
+  if (c.kind !== 'group') fail('ده مش جروب');
+  if (Number(c.owner) !== me.id && me.role !== 'admin') fail('صاحب الجروب بس اللي يعدّله');
+  var notes = [], have = await chMembersOf(c.id);
+  var title = String(d.title || '').replace(/\s+/g, ' ').trim().slice(0, 60);
+  if (title && title !== c.title) { await sql`update chat.conv set title = ${title} where id = ${c.id}`; notes.push('غيّر اسم الجروب لـ «' + title + '»'); c.title = title; }
+  var add = chCleanMembers(D, me, d.add).filter(function (id) { return have.indexOf(id) < 0; });
+  var rm = (Array.isArray(d.remove) ? d.remove : []).map(Number).filter(function (id) { return have.indexOf(id) >= 0 && id !== Number(c.owner); });
+  if (add.length) { await sql`insert into chat.member ${sql(add.map(function (id) { return { conv_id: c.id, user_id: id }; }))} on conflict do nothing`; notes.push('ضاف ' + add.map(function (id) { return D.by[id].name; }).join('، ')); }
+  if (rm.length) { await sql`delete from chat.member where conv_id = ${c.id} and user_id = any(${rm}::int[])`; notes.push('شال ' + rm.map(function (id) { return D.by[id] ? D.by[id].name : '#' + id; }).join('، ')); }
+  if (notes.length) {
+    await chLog(me.id, 'تعديل جروب', c.id, { title: c.title, add: add, remove: rm });
+    await chPost(D, c, 0, 's', me.name + ' ' + notes.join(' و'), null, 0);
+    await chEvent(D, rm, 'c', { c: Number(c.id), gone: 1 });
+  }
+  return { success: true };
+};
+CHAT_ROUTES['POST /api/chat/leave'] = async function (me, d, D) {
+  var c = await chMember(Number(d.conv), me.id);
+  if (c.kind !== 'group') fail('ده مش جروب');
+  if (Number(c.owner) === me.id) {   // صاحب الجروب = مسح الجروب كله
+    var mem = await chMembersOf(c.id);
+    await chLog(me.id, 'مسح جروب', c.id, { title: c.title, members: mem.length });
+    await chDropConv(c.id);
+    await chEvent(D, mem, 'c', { c: Number(c.id), gone: 1 });
+    return { deleted: true };
+  }
+  await sql`delete from chat.member where conv_id = ${c.id} and user_id = ${me.id}`;
+  await chLog(me.id, 'خروج من جروب', c.id, { title: c.title });
+  await chPost(D, c, 0, 's', me.name + ' خرج من الجروب', null, 0);
+  return { left: true };
+};
+async function chDropConv(id) {
+  var files = (await sql`select file from chat.msg where conv_id = ${id} and file <> ''`).map(function (r) { try { return JSON.parse(r.file).p; } catch (e) { return ''; } }).filter(Boolean);
+  await sql`delete from chat.conv where id = ${id}`;
+  if (files.length) await later(chStorage('DELETE', '/object/' + CHAT_BUCKET, { prefixes: files }));
+}
+CHAT_ROUTES['GET /api/chat/msgs'] = async function (me, d, D) {
+  var c = await chMember(Number(d.conv), me.id), before = Number(d.before) || 0, after = Number(d.after) || 0, lim = 60;
+  var rows = after ? await sql`select id, sender, kind, body, file, reply, created_at from chat.msg where conv_id = ${c.id} and id > ${after} order by id asc limit 300`
+    : before ? await sql`select id, sender, kind, body, file, reply, created_at from chat.msg where conv_id = ${c.id} and id < ${before} order by id desc limit ${lim}`
+    : await sql`select id, sender, kind, body, file, reply, created_at from chat.msg where conv_id = ${c.id} order by id desc limit ${lim}`;
+  if (!after) rows = rows.reverse();
+  var msgs = rows.map(chMsgOut);
+  // الرسايل اللي بيترد عليها أو المثبّتة ومش في الصفحة دي
+  var pins = []; try { pins = JSON.parse(c.pins || '[]'); } catch (e) {}
+  var have = {}; msgs.forEach(function (m) { have[m.id] = 1; });
+  var need = pins.concat(msgs.map(function (m) { return m.r; })).filter(function (id, i, a) { return id && !have[id] && a.indexOf(id) === i; });
+  var extra = need.length ? (await sql`select id, sender, kind, body, file, reply, created_at from chat.msg where conv_id = ${c.id} and id = any(${need}::bigint[])`).map(chMsgOut) : [];
+  var paths = msgs.concat(extra).filter(function (m) { return m.f && m.f.p; }).map(function (m) { return m.f.p; });
+  var urls = {}; try { urls = await chSignGet(paths); } catch (e) { console.error('sign', e); }
+  msgs.concat(extra).forEach(function (m) { if (m.f) { m.f.u = urls[m.f.p] || ''; delete m.f.p; } });
+  var mem = await sql`select m.user_id, m.last_read from chat.member m where m.conv_id = ${c.id}`;
+  var members = mem.map(function (r) { var x = D.by[r.user_id]; return { id: Number(r.user_id), n: x ? x.name : 'حساب محذوف', s: x ? chSub(x) : '', rd: Number(r.last_read) }; });
+  var peer = c.kind === 'dm' ? members.filter(function (m) { return m.id !== me.id; })[0] : null;
+  var out = { conv: { id: Number(c.id), k: c.kind, t: chTitle(D, c, me.id, peer ? peer.id : 0), o: Number(c.owner), mu: !!c.muted, pins: pins, p: peer ? peer.id : 0,
+      ps: peer && D.by[peer.id] ? chSub(D.by[peer.id]) : '', can: c.kind === 'sys' ? false : c.kind === 'ann' ? Number(c.owner) === me.id : true },
+    msgs: msgs, extra: extra, more: !after && rows.length >= lim, members: c.kind === 'ann' && Number(c.owner) !== me.id ? [] : members };
+  if (peer) { var ls = await sql`select at from chat.seen where user_id = ${peer.id}`; out.conv.ls = ls.length ? new Date(ls[0].at).getTime() : 0; }
+  return out;
+};
+CHAT_ROUTES['POST /api/chat/send'] = async function (me, d, D) {
+  var c = await chMember(Number(d.conv), me.id), P = chPerm(D.by[me.id]);
+  if (!P.on) fail('الشات مقفول لحسابك من الإدارة');
+  if (c.kind === 'sys') fail('ده تنبيهات السيستم — مينفعش ترد هنا');
+  if (c.kind === 'ann' && Number(c.owner) !== me.id) fail('الإعلانات للقراية بس');
+  if (c.kind === 'dm') { var oth = (await chMembersOf(c.id)).filter(function (id) { return id !== me.id; })[0]; if (oth && D.by[oth] && !chPerm(D.by[oth]).on) fail('الشات مقفول للحساب ده من الإدارة'); }
+  var kind = String(d.kind || 't'), text = String(d.text == null ? '' : d.text).slice(0, CHAT_MAX_TXT), file = null;
+  if (['t', 'i', 'v', 'f'].indexOf(kind) < 0) fail('نوع رسالة غير صالح');
+  if (kind === 't' && !text.trim()) fail('الرسالة فاضية');
+  if (kind !== 't') {
+    if (!P.media) fail('إرسال الصور والصوت والملفات مقفول لحسابك من الإدارة');
+    var f = d.file || {}, p = String(f.p || '');
+    if (!new RegExp('^c' + c.id + '/' + me.id + '/[\\w.-]{8,80}$').test(p)) fail('الملف مش مرفوع صح');
+    file = { p: p, n: String(f.n || '').slice(0, 120), m: String(f.m || '').slice(0, 80), z: Math.max(0, Math.min(CHAT_MAX_FILE, Number(f.z) || 0)), d: Math.max(0, Math.min(3600, Number(f.d) || 0)),
+      w: Math.max(0, Math.min(10000, Number(f.w) || 0)), h: Math.max(0, Math.min(10000, Number(f.h) || 0)) };
+  }
+  var reply = Number(d.reply) || 0;
+  if (reply && !(await sql`select 1 from chat.msg where id = ${reply} and conv_id = ${c.id}`).length) reply = 0;
+  if (c.kind === 'ann') await chAnnSync(D, c, me.id);
+  var m = await chPost(D, c, me.id, kind, text, file, reply, me.name);
+  return { msg: m, cid: d.cid || '' };
+};
+CHAT_ROUTES['POST /api/chat/upload'] = async function (me, d, D) {   // رابط رفع مباشر لـ Supabase Storage (الملف مبيعديش على السيرفر)
+  var c = await chMember(Number(d.conv), me.id);
+  if (!chPerm(D.by[me.id]).media) fail('إرسال الصور والصوت والملفات مقفول لحسابك من الإدارة');
+  if (c.kind === 'sys' || (c.kind === 'ann' && Number(c.owner) !== me.id)) fail('مينفعش تبعت هنا');
+  var z = Number(d.size) || 0;
+  if (z <= 0 || z > CHAT_MAX_FILE) fail('أقصى حجم للملف 15 ميجا');
+  var ext = (String(d.name || '').match(/\.([a-z0-9]{1,6})$/i) || [, 'bin'])[1].toLowerCase();
+  var path = 'c' + c.id + '/' + me.id + '/' + Date.now().toString(36) + randomBytes(6).toString('hex') + '.' + ext;
+  await chBucket();
+  var r = await chStorage('POST', '/object/upload/sign/' + CHAT_BUCKET + '/' + path, {});
+  var k = chKeys(), u = String((r && (r.url || r.signedURL)) || '');
+  if (!u) fail('مقدرناش نجهز رفع الملف');
+  return { path: path, url: k.url + '/storage/v1' + (u.charAt(0) === '/' ? '' : '/') + u };
+};
+CHAT_ROUTES['POST /api/chat/read'] = async function (me, d, D) {
+  var c = await chMember(Number(d.conv), me.id), id = Number(d.id) || 0;
+  var mx = (await sql`select coalesce(max(id), 0) as m from chat.msg where conv_id = ${c.id}`)[0].m;
+  id = Math.min(id, Number(mx));
+  if (id > Number(c.last_read)) {
+    await sql`update chat.member set last_read = ${id} where conv_id = ${c.id} and user_id = ${me.id}`;
+    if (c.kind === 'dm') await chEvent(D, (await chMembersOf(c.id)).filter(function (x) { return x !== me.id; }), 'r', { c: Number(c.id), u: me.id, r: id });
+    else if (c.kind === 'group' || c.kind === 'ann') await chEvent(D, [Number(c.owner)].filter(function (x) { return x && x !== me.id; }), 'r', { c: Number(c.id), u: me.id, r: id });
+  }
+  await chEvent(D, [me.id], 'u', { c: Number(c.id), r: id });   // الأجهزة التانية لنفس الحساب تشيل علامة غير مقروء
+  return { success: true };
+};
+CHAT_ROUTES['POST /api/chat/del'] = async function (me, d, D) {
+  var c = await chMember(Number(d.conv), me.id), id = Number(d.id);
+  var r = await sql`select sender, file from chat.msg where id = ${id} and conv_id = ${c.id}`;
+  if (!r.length) fail('الرسالة مش موجودة');
+  if (Number(r[0].sender) !== me.id && !(c.kind === 'group' && Number(c.owner) === me.id)) fail('تقدر تمسح رسايلك بس');
+  await sql`update chat.msg set kind = 'x', body = '', file = '' where id = ${id}`;
+  if (r[0].file) { try { var p = JSON.parse(r[0].file).p; if (p) await later(chStorage('DELETE', '/object/' + CHAT_BUCKET, { prefixes: [p] })); } catch (e) {} }
+  await chEvent(D, await chMembersOf(c.id), 'd', { c: Number(c.id), id: id });
+  return { success: true };
+};
+CHAT_ROUTES['POST /api/chat/pin'] = async function (me, d, D) {
+  var c = await chMember(Number(d.conv), me.id), id = Number(d.id), on = !!d.on;
+  if (c.kind === 'sys') fail('مينفعش');
+  if ((c.kind === 'group' || c.kind === 'ann') && Number(c.owner) !== me.id && me.role !== 'admin') fail('صاحب الجروب بس اللي يثبّت');
+  if (!(await sql`select 1 from chat.msg where id = ${id} and conv_id = ${c.id} and kind <> 'x'`).length) fail('الرسالة مش موجودة');
+  var pins = []; try { pins = JSON.parse(c.pins || '[]'); } catch (e) {}
+  pins = pins.filter(function (x) { return x !== id; });
+  if (on) { pins.unshift(id); pins = pins.slice(0, 3); }
+  await sql`update chat.conv set pins = ${JSON.stringify(pins)} where id = ${c.id}`;
+  await chEvent(D, await chMembersOf(c.id), 'p', { c: Number(c.id), pins: pins });
+  return { pins: pins };
+};
+CHAT_ROUTES['POST /api/chat/mute'] = async function (me, d) {
+  var c = await chMember(Number(d.conv), me.id);
+  await sql`update chat.member set muted = ${!!d.on} where conv_id = ${c.id} and user_id = ${me.id}`;
+  return { muted: !!d.on };
+};
+CHAT_ROUTES['POST /api/chat/push/sub'] = async function (me, d) {
+  var ep = String(d.endpoint || ''), host = '';
+  try { var u = new URL(ep); if (u.protocol !== 'https:') fail('x'); host = u.hostname; } catch (e) { fail('رابط إشعارات غير صالح'); }
+  if (!PUSH_HOSTS.test(host)) fail('خدمة الإشعارات دي مش مدعومة');
+  if (unb64u(d.p256dh).length !== 65 || unb64u(d.auth).length < 16) fail('اشتراك إشعارات غير صالح');
+  await sql`insert into chat.push (endpoint, user_id, p256dh, auth, ua) values (${ep}, ${me.id}, ${String(d.p256dh)}, ${String(d.auth)}, ${String(d.ua || '').slice(0, 60)})
+    on conflict (endpoint) do update set user_id = excluded.user_id, p256dh = excluded.p256dh, auth = excluded.auth, ua = excluded.ua`;
+  // مفيش أكتر من 6 أجهزة للحساب
+  await sql`delete from chat.push where user_id = ${me.id} and endpoint not in (select endpoint from chat.push where user_id = ${me.id} order by created_at desc limit 6)`;
+  return { success: true };
+};
+CHAT_ROUTES['POST /api/chat/push/unsub'] = async function (me, d) {
+  await sql`delete from chat.push where endpoint = ${String(d.endpoint || '')} and user_id = ${me.id}`;
+  return { success: true };
+};
+CHAT_ROUTES['GET /api/chat/poll'] = async function (me) {
+  var r = await sql`select coalesce(max(x.id), 0) as last, count(*) filter (where x.id > m.last_read and x.sender <> ${me.id} and not m.muted)::int as unread
+    from chat.member m join chat.msg x on x.conv_id = m.conv_id where m.user_id = ${me.id}`;
+  return { last: Number(r[0].last), unread: Number(r[0].unread) };
+};
+CHAT_ROUTES['POST /api/chat/seen'] = async function () { return { success: true }; };
+
+/* ---------- لوحة الشات للمدير: الصلاحيات + سجل الجروبات + مين بيكلّم مين + آخر ظهور — من غير أي محتوى ---------- */
+CHAT_ROUTES['GET /api/chat/admin'] = async function (me, d, D) {
+  if (me.role !== 'admin') fail('صلاحية المدير فقط');
+  var seen = {}; (await sql`select user_id, at, dev from chat.seen`).forEach(function (r) { seen[r.user_id] = { at: new Date(r.at).getTime(), dev: r.dev }; });
+  var pushN = {}; (await sql`select user_id, count(*)::int as n from chat.push group by user_id`).forEach(function (r) { pushN[r.user_id] = r.n; });
+  var sent = {}; (await sql`select sender, count(*)::int as n from chat.msg where sender > 0 and created_at > now() - interval '24 hours' group by sender`).forEach(function (r) { sent[r.sender] = r.n; });
+  var users = Object.keys(D.by).map(function (id) { var u = D.by[id]; return { id: u.id, n: u.name, un: u.username, s: chSub(u), r: u.role, perm: chPerm(u), flags: u.flags || {},
+    ls: seen[id] ? seen[id].at : 0, dev: seen[id] ? seen[id].dev : '', push: pushN[id] || 0, sent24: sent[id] || 0, contacts: Object.keys(D.contacts[id] || {}).length, under: (D.under[id] || []).length }; });
+  var groups = (await sql`select c.id, c.kind, c.title, c.owner, c.created_at, c.last_at, (select count(*)::int from chat.member m where m.conv_id = c.id) as n,
+      (select count(*)::int from chat.msg x where x.conv_id = c.id) as msgs, (select array_agg(m.user_id) from chat.member m where m.conv_id = c.id) as mem
+    from chat.conv c where c.kind in ('group', 'ann') order by c.created_at desc limit 500`).map(function (r) {
+    return { id: Number(r.id), k: r.kind, t: r.kind === 'ann' ? 'إعلانات ' + (D.by[r.owner] ? D.by[r.owner].name : '') : r.title, o: Number(r.owner), on: D.by[r.owner] ? D.by[r.owner].name : '—',
+      at: new Date(r.created_at).getTime(), last: new Date(r.last_at).getTime(), n: Number(r.n), msgs: Number(r.msgs),
+      mem: (r.mem || []).map(Number).map(function (id) { return D.by[id] ? D.by[id].name : '#' + id; }) };
+  });
+  // مين بيكلّم مين (آخر 24 ساعة): الأطراف وعدد الرسايل ووقت آخر رسالة بس
+  var talks = (await sql`select c.id, c.kind, c.title, c.owner, count(x.id)::int as n, max(x.created_at) as last, array_agg(distinct x.sender) as senders,
+      (select array_agg(m.user_id) from chat.member m where m.conv_id = c.id) as mem
+    from chat.msg x join chat.conv c on c.id = x.conv_id where x.created_at > now() - interval '24 hours' and x.sender > 0 group by c.id order by max(x.created_at) desc limit 300`).map(function (r) {
+    var nm = function (id) { return D.by[id] ? D.by[id].name : '#' + id; };
+    return { id: Number(r.id), k: r.kind, t: r.kind === 'dm' ? (r.mem || []).map(Number).map(nm).join(' ⇄ ') : (r.kind === 'ann' ? 'إعلانات ' + nm(r.owner) : r.title),
+      n: Number(r.n), last: new Date(r.last).getTime(), who: (r.senders || []).map(Number).map(nm), mn: (r.mem || []).length };
+  });
+  var log = (await sql`select at, by_id, action, conv_id, details from chat.log order by n desc limit 300`).map(function (r) {
+    var det = {}; try { det = JSON.parse(r.details); } catch (e) {}
+    var nm = function (id) { return D.by[id] ? D.by[id].name : '#' + id; };
+    var txt = det.title ? '«' + det.title + '»' : '';
+    if (Array.isArray(det.members)) txt += ' — ' + det.members.length + ' عضو';
+    else if (typeof det.members === 'number') txt += ' — ' + det.members + ' عضو';
+    if (det.add && det.add.length) txt += ' — ضاف: ' + det.add.map(nm).join('، ');
+    if (det.remove && det.remove.length) txt += ' — شال: ' + det.remove.map(nm).join('، ');
+    if (det.user) txt += ' — ' + nm(det.user);
+    return { at: new Date(r.at).getTime(), by: nm(r.by_id), a: r.action, c: Number(r.conv_id), d: txt.trim() };
+  });
+  var st = (await sql`select (select count(*)::int from chat.msg) as msgs, (select count(*)::int from chat.msg where file <> '') as files,
+      (select count(*)::int from chat.conv where kind = 'group') as groups, (select count(*)::int from chat.push) as push,
+      (select coalesce(pg_total_relation_size('chat.msg'), 0))::bigint as bytes`)[0];
+  var k = chKeys();
+  return { users: users, groups: groups, talks: talks, log: log, flags: CH_FLAGS, days: CHAT_DAYS,
+    stats: { msgs: st.msgs, files: st.files, groups: st.groups, push: st.push, bytes: Number(st.bytes) },
+    health: { realtime: !!(k.url && k.anon && k.svc), storage: !!(k.url && k.svc) } };
+};
+CHAT_ROUTES['POST /api/chat/admin/perm'] = async function (me, d, D) {
+  if (me.role !== 'admin') fail('صلاحية المدير فقط');
+  var ids = (Array.isArray(d.users) ? d.users : [d.user]).map(Number).filter(function (id) { return D.by[id] && D.by[id].role !== 'admin'; });
+  if (!ids.length) fail('اختار حساب');
+  var set = {}; CH_FLAGS.forEach(function (k) { if (d.flags && typeof d.flags[k] === 'boolean') set[k] = d.flags[k]; });
+  for (var i = 0; i < ids.length; i++) {
+    var f = Object.assign({}, D.by[ids[i]].flags || {}, set);
+    if (d.reset) f = {};
+    await sql`insert into chat.perm (user_id, flags) values (${ids[i]}, ${JSON.stringify(f)}) on conflict (user_id) do update set flags = excluded.flags`;
+  }
+  await chLog(me.id, d.reset ? 'رجّع صلاحيات الشات للافتراضي' : 'تعديل صلاحيات الشات', 0, { title: ids.length === 1 ? D.by[ids[0]].name : ids.length + ' حساب', flags: set });
+  CH.dir = null;
+  return { success: true, n: ids.length };
+};
+CHAT_ROUTES['POST /api/chat/admin/drop'] = async function (me, d, D) {
+  if (me.role !== 'admin') fail('صلاحية المدير فقط');
+  var r = await sql`select id, kind, title from chat.conv where id = ${Number(d.conv)} and kind in ('group', 'ann')`;
+  if (!r.length) fail('الجروب مش موجود');
+  var mem = await chMembersOf(r[0].id);
+  await chLog(me.id, 'المدير مسح جروب', r[0].id, { title: r[0].title || 'إعلانات', members: mem.length });
+  await chDropConv(r[0].id);
+  await chEvent(D, mem, 'c', { c: Number(r[0].id), gone: 1 });
+  return { success: true };
+};
+CHAT_ROUTES['POST /api/chat/admin/clean'] = async function (me) {
+  if (me.role !== 'admin') fail('صلاحية المدير فقط');
+  return await chClean(true);
+};
+
+async function chatHandle(req) {
+  await ensureSchema();
+  var method = String(req.method || '').toUpperCase(), path = String(req.path || '').split('?')[0], key = method + ' ' + path;
+  var fn = CHAT_ROUTES[key];
+  if (!fn) fail('غير موجود');
+  var me = await chAuth(req.token);
+  await chKey();
+  var D = chDir(await chUsers(), await chOrg());
+  if (!D.by[me.id]) fail(NOT_LOGGED);
+  var P = chPerm(D.by[me.id]);
+  if (!P.on && !/^(GET \/api\/chat\/(boot|admin|poll))$/.test(key) && !/^POST \/api\/chat\/(push|admin)/.test(key)) fail('الشات مقفول لحسابك من الإدارة');
+  chSeen(me.id, req.data && req.data.dev);
+  if (Date.now() - CH.cleanAt > 3600 * 1000) later(chClean(false));
+  return fn(me, req.data || {}, D);
+}
+
+/* ---------- تنبيه السحبة: أول ما سحبة جديدة تترفع، كل مسؤول يوصله أداء ناسه + المناديب اللي مش متسجلين ---------- */
+async function chatReportAlert(me, d) {
+  var dates = (Array.isArray(d.dates) ? d.dates : []).map(String).filter(function (x) { return DATE_RE.test(x); }).sort();
+  if (!dates.length) return { sent: 0 };
+  var date = dates[dates.length - 1], month = date.slice(0, 7), p = props();
+  if (p.getProperty('chat:rep:' + date) && !d.force) return { sent: 0, dup: true };
+  await preMonth(month);
+  var D0 = mtMonthData(month), C = mtCompute(month);
+  var r1 = function (x) { return Math.round(x * 10) / 10; }, fmt = function (x) { return r1(x).toLocaleString('en-US'); };
+  var dayH = function (id) { return (D0.hrs[id] || {})[date] || 0; };
+  var worked = Object.keys(D0.hrs).filter(function (id) { return dayH(id) > 0; });
+  var LEFT = /left|resign|ترك|مستقيل|موقوف|استقال|منتهي/i;
+  var users = readUsers(), texts = {};
+  var line = function (ids) { return ids.map(function (id) { return (String((D0.info[id] || {}).name || id).split(/\s+/).slice(0, 2).join(' ')) + ' (' + fmt(dayH(id)) + ')'; }).join('، '); };
+  var block = function (ids, regIds) {
+    var w = ids.filter(function (id) { return dayH(id) > 0; }).sort(function (a, b) { return dayH(b) - dayH(a); });
+    if (!w.length && !regIds.length) return '';
+    var h = w.reduce(function (s, id) { return s + dayH(id); }, 0), mh = 0;
+    ids.forEach(function (id) { var e = D0.hrs[id] || {}; Object.keys(e).forEach(function (dt) { mh += e[dt]; }); });
+    var idle = regIds.filter(function (id) { var inf = D0.info[id] || {}; return !(dayH(id) > 0) && !LEFT.test(String(inf.status || '')); });
+    var t = '👥 اشتغل ' + w.length + ' مندوب — ' + fmt(h) + ' ساعة' + (w.length ? ' (متوسط ' + fmt(h / w.length) + ')' : '');
+    var k = Math.min(3, Math.floor(w.length / 2));   // الأعلى والأقل من غير تكرار
+    if (w.length >= 2) t += '\n⬆️ الأعلى: ' + line(w.slice(0, k)) + '\n⬇️ الأقل: ' + line(w.slice(-k).reverse());
+    if (idle.length) t += '\n⏸️ مسجّلين عندك ومشتغلوش: ' + idle.length;
+    t += '\n📅 إجمالي الشهر لحد دلوقتي: ' + fmt(mh) + ' ساعة';
+    return t;
+  };
+  var head = '📊 سحبة يوم ' + date + '\n';
+  var unreg = worked.filter(function (id) { return !(D0.info[id] || {}).reg; });
+  var unregTxt = unreg.length ? '\n⚠️ في السحبة ومش متسجلين في إدارة طلبات: ' + unreg.length + ' مندوب\n' + unreg.slice(0, 25).join('، ') + (unreg.length > 25 ? ' …' : '') : '\n✅ كل مناديب السحبة متسجلين';
+  if (!worked.length) return { sent: 0, empty: true };
+  p.setProperty('chat:rep:' + date, new Date().toISOString());
+  var all = Object.keys(D0.hrs), allReg = Object.keys(D0.info).filter(function (id) { return D0.info[id].reg; });
+  users.forEach(function (u) {
+    if (u.role !== 'viewer' || u.scopeType === 'ops' || u.scopeType === 'perf') { texts[u.id] = head + block(all, allReg) + unregTxt; return; }
+    var allow = scopeAllow(u, C.rows), ids = Object.keys(allow);
+    if (!ids.length) return;
+    var regs = ids.filter(function (id) { return (D0.info[id] || {}).reg; });
+    var b = block(ids, regs);
+    if (b) texts[u.id] = head + b;
+  });
+  var n = await chatNotify(texts);
+  return { sent: n, date: date };
+}
+
 /* ================= نقطة الدخول ================= */
 var CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type', 'Access-Control-Allow-Methods': 'POST, GET, OPTIONS' };
 var QUEUE = Promise.resolve();
@@ -1530,7 +2390,9 @@ Deno.serve(async function (request) {
   var out;
   try {
     var body = JSON.parse(await request.text());
-    out = { ok: true, result: await handle(body) };
+    var bp = String((body && body.path) || '').split('?')[0];
+    // v29: الشات بيشتغل لوحده (مش ورا طابور باقي السيستم) عشان يبقى لحظي
+    out = { ok: true, result: /^\/api\/chat\//.test(bp) && bp !== '/api/chat/sysreport' ? await chatHandle(body) : await handle(body) };
   } catch (err) {
     out = { ok: false, error: errText(err) };
   }
