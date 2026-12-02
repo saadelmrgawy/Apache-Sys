@@ -201,7 +201,7 @@ const DB = (() => {
         const out = [], act = !isLeft(c);
         if (!clean(c.name)) out.push('بدون اسم');
         if (act) {
-            if (!clean(c.supervisor)) out.push('بدون مشرف');
+            if (!clean(c.supervisor) && !clean(c.office)) out.push('بدون مشرف');   // اللي تحت مكتب مش ناقصه مشرف
             if (!clean(c.hub)) out.push('بدون مقر');
             if (!vehKind(c)) out.push('مركبة غير محددة');
             if (!clean(c.phone)) out.push('بدون تليفون');
@@ -625,7 +625,7 @@ const DB = (() => {
     }
 
     // قراءة ملف Excel في Worker (عشان الصفحة متهنّجش مع الملفات الكبيرة) — بيختار التاب اللي عناوينه شبه السحبة
-    const XLSX_URL = './vendor/xlsx.full.min.js';
+    const XLSX_URL = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
     function xlsxWorkerSrc() {
         return `importScripts('${XLSX_URL}');
 const hn=${hnorm.toString().replace(/clean\(s\)/, "String(s==null?'':s).trim()")};
