@@ -61,6 +61,105 @@
   document.addEventListener('DOMContentLoaded', all);
 })();
 
+/* v30 — إكسيل منسّق: أي ملف بيتصدّر بيطلع بعناوين ملونة وحدود واتجاه عربي وعرض أعمدة مظبوط */
+(function () {
+  const URL_ = './vendor/xlsx.full.min.js';
+  const B = { style: 'thin', color: { rgb: 'D4D4D4' } }, BORDER = { top: B, bottom: B, left: B, right: B };
+  const HB = { style: 'thin', color: { rgb: 'B8901A' } }, HBORDER = { top: HB, bottom: HB, left: HB, right: HB };
+  const F = (o) => Object.assign({ name: 'Arial', sz: 10, color: { rgb: '1F1F1F' } }, o);
+  const TOTAL = /^(الإجمالي|الاجمالي|إجمالي|اجمالي|المجموع)/;
+  function load() {
+    if (window.XLSX && XLSX.utils) return Promise.resolve();
+    return new Promise((res, rej) => { const s = document.createElement('script'); s.src = URL_; s.onload = res; s.onerror = () => rej(new Error('مقدرتش أحمّل مكتبة الإكسيل')); document.head.appendChild(s); });
+  }
+  function styleSheet(ws) {
+    const X = XLSX; if (!ws || !ws['!ref']) return;
+    const R = X.utils.decode_range(ws['!ref']);
+    const at = (r, c) => ws[X.utils.encode_cell({ r, c })];
+    const filled = r => { let n = 0, s = 0; for (let c = R.s.c; c <= R.e.c; c++) { const x = at(r, c); if (x && x.v !== '' && x.v != null) { n++; if (x.t === 's') s++; } } return [n, s]; };
+    const big = (R.e.r - R.s.r + 1) * (R.e.c - R.s.c + 1) > 60000;
+    const merges = ws['!merges'] = ws['!merges'] || [];
+    const rows = ws['!rows'] = ws['!rows'] || [];
+    let hr = -1, heads = [], prevEmpty = true, zebra = 0;
+    for (let r = R.s.r; r <= R.e.r; r++) {
+      const [n, s] = filled(r);
+      if (!n) { prevEmpty = true; continue; }
+      let kind = 'body';
+      if (hr < 0 && n === 1) kind = 'title';
+      else if (hr < 0) { kind = 'head'; hr = r; }
+      else if (prevEmpty && n === 1 && s === 1) kind = 'title';
+      else if (prevEmpty && n >= 2 && s === n && r < R.e.r && filled(r + 1)[0]) kind = 'head';
+      prevEmpty = false;
+      if (kind === 'head') { heads.push(r); zebra = 0; }
+      if (big && kind === 'body') continue;
+      if (kind === 'title') {
+        const c0 = (() => { for (let c = R.s.c; c <= R.e.c; c++) { const x = at(r, c); if (x && x.v !== '') return c; } return R.s.c; })();
+        if (!merges.some(m => m.s.r === r) && R.e.c > c0) merges.push({ s: { r, c: c0 }, e: { r, c: Math.min(R.e.c, c0 + 7) } });
+        const x = at(r, c0); x.s = { font: F({ bold: true, sz: 13, color: { rgb: 'FFC72C' } }), fill: { patternType: 'solid', fgColor: { rgb: '111111' } }, alignment: { horizontal: 'right', vertical: 'center', readingOrder: 2 } };
+        for (let c = c0 + 1; c <= Math.min(R.e.c, c0 + 7); c++) { const k = X.utils.encode_cell({ r, c }); ws[k] = ws[k] || { t: 's', v: '' }; ws[k].s = x.s; }
+        rows[r] = { hpt: 26 }; continue;
+      }
+      const tot = (() => { for (let c = R.s.c; c <= R.e.c; c++) { const x = at(r, c); if (x && x.v !== '' && x.v != null) return x.t === 's' && TOTAL.test(String(x.v).trim()); } return false; })();
+      if (kind === 'head') rows[r] = { hpt: 30 };
+      const z = kind === 'body' ? zebra++ % 2 : 0;
+      for (let c = R.s.c; c <= R.e.c; c++) {
+        const k = X.utils.encode_cell({ r, c }); let x = ws[k];
+        if (!x) { if (kind === 'body' && c > (ws['!lastHead'] || R.e.c)) continue; x = ws[k] = { t: 's', v: '' }; }
+        const num = x.t === 'n';
+        if (num && !x.z) x.z = Number.isInteger(x.v) ? '#,##0' : '#,##0.0#';
+        x.s = kind === 'head'
+          ? { font: F({ bold: true, color: { rgb: '000000' } }), fill: { patternType: 'solid', fgColor: { rgb: 'FFC72C' } }, border: HBORDER, alignment: { horizontal: 'center', vertical: 'center', wrapText: true, readingOrder: 2 } }
+          : { font: F({ bold: tot, color: { rgb: x.l ? '1155CC' : '1F1F1F' }, underline: !!x.l }), border: BORDER,
+              fill: tot ? { patternType: 'solid', fgColor: { rgb: 'FFF2C4' } } : z ? { patternType: 'solid', fgColor: { rgb: 'F6F6F6' } } : undefined,
+              alignment: { horizontal: num ? 'center' : 'right', vertical: 'center', wrapText: !big, readingOrder: 2 } };
+      }
+    }
+    if (!ws['!cols']) {
+      const w = [];
+      const lim = Math.min(R.e.r, R.s.r + 400);
+      for (let c = R.s.c; c <= R.e.c; c++) { let m = 6; for (let r = R.s.r; r <= lim; r++) { const x = at(r, c); if (!x || x.v == null || x.v === '') continue; if (merges.some(g => g.s.r === r && g.e.c > g.s.c)) continue; const t = x.w || String(x.v); m = Math.max(m, Math.min(48, t.length + (heads.includes(r) ? 3 : 2))); } w[c] = { wch: m }; }
+      ws['!cols'] = w;
+    }
+    if (heads.length === 1 && !ws['!autofilter']) ws['!autofilter'] = { ref: X.utils.encode_range({ s: { r: heads[0], c: R.s.c }, e: { r: R.e.r, c: R.e.c } }) };
+  }
+  function styleBook(wb) {
+    if (wb._styled) return; wb._styled = true;
+    wb.Workbook = wb.Workbook || {}; wb.Workbook.Views = [{ RTL: true }];
+    (wb.SheetNames || []).forEach(n => { try { styleSheet(wb.Sheets[n]); } catch (e) { console.warn('xl style', n, e); } });
+    wb.Props = Object.assign({ Author: 'Apache — Eng_Saad_Elmrjawi', Company: 'شركة أباتشي' }, wb.Props || {});
+  }
+  // أي XLSX.writeFile في السيستم بيتنسّق لوحده
+  function patch(X) {
+    if (!X || !X.writeFile || X._apPatched) return; X._apPatched = true;
+    const w = X.writeFile; X.writeFile = function (wb, name, o) { styleBook(wb); return w.call(this, wb, name, Object.assign({ compression: true, cellStyles: true }, o || {})); };
+  }
+  let _X = window.XLSX;
+  try { Object.defineProperty(window, 'XLSX', { configurable: true, get() { if (_X && _X.writeFile && !_X._apPatched) patch(_X); return _X; }, set(v) { _X = v; } }); } catch (e) { }
+  // ورقة من صفوف: كل خانة ممكن تكون قيمة أو {v, link:'#شيت!A5'}
+  function sheet(rows, cols) {
+    const X = XLSX;
+    const aoa = rows.map(r => r.map(c => c && typeof c === 'object' && !(c instanceof Date) ? c.v : c));
+    const ws = X.utils.aoa_to_sheet(aoa);
+    rows.forEach((r, i) => r.forEach((c, j) => {
+      const k = X.utils.encode_cell({ r: i, c: j }), x = ws[k]; if (!x) return;
+      if (typeof c === 'string' && /^\d{8,}$/.test(c)) { x.t = 's'; x.v = c; }
+      if (c && typeof c === 'object' && c.link) x.l = { Target: c.link, Tooltip: c.tip || 'افتح' };
+    }));
+    if (cols) ws['!cols'] = cols.map(w => ({ wch: w }));
+    return ws;
+  }
+  async function save(name, sheets) {
+    await load();
+    const X = XLSX, wb = X.utils.book_new(), used = new Set();
+    sheets.forEach(s => {
+      let n = String(s.name).replace(/[\\/?*\[\]:]/g, ' ').slice(0, 31) || 'Sheet', k = 2; while (used.has(n)) n = String(s.name).slice(0, 28) + ' ' + k++; used.add(n);
+      X.utils.book_append_sheet(wb, s.ws || sheet(s.rows, s.cols), n);
+    });
+    X.writeFile(wb, /\.xlsx$/i.test(name) ? name : name + '.xlsx');
+  }
+  window.ApacheXL = { load, save, sheet, styleBook };
+})();
+
 /* v21 — على الموبايل/التابلت: شريط تنقل تحت زي الأبلكيشن + تثبيت السيستم كأبلكيشن (PWA) */
 (function () {
   const ITEMS = [
@@ -69,6 +168,7 @@
     ['shifts.html', 'fa-file-lines', 'السحبة'],
     ['supervisors.html', 'fa-ranking-star', 'الأداء'],
     ['month-targets.html', 'fa-bullseye', 'التارجت'],
+    ['chat.html', 'fa-comments', 'الشات'],
   ];
   const page = () => (location.pathname.split('/').pop() || 'index.html').toLowerCase();
   // الصنف ده بيظهر للمستخدم؟ (المشاهد مثلاً مش بيشوف كل الصفحات) — بنقرا ده من القائمة الجانبية نفسها
@@ -111,7 +211,7 @@
   function setupInstall() {
     // v25: زرار التثبيت بيودّي لصفحة التثبيت الاحترافية (فيها زرار بضغطة واحدة + الخطوات)
     const sb = document.getElementById('sidebar');
-    if (!sb || standalone() || sb.querySelector('.app-install')) return;
+    if (!sb || standalone() || /ApacheApp|Electron/.test(navigator.userAgent) || sb.querySelector('.app-install')) return;
     const a = document.createElement('a');
     a.href = './install.html'; a.className = 'nav-item v-ok app-install';
     a.innerHTML = '<i class="fas fa-download"></i><span>ثبّت البرنامج على جهازك</span>';
@@ -122,7 +222,7 @@
   const DEV = 'Eng_Saad_Elmrjawi', DEV_TEL = '+201001190450';
   function credit() {
     if (document.querySelector('.dev-credit')) return;
-    document.querySelectorAll('footer span, .footer span').forEach(s => { if (/الإصدار/.test(s.textContent)) s.textContent = 'الإصدار 28'; });
+    document.querySelectorAll('footer span, .footer span').forEach(s => { if (/الإصدار/.test(s.textContent)) s.textContent = 'الإصدار 30'; });
     const d = document.createElement('div');
     d.className = 'dev-credit';
     d.innerHTML = `<i class="fas fa-code"></i><span>تصميم وتطوير</span><b dir="ltr">${DEV}</b><span>·</span><a href="tel:${DEV_TEL}" dir="ltr">${DEV_TEL}</a>`;
@@ -136,7 +236,25 @@
     const lc = document.querySelector('.loader-content');
     if (lc && !lc.querySelector('.dev-credit')) { const l = d.cloneNode(true); l.className = 'dev-credit loader-credit'; lc.appendChild(l); }
   }
-  const ready = () => { build(); setupInstall(); credit(); };
+  // v30: برنامج الكمبيوتر بس: أزرار رجوع وتقدّم ورئيسية فوق على الشمال
+  function apNav() {
+
+  if (!/Electron/.test(navigator.userAgent) || document.querySelector('.ap-nav')) return;
+  if (!document.getElementById('ap-nav-css')) {
+    var st = document.createElement('style'); st.id = 'ap-nav-css';
+    st.textContent = '.ap-nav{display:inline-flex;gap:4px;direction:ltr;flex:none;align-items:center;z-index:9000}.ap-nav.fx{position:fixed;top:10px;left:10px}.ap-nav button{width:32px;height:32px;border-radius:9px;border:1px solid #2a2a2a;background:#121212;color:#ddd;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;font-size:15px;line-height:1;padding:0;font-family:Arial,sans-serif}.ap-nav button:hover{border-color:#FFC72C;color:#FFC72C}.ap-nav button svg{width:15px;height:15px;fill:currentColor}';
+    document.head.appendChild(st);
+  }
+  var I = { b: '<svg viewBox="0 0 24 24"><path d="M15.4 4.6 8 12l7.4 7.4 1.4-1.4-6-6 6-6z"/></svg>', f: '<svg viewBox="0 0 24 24"><path d="M8.6 19.4 16 12 8.6 4.6 7.2 6l6 6-6 6z"/></svg>', h: '<svg viewBox="0 0 24 24"><path d="M12 3 2 12h3v8h6v-6h2v6h6v-8h3z"/></svg>' };
+  var n = document.createElement('div'); n.className = 'ap-nav';
+  n.innerHTML = '<button type="button" data-a="b" title="رجوع (Alt + ←)">' + I.b + '</button><button type="button" data-a="f" title="تقدّم (Alt + →)">' + I.f + '</button><button type="button" data-a="h" title="الرئيسية">' + I.h + '</button>';
+  n.addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; var a = b.getAttribute('data-a');
+    if (a === 'b') { if (history.length > 1) history.back(); else location.href = './dashboard.html'; } else if (a === 'f') history.forward(); else location.href = './dashboard.html'; });
+  var tb = document.querySelector('.topbar');
+  if (tb) tb.appendChild(n); else { n.classList.add('fx'); document.body.appendChild(n); }
+
+  }
+  const ready = () => { build(); setupInstall(); credit(); if (document.getElementById('sidebar') || !document.getElementById('loginForm')) apNav(); };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ready); else ready();
 })();
 
@@ -328,6 +446,13 @@
       c.innerHTML = (b.querySelector('i') ? b.querySelector('i').outerHTML : '') + '<span>' + (b.title || (del ? 'حذف' : 'تعديل')) + '</span>';
       c.onclick = () => { close(); b.click(); }; F.appendChild(c);
     }));
+    // v29: ابعت بيانات الصف في الشات بدوسة
+    if (window.ApacheChat) {
+      const sh = document.createElement('button'); sh.type = 'button'; sh.className = 'rt-fb';
+      sh.innerHTML = '<i class="fas fa-share"></i><span>ابعت في الشات</span>';
+      sh.onclick = () => { const t = [txt(nm)].concat(items.map(td => (td.getAttribute('data-l') ? td.getAttribute('data-l') + ': ' : '') + txt(td))).join('\n'); close(); window.ApacheChat.share(t); };
+      F.appendChild(sh);
+    }
     if (!F.children.length) F.remove();
     const close = () => el.remove();
     el.addEventListener('click', e => { if (e.target === el || e.target.closest('.rt-x')) close(); });
@@ -342,7 +467,31 @@
     if (st.dataset.go === 'report') { e.stopImmediatePropagation(); setTimeout(() => { location.href = './shifts.html'; }, 900); }
   }, true);
 
-  const all = () => { strips(); range(); shortBtns(); document.querySelectorAll('table.rt').forEach(rows); };
+  // ---------- v30: الفلاتر الكتير (3 أو أكتر) بتتلم في زرار «فلترة» جنب البحث ----------
+  function filters() {
+    document.querySelectorAll('.tb-row,.gbar,.toolbar,.filters,.f-grid').forEach(C => {
+      if (inModal(C) || C.closest('.topbar')) return;
+      const sels = [...C.children].filter(x => x.tagName === 'SELECT');
+      if (sels.length < 3) return;
+      if (!mob()) { C.classList.remove('flt-c', 'flt-open'); if (C._tg) C._tg.style.display = 'none'; return; }
+      C.classList.add('flt-c');
+      const keep = C.classList.contains('gbar') ? sels[0] : null;
+      sels.forEach(x => x.classList.toggle('flt-keep', x === keep));
+      let tg = C._tg;
+      if (!tg) {
+        tg = C._tg = document.createElement('button'); tg.type = 'button'; tg.className = 'flt-tg';
+        tg.addEventListener('click', () => { C.classList.toggle('flt-open'); tg.classList.toggle('on', C.classList.contains('flt-open')); });
+        const prev = C.previousElementSibling, srch = prev && prev.classList.contains('tb-row') ? prev.querySelector(':scope>.search') : null;
+        if (srch) { srch.after(tg); prev.classList.add('has-flt'); } else if (keep) keep.after(tg); else C.before(tg);
+        sels.forEach(x => x.addEventListener('change', () => filters()));
+      }
+      tg.style.display = '';
+      const n = sels.filter(x => x !== keep && x.value !== '').length;
+      const h = `<i class="fas fa-sliders"></i><span>فلترة</span>${n ? `<em>${n}</em>` : ''}`;
+      if (tg._h !== h) { tg._h = h; tg.innerHTML = h; }
+    });
+  }
+  const all = () => { strips(); range(); shortBtns(); filters(); document.querySelectorAll('table.rt').forEach(rows); };
   let pend = false;
   const run = () => { if (pend) return; pend = true; requestAnimationFrame(() => { pend = false; all(); }); };
   new MutationObserver(muts => { if (muts.some(m => !(m.target.closest && m.target.closest('.ic-strip,.ic-tip,.rt-pop')))) run(); })

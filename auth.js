@@ -20,6 +20,7 @@ const AuthModule = (() => {
     }
 
     async function logout() {
+        try { if (window.ApacheChat) await window.ApacheChat.logout(); } catch (e) {}   // v29: وقف إشعارات الشات على الجهاز ده
         try { await call('POST', '/api/logout'); } catch (e) {}
         sessionStorage.removeItem('apache_hr_session');
     }
@@ -31,7 +32,7 @@ const AuthModule = (() => {
 
     // الصفحة الرئيسية حسب الصلاحية: المشاهد (مشرف/مكتب/مقر/متابعة) بيروح لصفحة الأداء (تارجته والمحقق منه) بس
     const VIEWER_HOME = './supervisors.html';
-    const VIEWER_PAGES = /(supervisors|settings)\.html$/;
+    const VIEWER_PAGES = /(supervisors|settings|chat)\.html$/;
     function homeFor(u) { return u && u.role === 'viewer' ? VIEWER_HOME : './dashboard.html'; }
     function lastUser() { try { return (JSON.parse(sessionStorage.getItem('apache_hr_session')) || {}).user || null; } catch (e) { return null; } }
 

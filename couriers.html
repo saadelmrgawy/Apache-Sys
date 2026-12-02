@@ -439,6 +439,7 @@ td.dim.ph{font-size:.72rem}
           <button class="btn btn-primary" onclick="openEdit()" data-s="إضافة"><i class="fas fa-plus"></i> إضافة مندوب</button>
           <button class="btn btn-ghost" onclick="openImport()"><i class="fas fa-file-import"></i> استيراد (ملف / لصق)</button>
           <button class="btn btn-ghost" onclick="exportCsv()"><i class="fas fa-file-export"></i> تصدير</button>
+          <button class="btn btn-ghost" onclick="exportAll()" title="كل بيانات إدارة طلبات في ملف إكسيل واحد بشيتات مترابطة" data-s="ملف كامل"><i class="fas fa-file-excel"></i> تصدير الكل</button>
           <button class="btn btn-ghost" onclick="tidyAll()" title="تنسيق الأسماء والأرقام والتواريخ في كل السجل الحالي" data-s="تنسيق"><i class="fas fa-wand-magic-sparkles"></i> تنسيق السجل</button>
         </div>
         <div class="tb-row">
@@ -514,6 +515,7 @@ td.dim.ph{font-size:.72rem}
             <button class="btn btn-ghost" onclick="openOrgImport()"><i class="fas fa-file-import"></i> استيراد (ملف / لصق)</button>
             <button class="btn btn-ghost" onclick="saveDerived()" id="orgSyncBtn"><i class="fas fa-download"></i> حفظ الأسماء اللي في بيانات المناديب</button>
             <button class="btn btn-ghost" onclick="exportOrg()"><i class="fas fa-file-export"></i> تصدير</button>
+            <button class="btn btn-ghost" onclick="exportAll()" title="كل بيانات إدارة طلبات في ملف إكسيل واحد بشيتات مترابطة" data-s="ملف كامل"><i class="fas fa-file-excel"></i> تصدير الكل</button>
             <span class="result-line" id="orgLine" style="margin-right:auto"></span>
           </div>
         </div>
@@ -660,6 +662,7 @@ td.dim.ph{font-size:.72rem}
 
 <script src="storage.js"></script>
 <script src="auth.js"></script>
+<script src="chat.js" defer></script>
 <script src="db.js"></script>
 <script src="structure.js"></script>
 <script>
@@ -1353,13 +1356,10 @@ async function applyCoverFix(){
 }
 function exportImpBad(){
   if (!IMP || !IMP.bad || !IMP.bad.length) return;
-  const q = v => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`;
   const ks = ['id', 'name', 'zone', 'supervisor', 'office', 'hub', 'status'];
-  const lines = [ks.map(k => q((COLS.find(c => c.k === k) || {}).l || k)).concat([q('المشكلة')]).join(',')]
-    .concat(IMP.bad.map(b => ks.map(k => q(b.rec[k])).concat([q(b.errs.join(' — '))]).join(',')));
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' }));
-  a.download = 'couriers_rejected.csv'; document.body.append(a); a.click(); setTimeout(() => { a.remove(); URL.revokeObjectURL(a.href); }, 3000);
+  const rows = [['المناديب المرفوضين من الاستيراد'], ks.map(k => (COLS.find(c => c.k === k) || {}).l || k).concat(['المشكلة'])]
+    .concat(IMP.bad.map(b => ks.map(k => clean(b.rec[k])).concat([b.errs.join(' — ')])));
+  ApacheXL.save('المناديب المرفوضين', [{ name: 'المرفوضين', rows }]).catch(e => toast(e.message, 'error'));
 }
 let it; $('impText').addEventListener('input', () => { clearTimeout(it); it = setTimeout(() => { const t = $('impText').value; if (!t.trim()) { IMP = null; $('impGo').disabled = true; $('impPrev').classList.remove('show'); return; } analyze(parseDelimited(t)); }, 250); });
 
@@ -1438,19 +1438,14 @@ async function tidyAll(){
 }
 
 /* ---------- التصدير (CSV يفتح في Excel بالعربي) ---------- */
-function exportCsv(){
+async function exportCsv(){
   const list = VIEW.length || !ALL.length ? VIEW : ALL;
   if (!list.length) return toast('مفيش بيانات للتصدير', 'error');
-  const textCols = new Set(['phone', 'nationalId', 'id']);
-  const q = (v, k) => { const s = clean(v).replace(/"/g, '""'); return textCols.has(k) && /^\d{8,}$/.test(clean(v)) ? `"=""${s}"""` : `"${s}"`; };
-  const lines = [COLS.map(c => `"${c.l}"`).join(',')];
-  list.forEach(c => lines.push(COLS.map(col => q(col.dt ? showDate(c[col.k]) : (col.st ? (isLeft(c) ? 'اقاله' : 'شغال') : c[col.k]), col.k)).join(',')));
-  const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
-  const d = new Date(), a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = `couriers_${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.csv`;
-  document.body.append(a); a.click(); setTimeout(() => { a.remove(); URL.revokeObjectURL(a.href); }, 3000);
-  toast(`تم تصدير ${fmt(list.length)} مندوب`);
+  const d = new Date(), day = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const rows = [[`سجل المناديب — ${showDate(day)} (${fmt(list.length)} مندوب)`], COLS.map(c => c.l).concat(VCOLS.map(c => c.l))];
+  list.forEach(c => rows.push(COLS.map(col => col.dt ? showDate(c[col.k]) : col.st ? (isLeft(c) ? 'إقالة' : isIdle(c) ? 'مش شغال' : 'شغال') : col.ph ? DB.fmtPhone(c[col.k]) : clean(c[col.k]))
+    .concat([vget(c, '_last') ? showDate(vget(c, '_last')) : '', Math.round((vget(c, '_h7') || 0) * 10) / 10])));
+  try { await ApacheXL.save(`المناديب ${day}`, [{ name: 'المناديب', rows }]); toast(`تم تصدير ${fmt(list.length)} مندوب`); } catch (e) { toast(e.message, 'error'); }
 }
 
 /* ---------- عام ---------- */
@@ -1741,12 +1736,64 @@ async function saveDerived(){
 function exportOrg(){
   const t = TAB, T = OT[t], rows = orgRows(t); if (!rows.length) return toast('مفيش بيانات', 'error');
   const H = ['الاسم'].concat(T.fields.filter(f => f[0] !== 'name').map(f => f[1].replace(/ \*|\s*\(.*\)/g, ''))).concat(['المناديب (شغال)', 'نشطين ' + PL(), 'ساعات ' + PL(), 'محفوظ']);
-  const q = v => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`;
-  const lines = [H.map(q).join(',')].concat(rows.map(r => [r.name].concat(T.fields.filter(f => f[0] !== 'name').map(f => oval(r, f[0]))).concat([r.riders, r.active, Math.round(r.h7 * 10) / 10, r.saved ? 'نعم' : 'لا']).map(q).join(',')));
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' }));
-  a.download = `${t}_${new Date().toISOString().slice(0, 10)}.csv`;
-  document.body.append(a); a.click(); setTimeout(() => { a.remove(); URL.revokeObjectURL(a.href); }, 3000);
+  const out = [[`${T.l} — ${fmt(rows.length)} ${T.one}`], H].concat(rows.map(r => [r.name].concat(T.fields.filter(f => f[0] !== 'name').map(f => oval(r, f[0]))).concat([r.riders, r.active, Math.round(r.h7 * 10) / 10, r.saved ? 'نعم' : 'لا'])));
+  ApacheXL.save(`${T.l} ${new Date().toISOString().slice(0, 10)}`, [{ name: T.l, rows: out }]).catch(e => toast(e.message, 'error'));
+}
+
+// v30: كل بيانات إدارة طلبات في ملف واحد: شيت لكل جهة + المناديب، ومترابطين بأكواد (وكل كود لينك يوديك لسطره)
+async function exportAll(){
+  if (!ALL.length && !ORGS.length) return toast('مفيش بيانات', 'error');
+  toast('بجهّز ملف الإكسيل...');
+  const SH = { governorate: 'المحافظات', hub: 'المقرات', zone: 'الزونات', office: 'المكاتب', supervisor: 'المشرفين', followup: 'فريق المتابعة', ops: 'مسؤولين التشغيل', perf: 'مسؤولين الأداء' };
+  const PRE = { governorate: 'GOV', hub: 'HUB', zone: 'ZN', office: 'OFF', supervisor: 'SUP', followup: 'FU', ops: 'OPS', perf: 'PRF' };
+  const ORDER = ['governorate', 'hub', 'zone', 'office', 'supervisor', 'followup', 'ops', 'perf'];
+  const IDX = {}, LIST = {};
+  ORDER.forEach(t => {
+    const rs = orgRows(t).slice().sort((a, b) => a.name.localeCompare(b.name, 'ar'));
+    const w = String(rs.length).length < 2 ? 2 : String(rs.length).length;
+    LIST[t] = rs; IDX[t] = new Map();
+    rs.forEach((r, i) => { r._code = PRE[t] + '-' + String(i + 1).padStart(w, '0'); r._row = i + 3; const k = okey(t, r.name); if (k && !IDX[t].has(k)) IDX[t].set(k, r); });
+  });
+  const find = (t, v) => { const k = okey(t, v); return k ? IDX[t].get(k) : null; };
+  const ref = (t, v) => { const r = find(t, v); return r ? { v: r._code, link: `#'${SH[t]}'!A${r._row}`, tip: r.name } : ''; };
+  const refs = (t, vs) => listOf(vs).map(v => (find(t, v) || {})._code).filter(Boolean).join('، ');
+  const num = v => Math.round((+v || 0) * 10) / 10;
+  const sheets = [];
+  // دليل الملف
+  const d = new Date().toISOString().slice(0, 10);
+  const guide = [[`بيانات إدارة طلبات — شركة أباتشي (${showDate(d)})`], ['الشيت', 'العدد', 'الكود', 'مربوط بـ']];
+  const LINKS = { governorate: '—', hub: 'المحافظات (كود المحافظة)', zone: 'المقرات (كود المقر)', office: 'الزونات (أكواد الزونات)', supervisor: 'الزونات (أكواد الزونات)', followup: 'الزونات (أكواد الزونات)', ops: 'كل الشركة', perf: 'كل الشركة' };
+  ORDER.forEach(t => guide.push([{ v: SH[t], link: `#'${SH[t]}'!A1` }, LIST[t].length, PRE[t] + '-…', LINKS[t]]));
+  guide.push([{ v: 'المناديب', link: "#'المناديب'!A1" }, ALL.length, 'الإيدي', 'الزونات، المقرات، المحافظات، المشرفين، المكاتب، المتابعة']);
+  guide.push([], ['ازاي تستخدمه'], ['كل جهة ليها كود ثابت في العمود الأول. أي كود في شيت تاني (زي كود المقر في شيت الزونات) لينك، دوس عليه يوديك لسطر الجهة دي.'], ['تقدر تستخدم الأكواد مع VLOOKUP أو XLOOKUP عشان تربط أي بيانات جديدة بالمناديب.']);
+  sheets.push({ name: 'دليل الملف', rows: guide, cols: [24, 10, 12, 60] });
+  const head = (t, cols) => [[`${SH[t]} (${fmt(LIST[t].length)})`], cols];
+  sheets.push({ name: SH.governorate, rows: head('governorate', ['كود المحافظة', 'المحافظة', 'عدد المقرات', 'المناديب (شغال)', 'نشطين ' + PL(), 'ساعات ' + PL(), 'ملاحظات'])
+    .concat(LIST.governorate.map(r => [r._code, r.name, LIST.hub.filter(h => find('governorate', h.governorate) === r).length, r.riders, r.active, num(r.h7), r.note || ''])) });
+  sheets.push({ name: SH.hub, rows: head('hub', ['كود المقر', 'المقر', 'كود المحافظة', 'المحافظة', 'مدير المقر', 'تليفون المدير', 'عدد الزونات', 'المناديب (شغال)', 'نشطين ' + PL(), 'ساعات ' + PL(), 'ملاحظات'])
+    .concat(LIST.hub.map(r => [r._code, r.name, ref('governorate', r.governorate), oval(r, 'governorate'), oval(r, 'manager'), DB.fmtPhone(r.managerPhone || ''), LIST.zone.filter(z => find('hub', z.hub) === r).length, r.riders, r.active, num(r.h7), r.note || ''])) });
+  sheets.push({ name: SH.zone, rows: head('zone', ['كود الزون', 'الزون', 'كود المقر', 'المقر', 'المحافظة', 'المتابعة', 'المكاتب والمشرفين', 'المناديب (شغال)', 'نشطين ' + PL(), 'ساعات ' + PL(), 'ملاحظات'])
+    .concat(LIST.zone.map(r => [r._code, r.name, ref('hub', r.hub), oval(r, 'hub'), oval(r, '_gov'), oval(r, '_fu'), oval(r, '_lead'), r.riders, r.active, num(r.h7), r.note || ''])) });
+  ['office', 'supervisor', 'followup'].forEach(t => {
+    const cols = [t === 'office' ? 'كود المكتب' : t === 'supervisor' ? 'كود المشرف' : 'كود الموظف', t === 'office' ? 'المكتب' : 'الاسم'].concat(t === 'office' ? ['مدير المكتب'] : t === 'followup' ? ['الوردية'] : [])
+      .concat(['التليفون', 'أكواد الزونات', 'الزونات', 'المقرات', 'المناديب (شغال)', 'نشطين ' + PL(), 'ساعات ' + PL(), 'ملاحظات']);
+    sheets.push({ name: SH[t], rows: head(t, cols).concat(LIST[t].map(r => [r._code, r.name].concat(t === 'office' ? [oval(r, 'manager')] : t === 'followup' ? [oval(r, '_shift')] : [])
+      .concat([DB.fmtPhone(r.phone || ''), refs('zone', r.zones), oval(r, 'zones'), oval(r, '_hubs'), r.riders, r.active, num(r.h7), r.note || '']))) });
+  });
+  ['ops', 'perf'].forEach(t => sheets.push({ name: SH[t], rows: head(t, ['الكود', 'الاسم', 'التليفون', 'بيتحاسب على', 'ملاحظات']).concat(LIST[t].map(r => [r._code, r.name, DB.fmtPhone(r.phone || ''), oval(r, '_scope'), r.note || ''])) }));
+  // المناديب
+  const CH = ['الإيدي', 'إسم الطيار', 'الحالة', 'المركبة', 'كود الزون', 'الزون', 'كود المقر', 'المقر', 'كود المحافظة', 'المحافظة', 'كود المشرف', 'المشرف', 'كود المكتب', 'المكتب', 'كود المتابعة', 'المتابعة', 'مدير المقر', 'التليفون', 'رقم البطاقة', 'تاريخ العقد', 'آخر يوم عمل', 'آخر ظهور في السحبة', 'ساعات ' + PL()];
+  const cr = [[`المناديب (${fmt(ALL.length)})`], CH];
+  ALL.slice().sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'ar')).forEach(c => {
+    const z = find('zone', c.zone), hub = c.hub || (z && z.hub) || '', gov = c.governorate || (find('hub', hub) || {}).governorate || '';
+    cr.push([clean(c.id), clean(c.name), isLeft(c) ? 'إقالة' : isIdle(c) ? 'مش شغال' : 'شغال', clean(c.vehicle),
+      ref('zone', c.zone), clean(c.zone), ref('hub', hub), clean(hub), ref('governorate', gov), clean(gov),
+      ref('supervisor', c.supervisor), clean(c.supervisor), ref('office', c.office), clean(c.office), ref('followup', c.followUp), clean(c.followUp),
+      clean(c.areaManager), DB.fmtPhone(c.phone || ''), clean(c.nationalId), showDate(c.contractDate) || '', showDate(c.lastWorkDate) || '',
+      vget(c, '_last') ? showDate(vget(c, '_last')) : '', num(vget(c, '_h7'))]);
+  });
+  sheets.push({ name: 'المناديب', rows: cr });
+  try { await ApacheXL.save(`بيانات إدارة طلبات ${d}`, sheets); toast('اتصدّر ملف إدارة طلبات كامل'); } catch (e) { toast(e.message, 'error'); }
 }
 // الأسماء المحفوظة بتدخل في قوايم الاختيار (datalist) في نموذج المندوب
 function fillOrgLists(){

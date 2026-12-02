@@ -708,6 +708,8 @@ onmessage=function(e){try{
         RCACHE.clear();
         notify(['dailyHours', 'reportCouriers', 'report']);
         syncTargets().catch(e => console.error('syncTargets', e));
+        // v29: كل مسؤول يوصله ملخص أداء ناسه في الشات + المناديب اللي مش متسجلين
+        Store.request('POST', '/api/chat/sysreport', { dates: parsed.dates }).catch(e => console.warn('chat alert', e.message));
         return fin;
     }
     async function deleteReportDates(dates) {

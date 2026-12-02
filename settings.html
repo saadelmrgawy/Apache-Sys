@@ -250,6 +250,24 @@ html.is-viewer .nav-item:not(.v-ok),html.is-viewer .nav-label{display:none}
 .au-h{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.au-h i{color:var(--apache-yellow)}.au-t{margin-inline-start:auto;color:#888;font-size:.72rem;direction:ltr}
 .au-by{color:#999;font-size:.72rem;margin-top:2px}.au-it ul{margin:6px 0 0;padding-inline-start:18px;line-height:1.8}
 .danger-card{border-color:rgba(255,26,26,.35)!important}
+/* v29: لوحة الشات */
+.ch-stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin-bottom:14px}
+.ch-st{border:1px solid var(--apache-border);border-radius:12px;padding:9px 12px;background:rgba(255,255,255,.02)}
+.ch-st b{display:block;font-size:1.05rem;color:var(--apache-yellow)}.ch-st span{font-size:.68rem;color:#999}
+.ch-st.bad b{color:var(--apache-red-light)}.ch-st.ok b{color:#25D366}
+.ch-u{border:1px solid var(--apache-border);border-radius:12px;padding:9px 12px;margin-bottom:6px;background:rgba(255,255,255,.02)}
+.ch-u .top{display:flex;gap:10px;align-items:center}
+.ch-u .dot{width:9px;height:9px;border-radius:50%;background:#444;flex-shrink:0}.ch-u .dot.on{background:#25D366;box-shadow:0 0 6px #25D366}
+.ch-u .nm{flex:1;min-width:0}.ch-u .nm b{font-size:.82rem;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ch-u .nm small{font-size:.66rem;color:#888;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ch-u .meta{font-size:.66rem;color:#aaa;text-align:left;white-space:nowrap}
+.ch-fl{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
+.ch-fl button{font-size:.66rem;font-weight:800;padding:3px 9px;border-radius:14px;border:1px solid #333;color:#777;background:transparent;cursor:pointer;font-family:inherit}
+.ch-fl button.on{border-color:rgba(37,211,102,.5);color:#25D366;background:rgba(37,211,102,.07)}
+.ch-fl button.cus{border-style:dashed}
+.ch-fl button[disabled]{opacity:.5;cursor:default}
+.ch-g{border:1px solid var(--apache-border);border-radius:12px;padding:9px 12px;margin-bottom:6px;font-size:.76rem}
+.ch-g .top{display:flex;gap:8px;align-items:center}.ch-g .top b{flex:1;min-width:0}
+.ch-g small{color:#888;font-size:.66rem;line-height:1.8;display:block}
 </style>
 <link rel="stylesheet" href="compact.css">
 <script src="compact.js" defer></script>
@@ -326,6 +344,7 @@ html.is-viewer .nav-item:not(.v-ok),html.is-viewer .nav-label{display:none}
       <div class="tab" data-p="storage"><i class="fas fa-database"></i> التخزين</div>
       <div class="tab" data-p="backup" id="tabBackup" style="display:none"><i class="fas fa-cloud-arrow-down"></i> النسخ الاحتياطي</div>
       <div class="tab" data-p="audit" id="tabAudit" style="display:none"><i class="fas fa-clock-rotate-left"></i> سجل الحسابات</div>
+      <div class="tab" data-p="chat" id="tabChat" style="display:none"><i class="fas fa-comments"></i> الشات</div>
       <div class="tab" data-p="reset" id="tabReset" style="display:none;color:var(--apache-red-light)"><i class="fas fa-triangle-exclamation"></i> إعادة الضبط</div>
     </nav>
 
@@ -425,6 +444,15 @@ html.is-viewer .nav-item:not(.v-ok),html.is-viewer .nav-label{display:none}
       </div>
       <div id="auditList" class="audit-list"><div class="hint">جاري التحميل...</div></div>
       <div class="hint" style="margin-top:10px"><i class="fas fa-circle-info"></i> السجل ده مش بيتمسح مع إعادة الضبط، ومحدش يقدر يعدّل فيه. بيظهر لمدير النظام بس.</div>
+    </div></section>
+
+    <!-- v29: لوحة الشات للمدير -->
+    <section class="pane" id="pane-chat"><div class="card">
+      <div class="card-head"><div><h3><span class="bar"></span> لوحة تحكم الشات</h3><p>صلاحيات كل حساب، الجروبات اللي اتعملت، مين بيكلّم مين، ومين متصل — <b style="color:var(--apache-yellow)">من غير أي محتوى رسايل</b>. الشات خاص، ومحدش يقرا محادثة غير لو دخل على الحساب نفسه.</p></div>
+        <button class="btn btn-ghost" onclick="loadChatAdmin()"><i class="fas fa-rotate"></i> تحديث</button></div>
+      <div class="ch-stats" id="chStats"></div>
+      <div class="filter-row" id="chTabs"><span class="fb on" data-c="users">الحسابات والصلاحيات</span><span class="fb" data-c="talks">مين بيكلّم مين</span><span class="fb" data-c="groups">الجروبات</span><span class="fb" data-c="log">السجل</span></div>
+      <div id="chBody"><div class="hint">جاري التحميل...</div></div>
     </div></section>
 
     <!-- v14: إعادة ضبط السيستم -->
@@ -531,6 +559,7 @@ html.is-viewer .nav-item:not(.v-ok),html.is-viewer .nav-label{display:none}
 
 <script src="storage.js"></script>
 <script src="auth.js"></script>
+<script src="chat.js" defer></script>
 <script>
 const $ = id => document.getElementById(id);
 const esc = s => { const d = document.createElement('div'); d.textContent = s == null ? '' : String(s); return d.innerHTML; };
@@ -578,7 +607,74 @@ document.querySelectorAll('.tab').forEach(t => t.onclick = () => {
   document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === t));
   document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === 'pane-' + t.dataset.p));
   if (t.dataset.p === 'audit' && !AUDIT) loadAudit();
+  if (t.dataset.p === 'chat') loadChatAdmin();
 });
+
+/* ---------- v29: لوحة الشات (المدير بس) — مفيش أي محتوى رسايل هنا ---------- */
+let CHA = null, CHT = 'users', CHQ = '';
+const CH_FL = [['on', 'الشات'], ['grp', 'جروبات'], ['ann', 'إعلانات'], ['media', 'صور وصوت وملفات'], ['all', 'يكلّم كل الحسابات']];
+const chTime = t => { if (!t) return '—'; const d = new Date(t); return d.toLocaleString('ar-EG', { day: '2-digit', month: '2-digit', hour: 'numeric', minute: '2-digit' }).replace(/[٠-٩]/g, x => x.charCodeAt(0) - 0x0660); };
+const chAgo = t => { if (!t) return 'لسه مدخلش الشات'; const m = Math.round((Date.now() - t) / 60000); return m < 2 ? 'من لحظات' : m < 60 ? 'من ' + m + ' دقيقة' : m < 1440 ? 'من ' + Math.round(m / 60) + ' ساعة' : chTime(t); };
+const DEV_L = { android: 'أندرويد', pc: 'برنامج الكمبيوتر', mobile: 'موبايل', web: 'متصفح' };
+async function loadChatAdmin() {
+  $('chBody').innerHTML = '<div class="hint">جاري التحميل...</div>';
+  try { CHA = await Store.chat('GET', '/api/chat/admin'); drawChatAdmin(); }
+  catch (e) { $('chBody').innerHTML = `<div class="hint" style="color:var(--apache-red-light)">${esc(e.message)}${/غير موجود/.test(e.message) ? ' — السيرفر محتاج يتحدّث للنسخة 29' : ''}</div>`; }
+}
+document.getElementById('chTabs').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (!b) return; CHT = b.dataset.c; document.querySelectorAll('#chTabs .fb').forEach(x => x.classList.toggle('on', x === b)); drawChatAdmin(); });
+function drawChatAdmin() {
+  if (!CHA) return;
+  const on = id => window.ApacheChat && ApacheChat.isOnline(id);
+  const nOn = CHA.users.filter(u => on(u.id)).length, H = CHA.health || {};
+  $('chStats').innerHTML = [
+    ['ok', nOn, 'متصل دلوقتي'], ['', CHA.users.filter(u => u.ls && Date.now() - u.ls < 864e5).length, 'دخلوا الشات النهارده'],
+    ['', CHA.stats.msgs.toLocaleString('en-US'), 'رسالة محفوظة (آخر ' + CHA.days + ' يوم)'], ['', CHA.stats.groups, 'جروب'],
+    ['', CHA.stats.push, 'جهاز عليه إشعارات'], ['', (CHA.stats.bytes / 1048576).toFixed(1) + ' MB', 'حجم الرسايل'],
+    [H.realtime ? 'ok' : 'bad', H.realtime ? 'شغال' : 'ناقص', 'التوصيل اللحظي']].map(x => `<div class="ch-st ${x[0]}"><b>${x[1]}</b><span>${x[2]}</span></div>`).join('');
+  const B = $('chBody');
+  if (CHT === 'users') {
+    const us = CHA.users.slice().sort((a, b) => (on(b.id) - on(a.id)) || (b.ls - a.ls));
+    B.innerHTML = `<div class="filter-row" style="align-items:center"><input class="input-field" id="chQ" placeholder="دوّر بالاسم..." style="max-width:240px;padding:7px 12px" value="${esc(CHQ)}">
+      <span class="hint" style="margin:0">دوس على أي صلاحية تقفلها أو تفتحها (المتقطّع = متغيّر عن الافتراضي)</span></div><div id="chUL"></div>`;
+    const draw = () => {
+      const q = CHQ.trim().toLowerCase();
+      $('chUL').innerHTML = us.filter(u => !q || (u.n + ' ' + u.un + ' ' + u.s).toLowerCase().includes(q)).map(u => `<div class="ch-u"><div class="top"><span class="dot${on(u.id) ? ' on' : ''}"></span>
+        <div class="nm"><b>${esc(u.n)} <small style="display:inline;color:#666">@${esc(u.un)}</small></b><small>${esc(u.s)} · بيكلّم ${u.contacts} حساب${u.under ? ' · تحته ' + u.under : ''}</small></div>
+        <div class="meta">${on(u.id) ? '<b style="color:#25D366">متصل الآن</b>' : 'آخر ظهور ' + chAgo(u.ls)}${u.dev ? '<br>' + (DEV_L[u.dev] || u.dev) : ''}<br>${u.push ? '🔔 ' + u.push + ' جهاز' : '🔕 مفيش إشعارات'} · ${u.sent24} رسالة/24س</div></div>
+        <div class="ch-fl">${CH_FL.map(f => `<button type="button" data-u="${u.id}" data-f="${f[0]}" class="${u.perm[f[0]] ? 'on' : ''}${typeof u.flags[f[0]] === 'boolean' ? ' cus' : ''}"${u.r === 'admin' ? ' disabled' : ''}>${u.perm[f[0]] ? '✓' : '✕'} ${f[1]}</button>`).join('')}
+        ${Object.keys(u.flags || {}).length && u.r !== 'admin' ? `<button type="button" data-u="${u.id}" data-f="reset" style="color:#aaa">↺ الافتراضي</button>` : ''}</div></div>`).join('') || '<div class="hint">مفيش حسابات</div>';
+    };
+    draw();
+    $('chQ').oninput = e => { CHQ = e.target.value; draw(); };
+    $('chUL').onclick = async e => {
+      const b = e.target.closest('button[data-f]'); if (!b || b.disabled) return;
+      const u = CHA.users.find(x => x.id === Number(b.dataset.u)); b.disabled = true;
+      try {
+        if (b.dataset.f === 'reset') await Store.chat('POST', '/api/chat/admin/perm', { user: u.id, reset: true });
+        else await Store.chat('POST', '/api/chat/admin/perm', { user: u.id, flags: { [b.dataset.f]: !u.perm[b.dataset.f] } });
+        showToast('اتحفظت صلاحيات ' + u.n); await loadChatAdmin();
+      } catch (er) { showToast(er.message, 'error'); b.disabled = false; }
+    };
+  } else if (CHT === 'talks') {
+    B.innerHTML = CHA.talks.length ? '<div class="hint" style="margin:0 0 8px">المحادثات اللي فيها رسايل في آخر 24 ساعة: الأطراف وعدد الرسايل والوقت بس.</div>' + CHA.talks.map(t => `<div class="ch-g"><div class="top"><i class="fas ${t.k === 'dm' ? 'fa-user-group' : t.k === 'ann' ? 'fa-bullhorn' : 'fa-users'}" style="color:var(--apache-yellow)"></i><b>${esc(t.t)}</b><span style="color:#aaa;font-size:.68rem">${t.n} رسالة</span></div>
+      <small>آخر رسالة ${chAgo(t.last)}${t.k !== 'dm' ? ' · ' + t.mn + ' عضو · اتكلم: ' + esc(t.who.join('، ')) : ''}</small></div>`).join('') : '<div class="hint">مفيش محادثات في آخر 24 ساعة</div>';
+  } else if (CHT === 'groups') {
+    B.innerHTML = CHA.groups.length ? CHA.groups.map(g => `<div class="ch-g"><div class="top"><i class="fas ${g.k === 'ann' ? 'fa-bullhorn' : 'fa-users'}" style="color:var(--apache-yellow)"></i><b>${esc(g.t)}</b>
+      <button class="btn btn-ghost" style="padding:4px 10px;font-size:.68rem" data-drop="${g.id}"><i class="fas fa-trash-can" style="color:var(--apache-red-light)"></i> امسح</button></div>
+      <small>عمله: <b style="color:#ddd">${esc(g.on)}</b> · ${chTime(g.at)} · ${g.n} عضو · ${g.msgs} رسالة · آخر نشاط ${chAgo(g.last)}</small><small>الأعضاء: ${esc(g.mem.join('، '))}</small></div>`).join('') : '<div class="hint">لسه محدش عمل جروب</div>';
+    B.onclick = async e => {
+      const b = e.target.closest('[data-drop]'); if (!b) return;
+      const g = CHA.groups.find(x => x.id === Number(b.dataset.drop));
+      if (!confirm('تمسح «' + g.t + '» بكل رسايله عند كل الأعضاء؟')) return;
+      try { await Store.chat('POST', '/api/chat/admin/drop', { conv: g.id }); showToast('اتمسح'); loadChatAdmin(); } catch (er) { showToast(er.message, 'error'); }
+    };
+  } else {
+    B.innerHTML = (CHA.log.length ? CHA.log.map(l => `<div class="au-it"><div class="au-h"><i class="fas fa-clock-rotate-left"></i><b>${esc(l.a)}</b> <span>${esc(l.d)}</span><span class="au-t">${chTime(l.at)}</span></div><div class="au-by">بواسطة: ${esc(l.by)}</div></div>`).join('') : '<div class="hint">السجل فاضي</div>')
+      + `<div class="actions"><button class="btn btn-ghost" id="chClean"><i class="fas fa-broom"></i> امسح الرسايل الأقدم من ${CHA.days} يوم دلوقتي</button></div>`;
+    $('chClean').onclick = async () => { try { const r = await Store.chat('POST', '/api/chat/admin/clean'); showToast('اتمسح ' + r.msgs + ' رسالة و' + r.files + ' ملف'); loadChatAdmin(); } catch (er) { showToast(er.message, 'error'); } };
+  }
+}
+document.addEventListener('DOMContentLoaded', () => { if (window.ApacheChat) ApacheChat.on(ev => { if (ev.e === 'pres' && CHA && document.getElementById('pane-chat').classList.contains('on')) drawChatAdmin(); }); });
 /* ---------- v14: سجل الحسابات ---------- */
 let AUDIT = null, AUF = '';
 async function loadAudit() {
@@ -672,7 +768,7 @@ window.addEventListener('DOMContentLoaded', async () => {
     $('setPhone').value = showPhone(acc.phone); $('nidWarn').style.display = /^\d{14}$/.test(acc.nationalId || '') ? 'none' : 'flex';
     renderUser(ME, acc);
   } catch (err) { showToast(err.message, 'error'); }
-  if (ME.role === 'admin') { $('tabUsers').style.display = 'flex'; $('tabBackup').style.display = 'flex'; $('tabAudit').style.display = 'flex'; $('tabReset').style.display = 'flex'; loadUsers(); }
+  if (ME.role === 'admin') { $('tabUsers').style.display = 'flex'; $('tabBackup').style.display = 'flex'; $('tabAudit').style.display = 'flex'; $('tabChat').style.display = 'flex'; $('tabReset').style.display = 'flex'; loadUsers(); }
 });
 
 async function saveSettings(e) {
@@ -781,8 +877,8 @@ async function bulkCreate() {
 function bulkRows() { return [['الجهة', 'النوع', 'الاسم', 'الموبايل', 'اسم المستخدم', 'كلمة المرور', 'هيشوف']].concat((BULK.made || []).map(x => [x.title, SCOPE_LBL[x.type], x.person || '', showPhone(x.phone), x.username, x.password, x.names.join(' | ')])); }
 function bulkCopy() { navigator.clipboard.writeText(bulkRows().map(r => r.join('\t')).join('\n')).then(() => showToast('اتنسخ — الصقه في Excel'), () => showToast('مقدرتش أنسخ', 'error')); }
 function bulkCsv() {
-  const csv = '﻿' + bulkRows().map(r => r.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(',')).join('\r\n');
-  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = 'حسابات الجهات.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  const r = bulkRows();
+  ApacheXL.save('حسابات الجهات', [{ name: 'الحسابات', rows: [['حسابات الجهات — أباتشي']].concat(r) }]).catch(e => showToast(e.message, 'error'));
 }
 
 let USERS = [], UFILTER = '', ENT = null, EDIT_ID = null, ORG = null, PWU = null;

@@ -522,6 +522,7 @@ td.dim.ph{font-size:.72rem}
 
 <script src="storage.js"></script>
 <script src="auth.js"></script>
+<script src="chat.js" defer></script>
 <script src="db.js"></script>
 <script src="report.js"></script>
 <script>
@@ -769,13 +770,9 @@ let qt; $('q').addEventListener('input', () => { clearTimeout(qt); qt = setTimeo
 function exportCsv(){
   if (!VIEW.length) return toast('مفيش بيانات', 'error');
   const H = ['الإيدي','الاسم','في السجل','المقر','المشرف','أيام عمل','ساعات فعلية','ساعات مخططة','الالتزام','متوسط/يوم','طلبات مكتملة','توصيلات','UTR','شيفتات غياب','نسبة الغياب','نسبة التأخير','نسبة القبول','ساعات ضائعة'];
-  const q = v => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`;
   const r1 = v => v == null ? '' : Math.round(v * 100) / 100;
-  const lines = [H.map(q).join(',')].concat(VIEW.map(x => [x.key, x.name, x.I.reg ? 'نعم' : 'لا', x.hub, x.sup, x.riderDays, r1(x.worked), r1(x.planned), pc(x.commit), r1(x.avgH), x.ordersDone, x.delivDone, r1(x.utr), x.noShow, pc(x.noShowRate), pc(x.lateRate), pc(x.accRate), r1(x.lostH)].map(q).join(',')));
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' }));
-  a.download = `couriers_performance_${PERIOD.from}_${PERIOD.to}.csv`;
-  document.body.append(a); a.click(); setTimeout(() => { a.remove(); URL.revokeObjectURL(a.href); }, 3000);
+  const rows = [[`أداء المناديب من ${PERIOD.from} لـ ${PERIOD.to} (${VIEW.length} مندوب)`], H].concat(VIEW.map(x => [String(x.key), x.name, x.I.reg ? 'نعم' : 'لا', x.hub, x.sup, x.riderDays, r1(x.worked), r1(x.planned), pc(x.commit), r1(x.avgH), x.ordersDone, x.delivDone, r1(x.utr), x.noShow, pc(x.noShowRate), pc(x.lateRate), pc(x.accRate), r1(x.lostH)]));
+  ApacheXL.save(`أداء المناديب ${PERIOD.from} - ${PERIOD.to}`, [{ name: 'أداء المناديب', rows }]).catch(e => toast(e.message, 'error'));
 }
 
 /* ---------- تفاصيل مندوب ---------- */

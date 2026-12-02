@@ -789,6 +789,8 @@ const Store = (() => {
         if (!getToken()) fail(NOT_LOGGED);
         return queue(() => migrateFromSheet(o));
     }
-    return { ensure, request, versions, knownVer, clearCache: clearAllCache, NOT_LOGGED, SERVER: true, BACKEND: 'supabase', OLD_GAS_URL, putFile, getFileUrl, delFile,
+    // v29: الشات بيكلّم السيرفر على طول (من غير كاش ولا طابور الكتابة عشان يبقى لحظي)
+    const chat = (method, path, data) => rpc(method, path, data);
+    return { ensure, request, versions, knownVer, clearCache: clearAllCache, NOT_LOGGED, SERVER: true, BACKEND: 'supabase', OLD_GAS_URL, putFile, getFileUrl, delFile, chat, API_URL, SUPABASE_URL,
         exportBackup, inspectBackup, applyBackup, migrateFromSheet: migrateFromSheetAsAdmin, migrateSummary, exportExcel };
 })();
