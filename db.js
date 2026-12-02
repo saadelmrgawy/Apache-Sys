@@ -574,7 +574,7 @@ const DB = (() => {
         const noDate = !('date' in map);
         const fixed = noDate ? rdate(opts.date) : null;
         if (noDate && !fixed) return { error: 'الملف مفيهوش عمود تاريخ — اختار تاريخ السحبة الأول.', needDate: true };
-        const out = new Map(), people = new Map(), dates = new Set(), st = { read: 0, empty: 0, bad: 0, dup: 0 };
+        const out = new Map(), people = new Map(), ends = new Map(), dates = new Set(), st = { read: 0, empty: 0, bad: 0, dup: 0 };
         for (let i = hdr + 1; i < rows.length; i++) {
             const r = rows[i]; if (!r || !r.length) continue;
             const idRaw = r[map.id];
@@ -590,6 +590,8 @@ const DB = (() => {
                 if (v) any = true;
                 row.push(v);
             }
+            // v33: تاريخ نهاية العقد بيتاخد من كل صفوف السحبة (حتى اللي ماشتغلش اليوم ده) عشان يتحدّث لكل المسجلين
+            if ('contractEnd' in map) { const ce = rdate(r[map.contractEnd]); if (ce && (!ends.has(id) || date >= ends.get(id).date)) ends.set(id, { date, v: ce }); }
             if (!any) { st.empty++; continue; }       // صف مفيهوش أي نشاط (كله أصفار)
             const key = date + '|' + id;
             // v33: نفس المندوب في نفس اليوم في أكتر من صف (حاجز كذا شيفت) = الأرقام بتتجمع، والنسب بتتاخد الأعلى — والمندوب بيتحسب مرة واحدة
@@ -614,7 +616,7 @@ const DB = (() => {
             }
         }
         const list = [...out.values()];
-        return { rows: list, people, dates: [...dates].sort(), stats: st, cols: Object.keys(map), couriers: people.size, noDate };
+        return { rows: list, people, dates: [...dates].sort(), stats: st, cols: Object.keys(map), couriers: people.size, noDate, ends };
     }
     const DB_collapse = v => collapse(v);
 
@@ -731,7 +733,8 @@ onmessage=function(e){try{
         const iw = RCOLS.indexOf('worked'), last = new Map();
         (parsed.rows || []).forEach(r => { const id = String(r[1]).trim(), d = r[0]; if (+r[iw] > 0 && (!last.has(id) || d > last.get(id))) last.set(id, d); });
         const ids = new Set([...last.keys(), ...[...(parsed.people || new Map()).keys()].map(String)]);
-        return [...ids].map(id => { const p = parsed.people && parsed.people.get(id); return { id, last: last.get(id) || '', contractEnd: (p && p.contractEnd) || '' }; });
+        const E = parsed.ends || new Map(); E.forEach((_, id) => ids.add(String(id)));
+        return [...ids].map(id => { const p = parsed.people && parsed.people.get(id), e = E.get(id); return { id, last: last.get(id) || '', contractEnd: (e && e.v) || (p && p.contractEnd) || '' }; });
     }
     async function uploadReport(parsed, onProgress) {
         const CH_N = 2500, rows = parsed.rows;
