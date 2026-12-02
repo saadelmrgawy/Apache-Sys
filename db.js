@@ -190,16 +190,20 @@ const DB = (() => {
         if (has('status')) o.status = normStatus(o.status);
         if (has('phone')) { const p = normPhone(o.phone); if (p.bad) fx.badPhone++; else if (collapse(o.phone) !== p.v && p.v) fx.phone++; o.phone = p.v; }
         if (has('nationalId')) { const n = normNid(o.nationalId); if (n.bad) fx.badNid++; o.nationalId = n.v; }
-        ['lastWorkDate', 'contractDate'].forEach(k => {
+        ['lastWorkDate', 'contractDate', 'contractEnd'].forEach(k => {
             if (!has(k)) return;
             const d = isoDate(o[k]); if (d.serial) fx.serial++; if (d.bad) fx.badDate++; o[k] = d.v;
         });
         return { rec: o, fx };
     }
     // ملاحظات الجودة على سجل مندوب (لأي حاجة ناقصة أو مش منطقية)
+    // v31: المقالين اللي ظهر ليهم شغل في السحبة (بعد آخر يوم عمل مسجّل ليهم) — صفحة إدارة طلبات بتحطهم هنا
+    let LEFT_WORKED = new Set();
+    function setLeftWorked(ids) { LEFT_WORKED = new Set([...(ids || [])].map(x => String(x).trim())); }
     function issues(c) {
         const out = [], act = !isLeft(c);
         if (!clean(c.name)) out.push('بدون اسم');
+        if (!act && LEFT_WORKED.has(String(c.id).trim())) out.push('إقالة واشتغل في السحبة');
         if (act) {
             if (!clean(c.supervisor) && !clean(c.office)) out.push('بدون مشرف');   // اللي تحت مكتب مش ناقصه مشرف
             if (!clean(c.hub)) out.push('بدون مقر');
@@ -693,6 +697,33 @@ onmessage=function(e){try{
     // الأيام اللي في السحبة المحفوظة
     async function reportIndex() { return Store.request('GET', '/api/report/index'); }
     // رفع السحبة: الأيام اللي في الملف بتتمسح الأول وبعدين بتتكتب (يعني إعادة رفع نفس اليوم = تحديث مش تكرار)
+    // v32: المقال اللي ظهر شغال في السحبة (بعد آخر يوم عمل مسجّل له) بيرجع «شغال» تلقائي، وتاريخ نهاية العقد بيتحدّث من السحبة لكل المسجلين
+    // items = [{ id, last: آخر يوم اشتغل فيه (ساعات > 0), contractEnd }]
+    async function reactivate(items, src) {
+        const cs = (await getList('couriers')).map(c => c && typeof c === 'object' ? { ...c } : c);
+        const m = new Map((items || []).map(x => [String(x.id).trim(), x]));
+        const now = new Date().toISOString(), back = []; let ce = 0;
+        cs.forEach(c => {
+            if (!c || c.id == null) return; const x = m.get(String(c.id).trim()); if (!x) return;
+            if (x.contractEnd && x.contractEnd !== clean(c.contractEnd)) { c.contractEnd = x.contractEnd; ce++; }
+            const lw = clean(c.lastWorkDate);
+            if (x.last && isLeft(c) && (!lw || x.last > lw)) {
+                back.push({ at: now, id: String(c.id).trim(), name: clean(c.name), hub: clean(c.hub), supervisor: clean(c.supervisor),
+                    oldStatus: clean(c.status), oldLastWorkDate: lw, workedOn: x.last, contractEnd: clean(c.contractEnd), src: src || '' });
+                c.status = 'شغال'; c.lastWorkDate = '';
+            }
+        });
+        if (back.length || ce) await set('couriers', cs);
+        if (back.length) { let log = []; try { log = await getList('autoReactivated'); } catch (e) { /* ignore */ } await set('autoReactivated', back.concat(log).slice(0, 1000)); }
+        return { reactivated: back, contractEnd: ce };
+    }
+    // من السحبة المقروءة: آخر يوم شغل فعلي لكل إيدي + تاريخ نهاية العقد
+    function reportItems(parsed) {
+        const iw = RCOLS.indexOf('worked'), last = new Map();
+        (parsed.rows || []).forEach(r => { const id = String(r[1]).trim(), d = r[0]; if (+r[iw] > 0 && (!last.has(id) || d > last.get(id))) last.set(id, d); });
+        const ids = new Set([...last.keys(), ...[...(parsed.people || new Map()).keys()].map(String)]);
+        return [...ids].map(id => { const p = parsed.people && parsed.people.get(id); return { id, last: last.get(id) || '', contractEnd: (p && p.contractEnd) || '' }; });
+    }
     async function uploadReport(parsed, onProgress) {
         const CH_N = 2500, rows = parsed.rows;
         let done = 0;
@@ -703,8 +734,12 @@ onmessage=function(e){try{
             if (onProgress) onProgress(`جاري الحفظ... ${done.toLocaleString('en-US')} / ${rows.length.toLocaleString('en-US')} صف`);
         }
         if (onProgress) onProgress('جاري تحديث الساعات اليومية وبيانات المناديب...');
+        let auto = null;
+        try { const ds = parsed.dates || []; auto = await reactivate(reportItems(parsed), ds.length > 1 ? `سحبة ${showDate(ds[0])} - ${showDate(ds[ds.length - 1])}` : `سحبة ${showDate(ds[0] || '')}`); }
+        catch (e) { console.error('reactivate', e); }
         const people = [...parsed.people.values()];
         const fin = await Store.request('POST', '/api/report/finish', { people, basis: await getBasis() });
+        if (fin && auto) fin.auto = auto;
         RCACHE.clear();
         notify(['dailyHours', 'reportCouriers', 'report']);
         syncTargets().catch(e => console.error('syncTargets', e));
@@ -966,7 +1001,7 @@ onmessage=function(e){try{
         return { targets: f.targets, days: f.days.map(d => ({ date: d.date, hubs: d.hubs, tg: d.tg })) };
     }
 
-        return { get, set, getList, onChange, clean, toEn, num, nz, hubKey, supKeys, isLeft, hoursOf,
+        return { get, set, getList, onChange, clean, toEn, num, nz, hubKey, supKeys, isLeft, hoursOf, setLeftWorked, reactivate,
         collapse, canonSup, titleName, normPhone, fmtPhone, normNid, isoDate, normVehicle, normStatus, showDate,
         tidyCourier, issues, syncTargets,
         matcher, courierGroups, hubTargetTotals, setSupTarget, setSupTargets,

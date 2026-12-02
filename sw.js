@@ -1,8 +1,8 @@
 /* sw.js (v22) — بيخلي السيستم يتثبّت كأبلكيشن. بيجيب أحدث نسخة من النت دايماً، ولو النت قطع بيفتح آخر نسخة متخزنة من الصفحات بس.
    البيانات (Supabase) عمرها ما بتتخزن هنا: دايماً بتيجي من السيرفر مباشرة. */
-const CACHE = 'apache-shell-v30';
+const CACHE = 'apache-shell-v32';
 const SHELL = ['./', './index.html', './dashboard.html', './couriers.html', './shifts.html', './supervisors.html', './month-targets.html', './settings.html', './chat.html', './install.html', './chat.js',
-  './compact.css', './compact.js', './auth.js', './storage.js', './db.js', './structure.js', './report.js', './manifest.json', './icons/icon-192.png', './icons/icon-512.png', './vendor/fa/css/all.min.css', './vendor/fonts/g.css', './assets/apache.png'];
+  './compact.css', './compact.js', './auth.js', './storage.js', './db.js', './structure.js', './report.js', './manifest.json', './icons/icon-192.png', './icons/icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => Promise.all(SHELL.map(u => c.add(u).catch(() => null))))); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {

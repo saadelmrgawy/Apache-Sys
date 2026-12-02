@@ -178,7 +178,7 @@ const ReportUI = (() => {
             const info = fin.info || {};
             prog('');
             close();
-            if (onDone) onDone({ days: P.dates.length, rows: P.rows.length, from: P.dates[0], to: P.dates[P.dates.length - 1], info });
+            if (onDone) onDone({ days: P.dates.length, rows: P.rows.length, from: P.dates[0], to: P.dates[P.dates.length - 1], info, auto: fin.auto });
         } catch (e) { $('repErr').textContent = 'حصلت مشكلة أثناء الحفظ: ' + e.message + ' — ارفعها تاني (الأيام بتتبدّل فمفيش تكرار).'; $('repGo').disabled = false; prog(''); }
         busy = false;
     }

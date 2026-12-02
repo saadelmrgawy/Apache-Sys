@@ -378,7 +378,7 @@ td.dim.ph{font-size:.72rem}
   <main class="content">
     <nav class="otabs" id="otabs">
       <div class="otab on" data-t="couriers"><i class="fas fa-motorcycle"></i> المناديب <span class="n" id="tn_couriers">0</span></div>
-      <div class="otab alert" data-t="alerts"><i class="fas fa-triangle-exclamation"></i> تنبيهات: مناديب من غير بيانات <span class="n" id="tn_alerts">0</span></div>
+      <div class="otab alert" data-t="alerts"><i class="fas fa-triangle-exclamation"></i> تنبيهات المناديب <span class="n" id="tn_alerts">0</span></div>
       <div class="otab alert" data-t="fix" title="أسماء مش ثلاثية / من غير رقم / عليها ملاحظة"><i class="fas fa-user-pen"></i> محتاج استكمال <span class="n" id="tn_fix">0</span></div>
       <div class="otab" data-t="governorate"><i class="fas fa-map"></i> 1. المحافظات <span class="n" id="tn_governorate">0</span></div>
       <div class="otab" data-t="hub"><i class="fas fa-location-dot"></i> 2. المقرات ومديرينها <span class="n" id="tn_hub">0</span></div>
@@ -448,7 +448,7 @@ td.dim.ph{font-size:.72rem}
           <select class="sel" id="fSup"><option value="">كل المشرفين</option></select>
           <select class="sel" id="fVeh"><option value="">كل المركبات</option></select>
           <select class="sel" id="fGov"><option value="">كل المحافظات</option></select>
-          <select class="sel" id="fQ"><option value="">كل السجلات (الجودة)</option><option value="any">فيها أي ملاحظة</option><option value="بدون مشرف">بدون مشرف</option><option value="بدون مقر">بدون مقر</option><option value="مركبة غير محددة">مركبة غير محددة</option><option value="بدون تليفون">بدون تليفون</option><option value="بدون رقم بطاقة">بدون رقم بطاقة</option><option value="تاريخ العقد بعد آخر يوم عمل">تاريخ العقد بعد آخر يوم عمل</option></select>
+          <select class="sel" id="fQ"><option value="">كل السجلات (الجودة)</option><option value="any">فيها أي ملاحظة</option><option value="بدون مشرف">بدون مشرف</option><option value="بدون مقر">بدون مقر</option><option value="مركبة غير محددة">مركبة غير محددة</option><option value="بدون تليفون">بدون تليفون</option><option value="بدون رقم بطاقة">بدون رقم بطاقة</option><option value="تاريخ العقد بعد آخر يوم عمل">تاريخ العقد بعد آخر يوم عمل</option><option value="إقالة واشتغل في السحبة">إقالة واشتغل في السحبة</option></select>
           <button class="btn btn-ghost btn-sm" id="clearF" onclick="clearFilters()" style="display:none"><i class="fas fa-xmark"></i> مسح الفلاتر</button>
           <span class="result-line" id="resultLine" style="margin-right:auto"></span>
         </div>
@@ -479,10 +479,30 @@ td.dim.ph{font-size:.72rem}
         <table class="ft"><thead><tr><th>الإيدي</th><th class="sup" style="min-width:150px">الاسم (لو في السحبة)</th><th>أول ظهور</th><th>آخر ظهور</th><th>ساعات <span class="pl">آخر 7 أيام</span></th><th>كل الساعات</th><th>انتهاء العقد</th><th></th></tr></thead>
         <tbody id="unregBody"></tbody></table>
       </div>
-      <div class="state" id="unregEmpty" style="display:none"><i class="fas fa-circle-check" style="color:var(--green)"></i><span>مفيش تنبيهات — كل الإيديهات اللي في السحبة ليها بيانات في إدارة طلبات.</span></div>
+      <div class="state" id="unregEmpty" style="display:none"><i class="fas fa-circle-check" style="color:var(--green)"></i><span>مفيش تنبيهات — كل اللي اشتغلوا في السحبة ليهم بيانات في إدارة طلبات.</span></div>
+      <div class="explain" id="unregIdle" style="border-top:none;padding-top:0"></div>
       <div class="explain"><i class="fas fa-circle-info"></i>سحبة طلبات فيها <b>الإيدي بس</b> من غير اسم. أي إيدي ظهر في السحبة ومالوش بيانات هنا بيتسجل في القايمة دي تلقائياً.
         دوس <b>إدخال البيانات</b> قدام المندوب: هيفتح سجل مخصص ليه (الإيدي متعبّي) تكتب فيه الاسم والمشرف والمقر والمتابعة وباقي البيانات —
         أول ما تحفظ بيتنقل من التنبيهات لقايمة <b>المناديب</b> ويظهر باسمه في صفحة «سحبة طلبات» والأداء.</div>
+    </section>
+    <!-- v31: مقالين واشتغلوا في السحبة -->
+    <!-- v32: المقال اللي يظهر شغال في السحبة بيرجع «شغال» تلقائي مع رفع السحبة -->
+    <section class="panel unreg-panel" id="autoBack" style="margin-top:16px">
+      <div class="an-head"><h3><i class="fas fa-user-check" style="color:var(--green)"></i> اترجعوا «شغال» تلقائي</h3><small><span id="autoBackN">0</span> مندوب · آخر 30 يوم</small></div>
+      <div class="f-scroll an-scroll" style="border:none;border-radius:0">
+        <table class="ft"><thead><tr><th>الإيدي</th><th class="sup" style="min-width:150px">الاسم</th><th>المقر · المشرف</th><th>آخر يوم عمل كان مسجّل</th><th>اشتغل يوم</th><th>نهاية العقد</th><th>اتعمل إمتى</th><th></th></tr></thead>
+        <tbody id="autoBackBody"></tbody></table>
+      </div>
+      <div class="state" id="autoBackEmpty" style="display:none"><i class="fas fa-circle-check" style="color:var(--green)"></i><span>مفيش حد اترجع شغال في آخر 30 يوم.</span></div>
+      <div class="explain"><i class="fas fa-circle-info"></i>أول ما تترفع سحبة، أي مندوب متسجل <b>إقالة</b> وظهر له شغل فيها بعد آخر يوم عمل مسجّل له، السيستم بيرجّعه <b>شغال</b> لوحده، وبيمسح «آخر يوم عمل»، وبياخد <b>تاريخ نهاية العقد</b> من السحبة. القايمة دي للعلم بس، مش محتاجة منك حاجة.</div>
+    </section>
+    <section class="panel unreg-panel" id="leftw" style="margin-top:16px;display:none">
+      <div class="an-head"><h3><i class="fas fa-user-xmark"></i> متسجلين إقالة واشتغلوا (من سحبة قديمة)</h3><button class="btn btn-primary btn-sm" id="leftwFix"><i class="fas fa-user-check"></i> رجّعهم شغالين</button></div>
+      <div class="f-scroll an-scroll" style="border:none;border-radius:0">
+        <table class="ft"><thead><tr><th>الإيدي</th><th class="sup" style="min-width:150px">الاسم</th><th>المقر · المشرف</th><th>آخر يوم عمل مسجّل</th><th>آخر شغل في السحبة</th><th>أيام شغل بعدها</th><th>ساعات بعدها</th><th></th></tr></thead>
+        <tbody id="leftwBody"></tbody></table>
+      </div>
+      <div class="explain"><i class="fas fa-circle-info"></i>دول اشتغلوا في سحبة اترفعت قبل التحديث ده (<span id="leftwN">0</span> مندوب). دوس <b>رجّعهم شغالين</b> مرة واحدة ويتظبطوا زي الباقي.</div>
     </section>
     </div>
 
@@ -552,6 +572,7 @@ td.dim.ph{font-size:.72rem}
       <div class="field"><label>المتابعة (تلقائي)</label><input class="inp der" id="f_followUp" readonly tabindex="-1"></div>
       <div class="field"><label>تاريخ آخر يوم عمل</label><input class="inp ltr" type="date" id="f_lastWorkDate"></div>
       <div class="field"><label>تاريخ العقد</label><input class="inp ltr" type="date" id="f_contractDate"></div>
+      <div class="field"><label>تاريخ نهاية العقد (بيتحدّث من السحبة)</label><input class="inp ltr" type="date" id="f_contractEnd"></div>
       <div class="field"><label>رقم البطاقة (14 رقم)</label><input class="inp ltr" id="f_nationalId" inputmode="numeric" maxlength="14"></div>
     </div>
     <div class="err-line" id="editErr"></div>
@@ -680,12 +701,12 @@ const fmt = n => Math.round(n).toLocaleString('en-US');   // دايماً أرق
 // ✅ [FIX-001] — تم توحيد isLeft مع db.js (كان ناقص terminat/fired/left) عشان يمنع فروقات الأعداد بين الصفحات
 const isLeft = c => DB.isLeft(c);
 
-const FIELDS = ['id','name','vehicle','zone','phone','supervisor','areaManager','status','hub','lastWorkDate','followUp','governorate','contractDate','nationalId','office'];
+const FIELDS = ['id','name','vehicle','zone','phone','supervisor','areaManager','status','hub','lastWorkDate','followUp','governorate','contractDate','nationalId','office','contractEnd'];
 const COLS = [
   { k:'id', l:'الإيدي', cls:'mono' }, { k:'name', l:'إسم الطيار', cls:'nm' }, { k:'status', l:'الحالة', st:1 },
   { k:'vehicle', l:'المركبة' }, { k:'zone', l:'الزون' }, { k:'hub', l:'المقر' }, { k:'supervisor', l:'المشرف' },
   { k:'areaManager', l:'مدير المقر' }, { k:'phone', l:'التليفون', cls:'mono', ph:1 }, { k:'governorate', l:'المحافظة' },
-  { k:'followUp', l:'المتابعة' }, { k:'contractDate', l:'تاريخ العقد', dt:1 }, { k:'lastWorkDate', l:'آخر يوم عمل', dt:1 },
+  { k:'followUp', l:'المتابعة' }, { k:'contractDate', l:'تاريخ العقد', dt:1 }, { k:'contractEnd', l:'نهاية العقد', dt:1 }, { k:'lastWorkDate', l:'آخر يوم عمل', dt:1 },
   { k:'nationalId', l:'رقم البطاقة', cls:'mono' }, { k:'office', l:'المكتب' }
 ];
 // أعمدة محسوبة من السحبة (مش متخزنة في السجل)
@@ -742,6 +763,7 @@ function computeActivity(){
     H7.set(id, h7); D7.set(id, d7); LAST.set(id, last); TOTAL.set(id, tot);
   });
   WORKED = w;
+  computeLeftWorked();
   VCOLS[1].l = 'ساعات ' + PL();
   document.querySelectorAll('.pl').forEach(e => e.textContent = PL());
   const sel = $('fRange'); if (sel) sel.value = String(RANGE);
@@ -755,6 +777,18 @@ function setRange(v){
   if (OT[TAB]) renderOrg(); if (TAB === 'alerts' && typeof renderUnreg === 'function') renderUnreg();
 }
 const isIdle = c => DAYS_N > 0 && !isLeft(c) && !WORKED.has(String(c.id).trim());
+// v31: مندوب مسجّل «إقالة» وظهر له شغل في السحبة (بعد آخر يوم عمل مسجّل له، ولو مفيش تاريخ: أي شغل) — بيظهر في التنبيهات وملاحظات الجودة
+let LEFTW = [];
+function computeLeftWorked(){
+  const byId = new Map(DH.map(r => [String(r.empId).trim(), r]));
+  LEFTW = ALL.filter(c => isLeft(c)).map(c => {
+    const id = String(c.id).trim(), r = byId.get(id); if (!r) return null;
+    const after = clean(c.lastWorkDate); let days = 0, hrs = 0, first = '', last = '';
+    Object.entries(r.hours || {}).forEach(([d, v]) => { const h = DB.hoursOf(v); if (!(h > 0) || (after && d <= after)) return; days++; hrs += h; if (!first || d < first) first = d; if (d > last) last = d; });
+    return days ? { c, id, days, hrs, first, last } : null;
+  }).filter(Boolean).sort((a, b) => b.last.localeCompare(a.last) || b.hrs - a.hrs);
+  DB.setLeftWorked(LEFTW.map(x => x.id));
+}
 async function loadWorked(){
   try {
     const [dh, rc] = await Promise.all([DB.getList('dailyHours'), DB.getList('reportCouriers')]);
@@ -768,6 +802,7 @@ function deriveAll(){ const S = STR(); if (!S.has) return; ALL.forEach(c => { co
 async function loadData(manual){
   try {
     ALL = await fetchList();
+    try { AUTOB = await DB.getList('autoReactivated'); } catch (e) { AUTOB = []; }
     await loadWorked();
     try { const f = await DB.get(FLEET, {}); FLEET_MAP = f && typeof f === 'object' && !Array.isArray(f) ? f : {}; } catch (e) { FLEET_MAP = {}; }
     try { DB.applySettings(await DB.get('fleetSettings', {})); } catch (e) { /* ignore */ }
@@ -835,7 +870,7 @@ function clearFilters(){ $('q').value = ''; ['fStatus','fHub','fSup','fVeh','fGo
 let qt; $('q').addEventListener('input', () => { clearTimeout(qt); qt = setTimeout(applyFilters, 180); });
 
 /* ---------- العرض ---------- */
-function renderKpi(){
+function renderKpi(){ computeLeftWorked();
   const notLeft = ALL.filter(c => !isLeft(c)), active = notLeft.filter(c => !isIdle(c));   // شغال = مش مقال + ظهر في الشيت
   const kind = k => active.filter(c => DB.vehKind(c) === k).length;
   $('kTotal').textContent = fmt(ALL.length);
@@ -984,25 +1019,64 @@ $('fixBody').addEventListener('click', e => { const b = e.target.closest('button
 let FIX_BACK = false;
 function renderUnreg(){
   const have = new Set(ALL.map(c => String(c.id).trim()));
-  UNREG = RC.filter(r => r && r.id != null && !have.has(String(r.id).trim()))
-    .map(r => ({ ...r, id: String(r.id).trim(), h7: H7.get(String(r.id).trim()) || 0, tot: TOTAL.get(String(r.id).trim()) || 0 }))
+  // v31: اللي ظهروا في السحبة من غير ولا ساعة شغل مش محتاجين تسجيل — التنبيه للي اشتغلوا بس
+  const allUn = RC.filter(r => r && r.id != null && !have.has(String(r.id).trim()))
+    .map(r => ({ ...r, id: String(r.id).trim(), h7: H7.get(String(r.id).trim()) || 0, tot: TOTAL.get(String(r.id).trim()) || 0 }));
+  UNREG = allUn.filter(r => r.tot > 0)
     .sort((a, b) => b.h7 - a.h7 || b.tot - a.tot || String(b.lastDate || '').localeCompare(String(a.lastDate || '')));
+  const idle = allUn.length - UNREG.length;
   $('kUnreg').textContent = fmt(UNREG.length);
-  $('tn_alerts').textContent = fmt(UNREG.length); $('tn_couriers').textContent = fmt(ALL.length);
+  $('tn_alerts').textContent = fmt(UNREG.length + LEFTW.length); $('tn_couriers').textContent = fmt(ALL.length);
   $('unregEmpty').style.display = UNREG.length ? 'none' : '';
-  $('alBanner').classList.toggle('show', UNREG.length > 0 && TAB !== 'alerts');
-  $('alBannerTxt').textContent = `فيه ${fmt(UNREG.length)} مندوب ظهروا في السحبة ومالهمش بيانات في إدارة طلبات — ساعاتهم مش بتتحسب على أي مشرف أو مقر لحد ما تدخل بياناتهم.`;
+  $('unregIdle').textContent = idle ? `فيه كمان ${fmt(idle)} إيدي ظهروا في السحبة من غير ولا ساعة شغل، فمش محتاجين تسجيل.` : '';
+  $('alBanner').classList.toggle('show', (UNREG.length + LEFTW.length) > 0 && TAB !== 'alerts');
+  $('alBannerTxt').textContent = [UNREG.length ? `${fmt(UNREG.length)} مندوب اشتغلوا في السحبة ومالهمش بيانات في إدارة طلبات` : '',
+    LEFTW.length ? `${fmt(LEFTW.length)} مندوب متسجلين إقالة واشتغلوا في السحبة` : ''].filter(Boolean).join(' · ') + '.';
+  renderLeftW();
   const h = v => (Math.round(v * 10) / 10).toLocaleString('en-US');
   $('unregBody').innerHTML = UNREG.map(r => `<tr><td class="n">${esc(r.id)}</td><td class="sup" style="direction:ltr;text-align:right">${esc(r.name || '—')}</td>
     <td class="n mut">${esc(showDate(r.firstDate || ''))}</td><td class="n">${esc(showDate(r.lastDate || ''))}</td>
     <td class="n ${r.h7 ? '' : 'zero'}">${h(r.h7)}</td><td class="n mut">${h(r.tot)}</td><td class="n mut">${esc(r.contractEnd ? showDate(r.contractEnd) : '—')}</td>
     <td><button class="btn btn-primary btn-sm" data-add="${esc(r.id)}"><i class="fas fa-user-pen"></i> إدخال البيانات</button></td></tr>`).join('');
 }
+function renderLeftW(){
+  const h = v => (Math.round(v * 10) / 10).toLocaleString('en-US');
+  $('leftwN').textContent = fmt(LEFTW.length);
+  $('leftw').style.display = LEFTW.length ? '' : 'none';
+  $('leftwBody').innerHTML = LEFTW.map(x => `<tr><td class="n">${esc(x.id)}</td><td class="sup">${esc(x.c.name || '—')}</td><td class="mut">${esc([x.c.hub, x.c.supervisor].filter(Boolean).join(' · ') || '—')}</td>
+    <td class="n mut">${esc(x.c.lastWorkDate ? showDate(x.c.lastWorkDate) : '—')}</td><td class="n">${esc(showDate(x.last))}</td><td class="n">${fmt(x.days)}</td><td class="n">${h(x.hrs)}</td>
+    <td><div class="act"><button class="v" title="عرض كل البيانات" data-lv="${esc(x.id)}"><i class="fas fa-eye"></i></button><button class="e" title="تعديل" data-le="${esc(x.id)}"><i class="fas fa-pen"></i></button></div></td></tr>`).join('');
+  renderAutoBack();
+}
+let AUTOB = [];
+function renderAutoBack(){
+  const from = new Date(Date.now() - 30 * 864e5).toISOString();
+  const L = (AUTOB || []).filter(x => x && String(x.at || '') >= from);
+  $('autoBackN').textContent = fmt(L.length);
+  $('autoBackEmpty').style.display = L.length ? 'none' : '';
+  $('autoBackBody').innerHTML = L.map(x => `<tr><td class="n">${esc(x.id)}</td><td class="sup">${esc(x.name || '—')}</td><td class="mut">${esc([x.hub, x.supervisor].filter(Boolean).join(' · ') || '—')}</td>
+    <td class="n mut">${esc(x.oldLastWorkDate ? showDate(x.oldLastWorkDate) : '—')}</td><td class="n">${esc(showDate(x.workedOn || ''))}</td><td class="n">${esc(x.contractEnd ? showDate(x.contractEnd) : '—')}</td>
+    <td class="n mut">${esc(showDate(String(x.at || '').slice(0, 10)))}${x.src ? ' · ' + esc(x.src) : ''}</td>
+    <td><div class="act"><button class="v" title="عرض كل البيانات" data-lv="${esc(x.id)}"><i class="fas fa-eye"></i></button></div></td></tr>`).join('');
+}
+$('autoBackBody').addEventListener('click', e => { const v = e.target.closest('[data-lv]'); if (v && ALL.some(c => String(c.id).trim() === v.dataset.lv)) openView(v.dataset.lv); });
+$('leftwFix').addEventListener('click', async () => {
+  const b = $('leftwFix'); b.disabled = true;
+  try {
+    const rc = new Map(RC.map(r => [String(r.id).trim(), r]));
+    const items = LEFTW.map(x => ({ id: x.id, last: x.last, contractEnd: (rc.get(x.id) || {}).contractEnd || '' }));
+    const res = await DB.reactivate(items, 'من التنبيهات');
+    toast(`رجّعنا ${fmt(res.reactivated.length)} مندوب لـ «شغال»`);
+    await loadData(true);
+  } catch (e) { toast(e.message, 'error'); }
+  b.disabled = false;
+});
+$('leftwBody').addEventListener('click', e => { const v = e.target.closest('[data-lv]'), ed = e.target.closest('[data-le]'); if (v) openView(v.dataset.lv); if (ed) openEdit(ed.dataset.le); });
 $('unregBody').addEventListener('click', e => { const b = e.target.closest('button[data-add]'); if (b) openEdit(null, recFromReport(b.dataset.add)); });
 function recFromReport(id){
   const r = RC.find(x => String(x.id).trim() === String(id)) || { id };
   return { id: String(id), name: r.name || '', vehicle: r.vehicle || '', zone: r.zone || '', phone: r.phone || '', governorate: r.governorate || '',
-    supervisor: r.supervisor ? DB.canonSup(r.supervisor) : '', hub: r.hub || '', status: 'شغال' };
+    supervisor: r.supervisor ? DB.canonSup(r.supervisor) : '', hub: r.hub || '', contractEnd: r.contractEnd || '', status: 'شغال' };
 }
 async function addAllUnreg(){
   if (!UNREG.length) return;
@@ -1088,7 +1162,7 @@ function openEdit(id, pre){
     let v = c ? clean(c[k]) : pre ? clean(pre[k]) : '';
     if (k === 'status') v = c ? (isLeft(c) ? 'اقاله' : 'شغال') : 'شغال';
     if (k === 'phone' && v) v = DB.normPhone(v).v.replace(/^20/, '0');
-    if ((k === 'lastWorkDate' || k === 'contractDate') && !/^\d{4}-\d{2}-\d{2}$/.test(v)) v = '';
+    if ((k === 'lastWorkDate' || k === 'contractDate' || k === 'contractEnd') && !/^\d{4}-\d{2}-\d{2}$/.test(v)) v = '';
     $('f_' + k).value = v;
   });
   courierZoneChanged(clean(src.supervisor), clean(src.office));
@@ -1171,6 +1245,7 @@ const ALIASES = {
   lastWorkDate: ['تاريخاخريومعمل','اخريومعمل'],
   followUp: ['المتابعه','متابعه'],
   governorate: ['المحافظه','محافظه','governorate'],
+  contractEnd: ['تاريخنهايهالعقد','نهايهالعقد','تاريخانتهاءالعقد','انتهاءالعقد','contractend','contractenddate'],
   contractDate: ['تاريخالعقد','العقد'],
   nationalId: ['رقمالبطاقه','البطاقه','الرقمالقومي','رقمقومي','nationalid'],
   office: ['المكتب','office']
@@ -1240,7 +1315,7 @@ function rowsToCouriers(rows){
     const rec = {};
     Object.keys(map).forEach(f => {
       const raw = r[map[f]];
-      rec[f] = (f === 'lastWorkDate' || f === 'contractDate') && typeof raw === 'number' ? serialToIso(raw) : cleanCell(raw);
+      rec[f] = (f === 'lastWorkDate' || f === 'contractDate' || f === 'contractEnd') && typeof raw === 'number' ? serialToIso(raw) : cleanCell(raw);
     });
     if (!clean(rec.id) || !/^[\w.-]+$/.test(clean(rec.id).replace(/\s+/g, ''))) { if (Object.values(rec).some(Boolean)) skipped++; return; }
     const t = DB.tidyCourier(rec);                 // تنسيق كامل لكل صف
@@ -1786,14 +1861,14 @@ async function exportAll(){
   });
   ['ops', 'perf'].forEach(t => sheets.push({ name: SH[t], rows: head(t, ['الكود', 'الاسم', 'التليفون', 'بيتحاسب على', 'ملاحظات']).concat(LIST[t].map(r => [r._code, r.name, DB.fmtPhone(r.phone || ''), oval(r, '_scope'), r.note || ''])) }));
   // المناديب
-  const CH = ['الإيدي', 'إسم الطيار', 'الحالة', 'المركبة', 'كود الزون', 'الزون', 'كود المقر', 'المقر', 'كود المحافظة', 'المحافظة', 'كود المشرف', 'المشرف', 'كود المكتب', 'المكتب', 'كود المتابعة', 'المتابعة', 'مدير المقر', 'التليفون', 'رقم البطاقة', 'تاريخ العقد', 'آخر يوم عمل', 'آخر ظهور في السحبة', 'ساعات ' + PL()];
+  const CH = ['الإيدي', 'إسم الطيار', 'الحالة', 'المركبة', 'كود الزون', 'الزون', 'كود المقر', 'المقر', 'كود المحافظة', 'المحافظة', 'كود المشرف', 'المشرف', 'كود المكتب', 'المكتب', 'كود المتابعة', 'المتابعة', 'مدير المقر', 'التليفون', 'رقم البطاقة', 'تاريخ العقد', 'نهاية العقد', 'آخر يوم عمل', 'آخر ظهور في السحبة', 'ساعات ' + PL()];
   const cr = [[`المناديب (${fmt(ALL.length)})`], CH];
   ALL.slice().sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'ar')).forEach(c => {
     const z = find('zone', c.zone), hub = c.hub || (z && z.hub) || '', gov = c.governorate || (find('hub', hub) || {}).governorate || '';
     cr.push([clean(c.id), clean(c.name), isLeft(c) ? 'إقالة' : isIdle(c) ? 'مش شغال' : 'شغال', clean(c.vehicle),
       ref('zone', c.zone), clean(c.zone), ref('hub', hub), clean(hub), ref('governorate', gov), clean(gov),
       ref('supervisor', c.supervisor), clean(c.supervisor), ref('office', c.office), clean(c.office), ref('followup', c.followUp), clean(c.followUp),
-      clean(c.areaManager), DB.fmtPhone(c.phone || ''), clean(c.nationalId), showDate(c.contractDate) || '', showDate(c.lastWorkDate) || '',
+      clean(c.areaManager), DB.fmtPhone(c.phone || ''), clean(c.nationalId), showDate(c.contractDate) || '', showDate(c.contractEnd) || '', showDate(c.lastWorkDate) || '',
       vget(c, '_last') ? showDate(vget(c, '_last')) : '', num(vget(c, '_h7'))]);
   });
   sheets.push({ name: 'المناديب', rows: cr });
@@ -1946,7 +2021,7 @@ function handleHash(){
 }
 window.addEventListener('focus', () => { if (ME && !document.querySelector('.modal.show')) loadData(); });
 // أي تعديل من صفحة حصة المشرفين (أو جهاز تاني) بيظهر هنا فوراً
-DB.onChange(['couriers', 'supervisorFleet', 'dailyHours', 'reportCouriers', 'orgUnits'], async () => {
+DB.onChange(['couriers', 'supervisorFleet', 'dailyHours', 'reportCouriers', 'orgUnits', 'autoReactivated'], async () => {
   if (!ME || document.querySelector('.modal.show')) return;
   await loadData(); toast('اتحدّثت البيانات من صفحة/جهاز تاني', 'info');
 });

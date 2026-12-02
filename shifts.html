@@ -14,8 +14,8 @@
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="./icons/favicon.png">
 <title>سحبة طلبات — إدارة شركة طلبات - شركة أباتشي</title>
-<link href="./vendor/fonts/g.css" rel="stylesheet">
-<link rel="stylesheet" href="./vendor/fa/css/all.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Orbitron:wght@600;800;900&family=JetBrains+Mono:wght@700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 <style>
 
 :root{
@@ -469,7 +469,9 @@ td.dim.ph{font-size:.72rem}
       <section class="panel"><div class="an-head"><h3><i class="fas fa-gauge-simple-low"></i> أقل توصيلات في الساعة</h3></div><div class="al-list" id="alUtr"></div>
         <div class="explain"><i class="fas fa-circle-info"></i>قاعد ساعات كتير وبيوصّل قليل.</div></section>
       <section class="panel"><div class="an-head"><h3><i class="fas fa-triangle-exclamation" style="color:#f59e0b"></i> في السحبة ومش في إدارة طلبات</h3><a class="btn btn-ghost btn-sm" href="./couriers.html#alerts">إدخال بياناتهم</a></div><div class="al-list" id="alUnreg"></div>
-        <div class="explain"><i class="fas fa-circle-info"></i>إيدي في السحبة ومالوش بيانات. سجّله عشان ساعاته تتحسب على مشرفه ومقره.</div></section>
+        <div class="explain"><i class="fas fa-circle-info"></i>إيدي اشتغل فعلاً في السحبة (ساعات أكتر من صفر) ومالوش بيانات. سجّله عشان ساعاته تتحسب على مشرفه ومقره.</div></section>
+      <section class="panel"><div class="an-head"><h3><i class="fas fa-user-xmark" style="color:#ef4444"></i> متسجلين إقالة واشتغلوا</h3><a class="btn btn-ghost btn-sm" href="./couriers.html#alerts">راجع بياناتهم</a></div><div class="al-list" id="alLeft"></div>
+        <div class="explain"><i class="fas fa-circle-info"></i>من سحبة اترفعت قبل التحديث. أي سحبة جديدة بترجّع المقال اللي اشتغل لـ «شغال» تلقائي. ولو ظهر حد هنا، دوس «راجع بياناتهم» وبعدين «رجّعهم شغالين».</div></section>
     </div>
 
     <!-- جدول المناديب -->
@@ -545,6 +547,7 @@ function info(id){
   const veh = DB.vehKind(c) || DB.vehKind(r);
   return {
     reg: !!c,
+    left: !!c && DB.isLeft(c), lwd: clean(c && c.lastWorkDate),
     name: clean(c && c.name) || clean(r.name) || id,
     hub: clean(c && c.hub) || UNREG,
     sup: c && clean(c.supervisor) ? DB.canonSup(c.supervisor) : UNREG,
@@ -741,7 +744,10 @@ function renderAlerts(R){
   alist('alNoShow', PER.filter(x => x.noShow > 0).sort((a, b) => b.noShow - a.noShow || (b.noShowRate - a.noShowRate)), x => `${fmt(x.noShow)} شيفت · ${pc(x.noShowRate)}`);
   alist('alCommit', PER.filter(x => x.planned >= 8 && x.commit != null && x.commit < .8).sort((a, b) => a.commit - b.commit), x => `${pc(x.commit)} · ${fh(x.worked)}/${fh(x.planned)}س`);
   alist('alUtr', PER.filter(x => x.worked >= 10 && x.utr != null).sort((a, b) => a.utr - b.utr), x => `${f2(x.utr)} توصيلة/س`);
-  alist('alUnreg', PER.filter(x => !x.I.reg).sort((a, b) => b.worked - a.worked), x => `${fh(x.worked)} س`);
+  alist('alUnreg', PER.filter(x => !x.I.reg && x.worked > 0).sort((a, b) => b.worked - a.worked), x => `${fh(x.worked)} س`);
+  // v31: متسجّل «إقالة» واشتغل في السحبة بعد آخر يوم عمل مسجّل له
+  const LW = PER.filter(x => x.I.left).map(x => { const rs = R.filter(r => r.id === x.key && r.worked > 0 && (!x.I.lwd || r.date > x.I.lwd)); return rs.length ? { ...x, lwH: rs.reduce((a, r) => a + r.worked, 0), lwD: rs.length } : null; }).filter(Boolean).sort((a, b) => b.lwH - a.lwH);
+  alist('alLeft', LW, x => `${fmt(x.lwD)} يوم · ${fh(x.lwH)} س`);
 }
 document.addEventListener('click', e => { const it = e.target.closest('.al-it, tr[data-id]'); if (it && it.dataset.id) openCourier(it.dataset.id); });
 
@@ -811,7 +817,9 @@ $('fRange').addEventListener('change', () => { $('customBox').style.display = $(
 ['fFrom','fTo'].forEach(i => $(i).addEventListener('change', () => { if ($('fFrom').value && $('fTo').value) loadPeriod(); }));
 ['fHub','fSup','fVeh','fReg'].forEach(i => $(i).addEventListener('change', render));
 async function uploaded(r){
-  toast(`اتحفظت السحبة: ${fmt(r.rows)} صف في ${fmt(r.days)} يوم`);
+  const a = r.auto || {}, nb = (a.reactivated || []).length;
+  toast(`اتحفظت السحبة: ${fmt(r.rows)} صف في ${fmt(r.days)} يوم` + (nb ? ` — ورجّعنا ${fmt(nb)} مندوب متسجلين إقالة لـ «شغال» لأنهم اشتغلوا (تفاصيلهم في تنبيهات إدارة طلبات)` : '') + (a.contractEnd ? ` — واتحدّث تاريخ نهاية العقد لـ ${fmt(a.contractEnd)} مندوب` : ''));
+  if (nb) setTimeout(() => clearTimeout(window._tt), 50), setTimeout(() => $('toast').classList.remove('show'), 9000);
   $('fRange').value = r.days > 1 ? (r.days <= 7 ? '7' : r.days <= 14 ? '14' : '30') : '1';
   await loadAll();
 }
