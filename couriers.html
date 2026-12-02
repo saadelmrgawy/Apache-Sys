@@ -14,8 +14,8 @@
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="./icons/favicon.png">
 <title>إدارة طلبات — إدارة شركة طلبات - شركة أباتشي</title>
-<link href="./vendor/fonts/g.css" rel="stylesheet">
-<link rel="stylesheet" href="./vendor/fa/css/all.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Orbitron:wght@600;800;900&family=JetBrains+Mono:wght@700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 <style>
 :root{
   --apache-yellow:#FFC72C;--apache-yellow-dark:#E0A800;--apache-red:#D22630;--apache-red-light:#FF1A1A;
@@ -1251,6 +1251,9 @@ function rowsToCouriers(rows){
   return { recs: [...out.values()], fields: Object.keys(map), skipped, dups, headerFound: hdr >= 0, fleet, fx: fxT };
 }
 
+// v31: في الاستيراد بس — المندوب الشغال اللي ملوش مشرف ولا مكتب بيدخل (الزون لازم يبقى متسجل)،
+// وبيظهر «بدون مشرف» في «محتاج استكمال» وفلتر ملاحظات الجودة لحد ما يتكمّل
+const impErrs = errs => errs.filter(e => e !== 'اختار المشرف أو المكتب');
 let IMP = null;
 function openImport(){
   IMP = null; $('impText').value = ''; $('impFile').value = ''; $('impErr').textContent = '';
@@ -1277,7 +1280,8 @@ function analyze(rows){
       }
       if (isLeft(x)) { const zi = Struct.zoneInfo(S, x.zone); good.push(zi ? { ...x, ...zi } : x); return; }   // المقالين بيدخلوا زي ما هم
       const c = Struct.courier(S, x);
-      if (c.errs.length) bad.push({ rec: x, errs: c.errs }); else good.push(c.rec);
+      const errs = impErrs(c.errs);
+      if (errs.length) bad.push({ rec: x, errs }); else good.push(c.rec);
     });
     r.recs = good; r.bad = bad; r.both = both;
   }
@@ -1347,7 +1351,7 @@ async function applyCoverFix(){
     renderOrgCounts(); renderSteps();
     const back = IMP.recs.concat(IMP.bad.map(b => b.rec));
     const S = STR(), good = [], bad = [];
-    back.forEach(x => { if (isLeft(x)) { good.push(x); return; } const c = Struct.courier(S, x); if (c.errs.length) bad.push({ rec: x, errs: c.errs }); else good.push(c.rec); });
+    back.forEach(x => { if (isLeft(x)) { good.push(x); return; } const c = Struct.courier(S, x), errs = impErrs(c.errs); if (errs.length) bad.push({ rec: x, errs }); else good.push(c.rec); });
     IMP.recs = good; IMP.bad = bad; renderImpBad(IMP);
     const have = new Set(ALL.map(c => String(c.id))), upd = good.filter(x => have.has(x.id)).length;
     $('pNew').textContent = fmt(good.length - upd); $('pUpd').textContent = fmt(upd); $('impGo').disabled = !good.length;
@@ -1371,7 +1375,7 @@ $('impFile').addEventListener('change', async e => {
   $('impErr').textContent = '';
   try {
     if (/\.xlsx?$/i.test(f.name)) {
-      if (!window.XLSX) await loadScript('./vendor/xlsx.full.min.js');
+      if (!window.XLSX) await loadScript('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js');
       const buf = await f.arrayBuffer();
       // التاب اللي فيه أكتر عناوين من عناوين السجل (لو الملف فيه أكتر من تاب)
       const heads = XLSX.read(buf, { type: 'array', sheetRows: 6 });
@@ -1879,7 +1883,7 @@ $('oiFile').addEventListener('change', async e => {
   $('oiErr').textContent = ''; $('oiPick').textContent = f.name;
   try {
     if (/\.(xlsx|xlsm|xls)$/i.test(f.name)) {
-      if (!window.XLSX) await loadScript('./vendor/xlsx.full.min.js');
+      if (!window.XLSX) await loadScript('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js');
       const buf = await f.arrayBuffer();
       const heads = XLSX.read(buf, { type: 'array', sheetRows: 6 }), own = new Set(OT[TAB].aliases.map(hn));
       // الأولوية: تاب data، وبعدين أي تاب فيه عمود الجهة، وبعدين أول تاب
