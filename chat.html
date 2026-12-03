@@ -305,6 +305,22 @@ body{overflow:hidden}
 .rcb .no{border-color:rgba(255,26,26,.45);color:#ff6b6b;background:rgba(255,26,26,.07)}
 .rcb button:disabled{opacity:.5}
 .rcb .done{color:#34d399;font-weight:800;font-size:.78rem;align-self:center}
+/* v41: تفاعلات الإيموجي + مكتبة الإيموجي */
+.rxs{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.rxs button{display:inline-flex;align-items:center;gap:3px;padding:1px 7px;border-radius:12px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);font-size:.8rem;color:#ddd;cursor:pointer;line-height:1.5}
+.rxs button b{font-size:.66rem;font-weight:600;color:#bbb}
+.rxs button.me{background:rgba(255,199,44,.14);border-color:rgba(255,199,44,.5)}
+.rxq{display:flex;gap:2px;justify-content:space-between;padding:8px 10px;border-bottom:1px solid var(--apache-border)}
+.rxq button{font-size:1.45rem;padding:4px 6px;border-radius:10px;cursor:pointer;line-height:1}
+.rxq button:hover,.rxq button.on{background:rgba(255,199,44,.15)}
+.rxq button.more{font-size:1rem;color:#aaa;width:38px}
+.emo-tabs{display:flex;gap:2px;overflow-x:auto;padding:6px 8px;border-bottom:1px solid var(--apache-border)}
+.emo-tabs button{font-size:1.15rem;padding:5px 8px;border-radius:8px;cursor:pointer;flex:0 0 auto}
+.emo-tabs button.on{background:rgba(255,199,44,.15)}
+.emo-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(40px,1fr));gap:2px;padding:8px;max-height:46vh;overflow-y:auto}
+.emo-g button{font-size:1.45rem;padding:5px 0;border-radius:8px;cursor:pointer;line-height:1.2}
+.emo-g button:hover{background:rgba(255,255,255,.06)}
+.emo-g .lbl{grid-column:1/-1;font-size:.7rem;color:#888;padding:4px 2px 0}
 .rcb .done.old{color:#9ca3af}
 </style>
 <link rel="stylesheet" href="compact.css">
@@ -358,6 +374,18 @@ body{overflow:hidden}
   </div>
 </aside>
 <script>/* v38: حساب نظام الاستقطاب بيشوف قايمة الاستقطاب بس */
+// v41: حساب الموظف (أو اللي مالوش نظام التشغيل): قايمة بسيطة
+(function () {
+  let u = null; try { u = (JSON.parse(sessionStorage.getItem('apache_hr_session')) || {}).user; } catch (e) {}
+  if (!u || u.role === 'recruit' || u.role === 'admin' || (u.role !== 'emp' && (u.systems || []).includes('ops'))) return;
+  const L = [['systems.html?pick=1', 'fa-table-cells-large', 'أنظمتي'], (u.role === 'emp' || u.hrSelf) ? ['hr/me.html', 'fa-id-card', 'صفحتي'] : null, ['chat.html', 'fa-comments', 'الشات'], ['team.html', 'fa-address-card', 'فريق العمل']].filter(Boolean);
+  window.APP_NAV_ITEMS = L.map(x => [x[0], x[1], x[2]]);
+  const sb = document.getElementById('sidebar');
+  sb.querySelectorAll('.nav-label, a.nav-item').forEach(x => x.remove());
+  const foot = sb.querySelector('.sidebar-foot');
+  foot.insertAdjacentHTML('beforebegin', '<div class="nav-label">أباتشي</div>' + L.map(x => '<a href="./' + x[0] + '" class="nav-item v-ok"><i class="fas ' + x[1] + '"></i><span>' + x[2] + '</span></a>').join('')
+    + '<a href="./index.html" class="nav-item v-ok" onclick="logout(event)"><i class="fas fa-right-from-bracket"></i><span>تسجيل الخروج</span></a>');
+})();
 (function () {
   let u = null; try { u = (JSON.parse(sessionStorage.getItem('apache_hr_session')) || {}).user; } catch (e) {}
   if (!u || u.role !== 'recruit') return;
@@ -389,7 +417,7 @@ body{overflow:hidden}
         <div class="srch"><input id="q" placeholder="دوّر في المحادثات" autocomplete="off"><i class="fas fa-magnifying-glass"></i></div>
         <button class="ib y" id="bNew" title="محادثة جديدة"><i class="fas fa-pen-to-square"></i></button>
         <button class="ib" id="bGroup" title="جروب جديد"><i class="fas fa-users"></i></button>
-        <button class="ib" id="bAnn" title="إعلان لكل اللي تحتك" style="display:none"><i class="fas fa-bullhorn"></i></button>
+        <button class="ib" id="bAnn" title="الإعلام العام (لكل الشركة)" style="display:none"><i class="fas fa-bullhorn"></i></button>
       </div>
       <div class="l-tabs" id="ltabs"><b class="on" data-f="all">الكل</b><b data-f="unread">غير مقروء<span class="n" id="nU"></span></b><b data-f="group">جروبات</b><b data-f="sys">تنبيهات</b></div>
       <div id="nbar"></div>
@@ -411,6 +439,7 @@ body{overflow:hidden}
 <script src="storage.js"></script>
 <script src="auth.js"></script>
 <script src="chat.js"></script>
+<script src="photo.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -422,11 +451,16 @@ const CACHE = new Map();   // رسايل المحادثات المفتوحة (ف
 const COLORS = ['#FFC72C', '#ff8a65', '#4fc3f7', '#81c784', '#ba68c8', '#f06292', '#4db6ac', '#ffd54f', '#7986cb', '#a1887f'];
 const colOf = id => COLORS[Math.abs(Number(id) || 0) % COLORS.length];
 const initials = n => { const p = String(n || '').trim().split(/\s+/); return (p[0] ? p[0][0] : '') + (p[1] ? p[1][0] : ''); };
+// v41: صور فريق العمل (محمية) — بتتملى لوحدها في أي أفاتار ليه صورة
+const TH = {};
+function addTh(list) { (list || []).forEach(u => { if (u && u.id && u.th) TH[u.id] = u.th; }); }
+new MutationObserver(() => { if (window.PhotoGuard) PhotoGuard.fillAvatars(document, TH); }).observe(document.documentElement, { childList: true, subtree: true });
 function avatar(o, sm) {
   if (o.k === 'sys') return `<div class="av${sm ? ' sm' : ''}" style="background:#FFC72C"><i class="fas fa-robot"></i></div>`;
   if (o.k === 'group') return `<div class="av${sm ? ' sm' : ''}" style="background:#2a2a2a;color:#FFC72C"><i class="fas fa-users"></i></div>`;
   if (o.k === 'ann') return `<div class="av${sm ? ' sm' : ''}" style="background:#D22630;color:#fff"><i class="fas fa-bullhorn"></i></div>`;
   const id = o.p || o.id;
+  if (TH[id]) return `<div class="av pg${sm ? ' sm' : ''}" data-pgid="${id}" style="background:#1d1d1d;overflow:hidden"></div>`;
   return `<div class="av${sm ? ' sm' : ''}" style="background:${colOf(id)}">${esc(initials(o.t || o.n))}${C.isOnline(id) ? '<span class="dot"></span>' : ''}</div>`;
 }
 function hm(t) { return lat(new Date(t).toLocaleTimeString('ar-EG', { hour: 'numeric', minute: '2-digit' })); }
@@ -489,7 +523,7 @@ function renderList() {
     const who = l && (c.k === 'group' || c.k === 'ann') && l.s && !mine ? esc(l.sn.split(' ')[0]) + ': ' : mine && c.k !== 'dm' ? 'أنت: ' : '';
     return `<div class="ci${c.u ? ' unr' : ''}${CUR && CUR.id === c.id ? ' on' : ''}" data-id="${c.id}">${avatar(c)}<div class="mid">
       <div class="r1"><span class="t">${esc(c.t)}</span>${c.k === 'ann' ? '<span class="kind">إعلانات</span>' : ''}<span class="tm">${listTime(c.at)}</span></div>
-      <div class="r2"><span class="p">${actTxt(c) ? `<b style="color:#25D366">${esc(actTxt(c))}</b>` : `${tick}${who}${esc(l ? l.x : c.k === 'ann' ? 'ابعت إعلان لكل اللي تحتك' : 'لسه مفيش رسايل')}`}</span>${c.mu ? '<i class="fas fa-bell-slash mu"></i>' : ''}${c.u ? `<span class="u">${c.u > 99 ? '99+' : c.u}</span>` : ''}</div></div></div>`;
+      <div class="r2"><span class="p">${actTxt(c) ? `<b style="color:#25D366">${esc(actTxt(c))}</b>` : `${tick}${who}${esc(l ? l.x : c.k === 'ann' ? 'إعلانات لكل الشركة' : 'لسه مفيش رسايل')}`}</span>${c.mu ? '<i class="fas fa-bell-slash mu"></i>' : ''}${c.u ? `<span class="u">${c.u > 99 ? '99+' : c.u}</span>` : ''}</div></div></div>`;
   }).join('');
   if (q && CONTACTS) appendContactHits(q);
 }
@@ -507,7 +541,24 @@ $('q').addEventListener('input', () => { renderList(); if ($('q').value.trim() &
 $('ltabs').addEventListener('click', e => { const b = e.target.closest('b'); if (!b) return; FILTER = b.dataset.f; $('ltabs').querySelectorAll('b').forEach(x => x.classList.toggle('on', x === b)); renderList(); });
 
 /* ---------------- جهات الاتصال ---------------- */
-async function loadContacts() { CONTACTS = await api('GET', '/api/chat/contacts'); return CONTACTS; }
+async function loadContacts() { CONTACTS = await api('GET', '/api/chat/contacts'); CONTACTS.groups.forEach(g => addTh(g.u)); if (CONVS.length) renderList(); return CONTACTS; }
+// v41: بروفايل الشخص (الاسم والمسمى والصورة المحمية)
+async function profile(uid) {
+  let u = null; (CONTACTS ? CONTACTS.groups : []).forEach(g => g.u.forEach(x => { if (x.id === uid) u = x; }));
+  if (!u && CUR && CUR.members) { const m = CUR.members.find(x => x.id === uid); if (m) u = { id: m.id, n: m.n, s: m.s, th: m.th }; }
+  if (!u) return;
+  openSheet(`<div class="sh-h"><b>${esc(u.n)}</b><button class="ib" onclick="closeSheet()"><i class="fas fa-xmark"></i></button></div><div class="sh-b" style="text-align:center">
+    <div id="pfBig" style="width:min(220px,64vw);height:min(220px,64vw);border-radius:20px;margin:6px auto 10px;background:${colOf(uid)};display:grid;place-items:center;font-size:3rem;font-weight:900;color:#000">${TH[uid] ? '' : esc(initials(u.n))}</div>
+    <b style="font-size:1.05rem">${esc(u.n)}</b><div style="color:#FFC72C;font-weight:800;font-size:.85rem;margin-top:2px">${esc(u.s || '')}</div>
+    ${u.ls != null ? `<div style="color:#888;font-size:.75rem;margin-top:4px">${seenTxt(uid, u.ls).replace(/<[^>]+>/g, '')}</div>` : ''}
+    <div style="color:#666;font-size:.68rem;margin-top:10px"><i class="fas fa-shield-halved"></i> الصورة محمية من الحفظ وتصوير الشاشة</div></div>
+    <div class="sh-f">${uid !== ME.id ? `<button class="btn btn-primary" id="pfMsg"><i class="fas fa-comment"></i> مراسلة</button>` : ''}<a class="btn btn-ghost" href="./team.html"><i class="fas fa-address-card"></i> فريق العمل</a></div>`);
+  if ($('pfMsg')) $('pfMsg').onclick = () => { closeSheet(); openDM(uid); };
+  if (TH[uid]) {
+    PhotoGuard.render($('pfBig'), TH[uid], { size: 72, mark: false });
+    try { const r = await AuthModule.call('GET', '/api/team/photo', { id: uid }); if (r.img && $('pfBig')) PhotoGuard.render($('pfBig'), r.img, { size: 480 }); } catch (e) { }
+  }
+}
 function contactRow(u, check, checked) {
   return `<div class="ct" data-u="${u.id}">${avatar({ id: u.id, n: u.n, p: u.id })}<div class="mid"><b>${esc(u.n)}</b><small>${esc(u.s)} · ${seenTxt(u.id, u.ls).replace(/<[^>]+>/g, '')}</small></div>${check ? `<input type="checkbox" value="${u.id}"${checked ? ' checked' : ''}>` : ''}</div>`;
 }
@@ -517,9 +568,9 @@ async function newChat() {
   const draw = () => {
     const q = $('cq').value.trim().toLowerCase();
     const h = CONTACTS.groups.map(g => { const us = g.u.filter(u => !q || u.n.toLowerCase().includes(q) || u.s.toLowerCase().includes(q)); return us.length ? `<div class="grp-l">${esc(g.l)} (${us.length})</div>` + us.map(u => contactRow(u)).join('') : ''; }).join('');
-    $('cl').innerHTML = h || '<div class="empty">مفيش حسابات متاحة ليك. الشات بيظهرلك اللي تحتك واللي مسؤول عنك ومدير النظام.</div>';
+    $('cl').innerHTML = (h ? '<div class="grp-l" style="color:#888">دوس على الصورة عشان تشوف البروفايل</div>' + h : '') || '<div class="empty">مفيش حسابات.</div>';
   };
-  draw(); $('cq').oninput = draw; $('cl').onclick = e => { const ct = e.target.closest('.ct'); if (ct) { closeSheet(); openDM(Number(ct.dataset.u)); } };
+  draw(); $('cq').oninput = draw; $('cl').onclick = e => { const ct = e.target.closest('.ct'); if (!ct) return; if (e.target.closest('.av')) return profile(Number(ct.dataset.u)); closeSheet(); openDM(Number(ct.dataset.u)); };
 }
 async function openDM(uid) {
   try { const r = await api('POST', '/api/chat/open', { user: uid }); $('q').value = ''; await openConv(r.id, true); }
@@ -584,6 +635,7 @@ async function openConv(id, fresh) {
   try {
     const r = await api('GET', '/api/chat/msgs', { conv: id });
     if (!CUR || CUR.id !== id) return;
+    addTh(r.members); if (r.conv.p && r.conv.pth) TH[r.conv.p] = r.conv.pth;
     CUR = { id, c: r.conv, msgs: r.msgs, extra: r.extra || [], members: r.members || [], more: r.more, pend: [], reply: null };
     CACHE.set(id, CUR);
     drawConv(); markRead();
@@ -605,8 +657,9 @@ function headSub() {
   const c = CUR.c; if (!c) return;
   let s = '';
   if (c.k === 'dm') s = seenTxt(c.p, c.ls) + (c.ps ? ' · ' + esc(c.ps) : '');
-  else if (c.k === 'sys') s = 'رسايل تلقائية من السيستم';
-  else if (c.k === 'ann') s = c.o === ME.id ? 'بتوصل لـ ' + Math.max(0, CUR.members.length - 1) + ' حساب تحتك — هما يقروا بس' : 'إعلانات — للقراية بس';
+  else if (c.k === 'sys') s = 'التنبيهات التلقائية الخاصة بيك';
+  else if (c.k === 'ann') s = c.o === 0 ? (c.can ? 'بيوصل لكل الشركة (' + Math.max(0, CUR.members.length - 1) + ' حساب) — هما يقروا بس' : 'لكل الشركة — المدير والمحرر بس اللي بيكتبوا') : c.o === ME.id ? 'بتوصل لـ ' + Math.max(0, CUR.members.length - 1) + ' حساب — هما يقروا بس' : 'إعلانات — للقراية بس';
+  else if (c.k === 'group' && c.lk) s = '🔒 مقفول — المشرفين بس بيكتبوا · ' + CUR.members.length + ' عضو';
   else s = CUR.members.map(m => m.id === ME.id ? 'أنت' : m.n.split(' ')[0]).join('، ');
   // v33: كلمة «بيتصل» اتشالت (كانت بتظهر وتختفي) — مكانها نشاط الطرف التاني: بيكتب / بيسجل صوت / بيبعت صورة
   const ac = actTxt(c);
@@ -651,7 +704,52 @@ function bubble(m, prev) {
   else if (m.k === 'f') body += `<a class="fl" href="${esc(m.f && m.f.u || '#')}" target="_blank" download="${esc(m.f && m.f.n || '')}"><i class="fas ${/pdf/.test(m.f && m.f.m) ? 'fa-file-pdf' : /sheet|excel|csv/.test(m.f && m.f.m) ? 'fa-file-excel' : /word/.test(m.f && m.f.m) ? 'fa-file-word' : 'fa-file-arrow-down'}"></i><div><b>${esc(m.f && m.f.n || 'ملف')}</b><small>${sizeTxt(m.f && m.f.z || 0)} · اضغط للتحميل</small></div></a>`;
   else body += `<div class="tx">${linkify(m.x)}</div>`;
   const pinned = (CUR.c.pins || []).includes(m.id) ? '<i class="fas fa-thumbtack" style="color:#FFC72C"></i>' : '';
-  return `<div class="b${me ? ' me' : ''}${cont ? ' cont' : ''}${m.k === 'x' ? ' x' : ''}${m.k === 'n' ? ' n' : ''}" data-id="${m.id}">${showName ? `<div class="sn" style="color:${colOf(m.s)}">${esc(nameOf(m.s))}</div>` : ''}${body}<div class="ft">${pinned}<span>${hm(m.at)}</span>${tickOf(m)}</div></div>`;
+  return `<div class="b${me ? ' me' : ''}${cont ? ' cont' : ''}${m.k === 'x' ? ' x' : ''}${m.k === 'n' ? ' n' : ''}" data-id="${m.id}">${showName ? `<div class="sn" style="color:${colOf(m.s)}">${esc(nameOf(m.s))}</div>` : ''}${body}${rxHtml(m)}<div class="ft">${pinned}<span>${hm(m.at)}</span>${tickOf(m)}</div></div>`;
+}
+/* v41: تفاعلات الإيموجي */
+const RX_QUICK = ['👍', '❤️', '😂', '😮', '😢', '🙏', '👏', '🔥'];
+const EMO = [
+  ['😀', 'وشوش', '😀 😃 😄 😁 😆 😅 🤣 😂 🙂 😉 😊 😇 🥰 😍 🤩 😘 😋 😛 😜 🤪 🤗 🤭 🤫 🤔 🤐 🤨 😐 😑 😶 😏 😒 🙄 😬 😌 😔 😪 😴 😷 🤒 🤕 🤢 🥵 🥶 😵 🤯 🤠 🥳 😎 🤓 🧐 😕 😟 🙁 😮 😯 😲 😳 🥺 😦 😧 😨 😰 😥 😢 😭 😱 😖 😣 😞 😓 😩 😫 🥱 😤 😡 😠 🤬 😈 💀 🤡 👻 👽 🤖'],
+  ['👍', 'إيدين وناس', '👍 👎 👌 ✌️ 🤞 🤟 🤘 🤙 👈 👉 👆 👇 ☝️ ✋ 🤚 🖐️ 🖖 👋 👏 🙌 👐 🤲 🤝 🙏 ✍️ 💪 🫡 👀 🧠 👨‍💼 👩‍💼 👨‍💻 🧑‍🔧 🧑‍🏫 👮 🕵️ 👷 🤵 🙋 🙆 🙅 🤷 🤦 🙇 🏃 🚶 👪 👬 👭'],
+  ['❤️', 'قلوب ورموز', '❤️ 🧡 💛 💚 💙 💜 🖤 🤍 🤎 💔 ❣️ 💕 💞 💓 💗 💖 💘 💝 💯 ✅ ☑️ ✔️ ❌ ❎ ⭕ 🛑 ⛔ 🚫 ⚠️ ❗ ❓ ‼️ ⁉️ 💤 💢 💥 💫 💦 💬 🗯️ 🔔 🔕 📌 📍 🔴 🟠 🟡 🟢 🔵 🟣 ⚫ ⚪ ⭐ 🌟 ✨ ⚡ 🔥 🎯'],
+  ['🎉', 'مناسبات', '🎉 🎊 🎈 🎁 🎂 🍰 🏆 🥇 🥈 🥉 🏅 🎖️ 🎗️ 🎀 🪅 🕌 🌙 ☪️ 🕋 🤲 📿 🎄 🎆 🎇 🧨 🪔 💐 🌹 🌷 🌸 🌺 🌻'],
+  ['🛵', 'شغل وتوصيل', '🛵 🏍️ 🚲 🚗 🚕 🚚 🚛 📦 📫 📬 🏪 🏬 🏢 🏠 🗺️ 📍 🧭 ⏰ ⏱️ ⌛ ⏳ 📅 📆 🗓️ 📊 📈 📉 📋 📝 ✏️ 📎 📂 🗂️ 💼 💰 💵 💸 💳 🧾 🪙 📱 💻 🖥️ 🖨️ 📞 ☎️ 📢 📣 🔑 🔒 🔓 🛠️ 🔧 ⚙️ 🧰 🍔 🍕 🍗 🥙 ☕ 🥤'],
+  ['☀️', 'طبيعة وجو', '☀️ 🌤️ ⛅ 🌥️ ☁️ 🌧️ ⛈️ 🌩️ ❄️ 🌬️ 🌪️ 🌫️ 🌈 ☔ 💧 🌊 🌍 🌴 🌵 🍀 🌿 🍃 🐶 🐱 🦁 🐯 🐴 🦅 🐦 🦋 🐝']
+].map(x => [x[0], x[1], x[2].split(' ')]);
+function rxHtml(m) {
+  const r = m.rx; if (!r || !r.c || m.k === 'x') return '';
+  const ks = Object.keys(r.c).filter(k => r.c[k] > 0); if (!ks.length) return '';
+  return '<div class="rxs">' + ks.map(k => `<button type="button" data-rx="${esc(k)}"${r.me === k ? ' class="me"' : ''}>${esc(k)}${r.c[k] > 1 ? '<b>' + r.c[k] + '</b>' : ''}</button>`).join('') + '</div>';
+}
+function canReact(m) { return CUR && CUR.c && CUR.c.k !== 'sys' && m && !m.pend && m.k !== 'x' && m.k !== 's'; }
+async function react(id, e) {
+  const m = byId(id); if (!canReact(m)) return;
+  try { const r = await api('POST', '/api/chat/react', { conv: CUR.id, id, e }); m.rx = r.rx; drawMsgs(); }
+  catch (er) { showToast(er.message, 'error'); }
+}
+function rxWho(id) {
+  const m = byId(id); if (!m || !m.rx) return; const w = m.rx.who || {};
+  openSheet(`<div class="sh-h"><b>التفاعلات</b><button class="ib" onclick="closeSheet()"><i class="fas fa-xmark"></i></button></div><div class="sh-b">${Object.keys(w).map(k => `<div class="grp-l">${esc(k)} · ${w[k].length}</div>` + w[k].map(n => `<div class="ct"><div class="mid"><b>${esc(n)}</b></div><span style="font-size:1.2rem">${esc(k)}</span></div>`).join('')).join('') || '<div class="empty">مفيش تفاعلات</div>'}</div>`);
+}
+// مكتبة الإيموجي: cb(emoji) — بتتفتح للتفاعل أو للكتابة
+function emojiLib(title, cb) {
+  let tab = 0;
+  const recent = () => { try { return JSON.parse(localStorage.getItem('apache_emo_rec') || '[]'); } catch (e) { return []; } };
+  const draw = () => {
+    const rc = recent();
+    $('shBox').querySelector('.emo-tabs').innerHTML = (rc.length ? `<button data-t="-1" class="${tab === -1 ? 'on' : ''}">🕘</button>` : '') + EMO.map((g, i) => `<button data-t="${i}" class="${tab === i ? 'on' : ''}" title="${g[1]}">${g[0]}</button>`).join('');
+    const list = tab === -1 ? rc : EMO[tab][2];
+    $('shBox').querySelector('.emo-g').innerHTML = `<div class="lbl">${tab === -1 ? 'اللي استخدمتها قريب' : EMO[tab][1]}</div>` + list.map(e => `<button type="button" data-e="${esc(e)}">${esc(e)}</button>`).join('');
+  };
+  openSheet(`<div class="sh-h"><b>${esc(title)}</b><button class="ib" onclick="closeSheet()"><i class="fas fa-xmark"></i></button></div><div class="emo-tabs"></div><div class="emo-g"></div>`);
+  if (recent().length) tab = -1;
+  draw();
+  $('shBox').querySelector('.emo-tabs').onclick = e => { const b = e.target.closest('[data-t]'); if (b) { tab = Number(b.dataset.t); draw(); } };
+  $('shBox').querySelector('.emo-g').onclick = e => {
+    const b = e.target.closest('[data-e]'); if (!b) return; const em = b.dataset.e;
+    try { const r = recent().filter(x => x !== em); r.unshift(em); localStorage.setItem('apache_emo_rec', JSON.stringify(r.slice(0, 24))); } catch (x) { }
+    cb(em);
+  };
 }
 function linkify(t) { return rcBtns(esc(t).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener" style="color:#7fb0ff;text-decoration:underline">$1</a>')); }
 /* v38: رسايل نظام الاستقطاب — أزرار حضر/محضرش/استلم + فتح المرشح */
@@ -693,7 +791,7 @@ function drawMsgs(bottom) {
   const nearBottom = bottom || box.scrollHeight - box.scrollTop - box.clientHeight < 120;
   const all = CUR.msgs.concat(CUR.pend || []);
   let h = CUR.more ? '<div class="more-old" id="older">رسايل أقدم</div>' : '';
-  if (!all.length) h += `<div class="sysm">${CUR.c.k === 'ann' ? 'اكتب إعلانك وكل اللي تحتك هيوصلهم إشعار' : CUR.c.k === 'sys' ? 'هنا هتوصلك تنبيهات السيستم (زي ملخص السحبة)' : '🔒 المحادثة خاصة ومشفّرة. ابدأ بالسلام 👋'}</div>`;
+  if (!all.length) h += `<div class="sysm">${CUR.c.k === 'ann' ? (CUR.c.can ? 'اكتب الإعلان وكل اللي في الشركة هيوصلهم إشعار' : 'هنا هتوصلك إعلانات الإدارة لكل الشركة') : CUR.c.k === 'sys' ? 'هنا هيوصلك الإعلام التشغيلي: أي تنبيه تلقائي يخصك (زي ملخص السحبة ومهام الاستقطاب)' : '🔒 المحادثة خاصة ومشفّرة. ابدأ بالسلام 👋'}</div>`;
   let prev = null, lastDay = '';
   all.forEach(m => { const dk = dayKey(m.at); if (dk !== lastDay) { h += `<div class="day">${dayLbl(m.at)}</div>`; lastDay = dk; prev = null; } h += bubble(m, prev); prev = m; });
   box.innerHTML = h;
@@ -713,6 +811,7 @@ async function loadOlder() {
 $('paneR').addEventListener('scroll', e => { if (e.target.id === 'msgs' && e.target.scrollTop < 40 && CUR && CUR.more && !CUR.lo) { CUR.lo = true; loadOlder().finally(() => { if (CUR) CUR.lo = false; }); } }, true);
 $('paneR').addEventListener('click', e => {
   const q = e.target.closest('.q[data-j]'); if (q) return jump(Number(q.dataset.j));
+  const rb = e.target.closest('.rxs button[data-rx]'); if (rb) { const bid = Number(rb.closest('.b').dataset.id), mm = byId(bid); if (mm && mm.rx && mm.rx.me === rb.dataset.rx) return react(bid, rb.dataset.rx); if (CUR.c.k === 'sys') return; return rxWho(bid); }
   const img = e.target.closest('img.im'); if (img) { $('lbImg').src = img.src; $('lbDl').href = img.src; $('lb').classList.add('show'); return; }
   const au = e.target.closest('.au button'); if (au) return playAudio(au.closest('.au'));
   const bar = e.target.closest('.au .bar'); if (bar) { const a = bar.closest('.au')._a; if (a && a.duration) { const r = bar.getBoundingClientRect(); a.currentTime = a.duration * Math.min(1, Math.max(0, (r.right - e.clientX) / r.width)); } return; }
@@ -732,25 +831,30 @@ function playAudio(el) {
 }
 // ضغطة طويلة / كليك يمين على الرسالة = خيارات
 let pressT = 0;
-$('paneR').addEventListener('contextmenu', e => { const b = e.target.closest('.b'); if (b && !e.target.closest('a,img,.au')) { e.preventDefault(); msgMenu(Number(b.dataset.id)); } });
+$('paneR').addEventListener('contextmenu', e => { if (e.target.closest('.rxs')) { e.preventDefault(); return rxWho(Number(e.target.closest('.b').dataset.id)); } const b = e.target.closest('.b'); if (b && !e.target.closest('a,img,.au')) { e.preventDefault(); msgMenu(Number(b.dataset.id)); } });
 $('paneR').addEventListener('touchstart', e => { const b = e.target.closest('.b'); if (!b) return; pressT = setTimeout(() => { pressT = -1; msgMenu(Number(b.dataset.id)); }, 480); }, { passive: true });
 ['touchend', 'touchmove', 'touchcancel'].forEach(ev => $('paneR').addEventListener(ev, e => { if (pressT === -1 && ev === 'touchend') e.preventDefault(); clearTimeout(pressT); pressT = 0; }));
 $('paneR').addEventListener('dblclick', e => { const b = e.target.closest('.b'); if (b && CUR && CUR.c.can) setReply(Number(b.dataset.id)); });
 function msgMenu(id) {
   const m = byId(id); if (!m || m.pend) return;
-  const c = CUR.c, me = m.s === ME.id, owner = c.o === ME.id || ME.role === 'admin';
+  const c = CUR.c, me = m.s === ME.id, owner = c.o === ME.id || c.mod;
   const canPin = c.k !== 'sys' && m.k !== 'x' && (c.k === 'dm' || owner);
   const pinned = (c.pins || []).includes(id);
-  openSheet(`<div class="sh-h"><b>${esc(C.preview(m).slice(0, 60))}</b><button class="ib" onclick="closeSheet()"><i class="fas fa-xmark"></i></button></div><div class="acts">
+  const myRx = m.rx && m.rx.me || '';
+  openSheet(`<div class="sh-h"><b>${esc(C.preview(m).slice(0, 60))}</b><button class="ib" onclick="closeSheet()"><i class="fas fa-xmark"></i></button></div>${canReact(m) ? `<div class="rxq">${RX_QUICK.map(x => `<button type="button" data-q="${x}"${myRx === x ? ' class="on"' : ''}>${x}</button>`).join('')}<button type="button" class="more" data-q="+" title="مكتبة الإيموجي"><i class="fas fa-plus"></i></button></div>` : ''}<div class="acts">
+    ${m.rx && Object.keys(m.rx.c || {}).length ? '<button data-a="rxw"><i class="fas fa-face-smile"></i>مين اتفاعل</button>' : ''}
     ${c.can && m.k !== 'x' ? '<button data-a="reply"><i class="fas fa-reply"></i>رد</button>' : ''}
     ${m.x && m.k !== 'x' ? '<button data-a="copy"><i class="fas fa-copy"></i>نسخ</button>' : ''}
     ${m.k === 't' || m.k === 'n' ? '<button data-a="fwd"><i class="fas fa-share"></i>إعادة توجيه</button>' : ''}
     ${canPin ? `<button data-a="pin"><i class="fas fa-thumbtack"></i>${pinned ? 'إلغاء التثبيت' : 'تثبيت فوق'}</button>` : ''}
     ${me && c.k !== 'dm' && c.k !== 'sys' ? '<button data-a="readers"><i class="fas fa-eye"></i>مين قرأها</button>' : ''}
-    ${(me || (c.k === 'group' && c.o === ME.id)) && m.k !== 'x' ? '<button data-a="del" class="d"><i class="fas fa-trash-can"></i>مسح للكل</button>' : ''}
+    ${(me || (c.k === 'group' && (c.o === ME.id || c.mod))) && m.k !== 'x' ? '<button data-a="del" class="d"><i class="fas fa-trash-can"></i>مسح للكل</button>' : ''}
   </div>`);
+  const rq = $('shBox').querySelector('.rxq');
+  if (rq) rq.onclick = e => { const b = e.target.closest('[data-q]'); if (!b) return; if (b.dataset.q === '+') return emojiLib('اختار تفاعل', em => { closeSheet(); react(id, em); }); closeSheet(); react(id, b.dataset.q); };
   $('shBox').querySelector('.acts').onclick = async e => {
     const a = e.target.closest('button'); if (!a) return; const act = a.dataset.a; closeSheet();
+      if (act === 'rxw') return rxWho(id);
     try {
       if (act === 'reply') setReply(id);
       if (act === 'copy') { await navigator.clipboard.writeText(m.x); showToast('اتنسخت'); }
@@ -776,24 +880,28 @@ async function toggleMute() {
 }
 function convMenu() {
   const c = CUR.c;
+  if (c.k === 'dm') return profile(c.p);
   if (c.k === 'dm' || c.k === 'sys') {
     openSheet(`<div class="sh-h"><b>${esc(c.t)}</b><button class="ib" onclick="closeSheet()"><i class="fas fa-xmark"></i></button></div><div class="sh-b"><div class="ct">${avatar({ id: c.p, n: c.t, p: c.p, k: c.k })}<div class="mid"><b>${esc(c.t)}</b><small>${c.k === 'dm' ? esc(c.ps) + ' · ' + seenTxt(c.p, c.ls).replace(/<[^>]+>/g, '') : 'رسايل تلقائية'}</small></div></div>
       <div class="empty" style="padding:14px">🔒 الرسايل مشفّرة ومحدش يقدر يقراها غير من الحسابين. بتتمسح لوحدها بعد ${BOOT.days || 30} يوم.</div></div>
       <div class="sh-f"><button class="btn btn-ghost" onclick="closeSheet();toggleMute()"><i class="fas fa-bell-slash"></i> ${c.mu ? 'إلغاء الكتم' : 'كتم'}</button></div>`);
     return;
   }
-  const owner = c.o === ME.id || (ME.role === 'admin' && c.k === 'group');
+  const owner = c.o === ME.id || (c.mod && c.k === 'group'), mod = c.mod && c.k === 'group';
   openSheet(`<div class="sh-h"><b>${esc(c.t)}</b><button class="ib" onclick="closeSheet()"><i class="fas fa-xmark"></i></button></div>
     <div class="sh-b"><div class="grp-l">${c.k === 'ann' ? 'اللي بيوصلهم الإعلان' : 'الأعضاء'} (${CUR.members.length})</div>
-    ${CUR.members.map(u => `<div class="ct">${avatar({ id: u.id, n: u.n, p: u.id }, true)}<div class="mid"><b>${esc(u.id === ME.id ? 'أنت' : u.n)}${u.id === c.o ? ' <small style="color:#FFC72C">· ' + (c.k === 'ann' ? 'صاحب الإعلانات' : 'صاحب الجروب') + '</small>' : ''}</b><small>${esc(u.s)}</small></div>${owner && c.k === 'group' && u.id !== c.o ? `<button class="ib" data-rm="${u.id}" title="شيله"><i class="fas fa-user-minus"></i></button>` : ''}</div>`).join('')}</div>
+    ${CUR.members.map(u => `<div class="ct">${avatar({ id: u.id, n: u.n, p: u.id }, true)}<div class="mid"><b>${esc(u.id === ME.id ? 'أنت' : u.n)}${u.m && c.k === 'group' ? ' <small style="color:#60a5fa">· مشرف</small>' : u.sp && c.k === 'group' ? ' <small style="color:#25D366">· يقدر يكتب</small>' : ''}${u.id === c.o ? ' <small style="color:#FFC72C">· ' + (c.k === 'ann' ? 'صاحب الإعلانات' : 'عمل الجروب') + '</small>' : ''}</b><small>${esc(u.s)}</small></div>${mod && !u.m ? `<button class="ib" data-sp="${u.id}" data-on="${u.sp ? 0 : 1}" title="${u.sp ? 'امنعه من الكتابة' : 'اسمحله يكتب'}"><i class="fas ${u.sp ? 'fa-microphone-slash' : 'fa-microphone'}"></i></button>` : ''}${owner && c.k === 'group' && u.id !== c.o && !u.m ? `<button class="ib" data-rm="${u.id}" title="شيله"><i class="fas fa-user-minus"></i></button>` : ''}</div>`).join('')}</div>
     <div class="sh-f">${owner && c.k === 'group' ? '<button class="btn btn-ghost" id="gAdd"><i class="fas fa-user-plus"></i> ضيف</button><button class="btn btn-ghost" id="gRen"><i class="fas fa-pen"></i> الاسم</button>' : ''}
-    ${c.k === 'group' ? `<button class="btn btn-danger" id="gLeave"><i class="fas fa-right-from-bracket"></i> ${c.o === ME.id ? 'امسح الجروب' : 'اخرج'}</button>` : ''}</div>`);
+    ${mod ? `<button class="btn btn-ghost" id="gLock"><i class="fas ${c.lk ? 'fa-lock-open' : 'fa-lock'}"></i> ${c.lk ? 'افتح الجروب' : 'اقفل الجروب'}</button><button class="btn btn-danger" id="gDrop"><i class="fas fa-trash"></i> امسح الجروب</button>` : c.k === 'group' ? `<button class="btn btn-danger" id="gLeave"><i class="fas fa-right-from-bracket"></i> اخرج</button>` : ''}</div>`);
   const box = $('shBox');
+  box.querySelectorAll('[data-sp]').forEach(b => b.onclick = async () => { try { await api('POST', '/api/chat/group/speak', { conv: CUR.id, user: Number(b.dataset.sp), on: b.dataset.on === '1' }); closeSheet(); openConv(CUR.id, true); } catch (e) { showToast(e.message, 'error'); } });
+  if ($('gLock')) $('gLock').onclick = async () => { try { await api('POST', '/api/chat/group/lock', { conv: CUR.id, on: !c.lk }); closeSheet(); openConv(CUR.id, true); } catch (e) { showToast(e.message, 'error'); } };
+  if ($('gDrop')) $('gDrop').onclick = async () => { if (!confirmBox('تمسح الجروب ده بكل رسايله عند كل الأعضاء؟')) return; try { await api('POST', '/api/chat/group/drop', { conv: CUR.id }); closeSheet(); CONVS = CONVS.filter(x => x.id !== CUR.id); CACHE.delete(CUR.id); closeConv(); renderList(); } catch (e) { showToast(e.message, 'error'); } };
   box.querySelectorAll('[data-rm]').forEach(b => b.onclick = async () => { try { await api('POST', '/api/chat/group/edit', { conv: CUR.id, remove: [Number(b.dataset.rm)] }); closeSheet(); openConv(CUR.id, true); } catch (e) { showToast(e.message, 'error'); } });
   if ($('gAdd')) $('gAdd').onclick = () => pickMembers('ضيف أعضاء', null, 'ضيف', async ids => { await api('POST', '/api/chat/group/edit', { conv: CUR.id, add: ids }); closeSheet(); openConv(CUR.id, true); }, CUR.members.map(m => m.id));
   if ($('gRen')) $('gRen').onclick = () => { const t = prompt('اسم الجروب الجديد', c.t); if (t && t.trim()) api('POST', '/api/chat/group/edit', { conv: CUR.id, title: t.trim() }).then(() => { closeSheet(); loadList(); openConv(CUR.id, true); }, e => showToast(e.message, 'error')); };
   if ($('gLeave')) $('gLeave').onclick = async () => {
-    if (!confirmBox(c.o === ME.id ? 'تمسح الجروب ده عند كل الأعضاء؟' : 'تخرج من الجروب؟')) return;
+    if (!confirmBox('تخرج من الجروب؟')) return;
     try { await api('POST', '/api/chat/leave', { conv: CUR.id }); closeSheet(); CONVS = CONVS.filter(x => x.id !== CUR.id); CACHE.delete(CUR.id); closeConv(); renderList(); } catch (e) { showToast(e.message, 'error'); }
   };
 }
@@ -802,12 +910,13 @@ function convMenu() {
 let REC = null;
 function drawComposer() {
   const c = CUR.c, box = $('comp');
-  if (!c.can) { box.innerHTML = `<div class="comp"><div class="ro"><i class="fas fa-lock"></i> ${c.k === 'sys' ? 'دي تنبيهات من السيستم' : 'الإعلانات للقراية بس'}</div></div>`; return; }
+  if (!c.can) { box.innerHTML = `<div class="comp"><div class="ro"><i class="fas fa-lock"></i> ${c.k === 'sys' ? 'ده الإعلام التشغيلي — تنبيهات تلقائية ليك إنت بس' : c.k === 'ann' ? 'الإعلام العام للقراية بس — مدير النظام والمحرر بس اللي بيكتبوا' : c.lk ? 'الجروب مقفول — المشرفين بس اللي بيكتبوا' : 'في الجروبات المدير والمحرر بس اللي بيكتبوا — لو محتاج تكتب اطلب منهم'}</div></div>`; return; }
   const P = BOOT.perm || {};
   const rq = CUR.reply ? byId(CUR.reply) : null;
   box.innerHTML = `<div class="comp">${rq ? `<div class="rep"><div class="q"><b>رد على ${esc(nameOf(rq.s))}</b>${esc(C.preview(rq))}</div><button class="ib" id="rx"><i class="fas fa-xmark"></i></button></div>` : ''}
     <div id="upl"></div>
     <div class="crow" id="crow">${P.media ? '<button class="ib" id="bAtt" title="صورة أو ملف"><i class="fas fa-paperclip"></i></button>' : ''}
+    <button class="ib" id="bEmo" title="إيموجي"><i class="far fa-face-smile"></i></button>
     <textarea id="tx" rows="1" placeholder="${c.k === 'ann' ? 'اكتب الإعلان...' : 'اكتب رسالة'}" maxlength="4000">${esc(CUR.draft || '')}</textarea>
     <button class="send" id="bSend" title="ابعت"><i class="fas ${P.media && !CUR.draft ? 'fa-microphone' : 'fa-paper-plane'}"></i></button></div></div>`;
   const tx = $('tx');
@@ -816,6 +925,10 @@ function drawComposer() {
   tx.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !/Mobi|Android|iPhone/i.test(navigator.userAgent)) { e.preventDefault(); sendText(); } };
   $('bSend').onclick = () => { if (tx.value.trim() || !P.media) sendText(); else startRec(); };
   if ($('rx')) $('rx').onclick = () => { CUR.reply = null; drawComposer(); };
+  $('bEmo').onclick = () => emojiLib('مكتبة الإيموجي', em => {
+    const t = $('tx'); if (!t) return; const a = t.selectionStart ?? t.value.length, b = t.selectionEnd ?? a;
+    t.value = t.value.slice(0, a) + em + t.value.slice(b); t.selectionStart = t.selectionEnd = a + em.length; t.dispatchEvent(new Event('input'));
+  });
   if ($('bAtt')) $('bAtt').onclick = () => openSheet(`<div class="acts"><button data-a="img"><i class="fas fa-image"></i>صورة</button><button data-a="file"><i class="fas fa-file"></i>ملف (PDF، إكسل، ...)</button><button onclick="closeSheet()"><i class="fas fa-xmark"></i>إلغاء</button></div>`) || ($('shBox').querySelector('.acts').onclick = e => { const a = e.target.closest('[data-a]'); if (!a) return; closeSheet(); $(a.dataset.a === 'img' ? 'fImg' : 'fAny').click(); });
 }
 function tmpId() { return 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
@@ -935,6 +1048,7 @@ C.on(ev => {
     const lc = CONVS.find(x => x.id === ev.c); if (lc && lc.k === 'dm') { lc.pr = Math.max(lc.pr || 0, ev.r); renderList(); }
   } else if (ev.e === 'u') { const lc = CONVS.find(x => x.id === ev.c); if (lc && lc.u) { lc.u = 0; renderList(); } }
   else if (ev.e === 'd') markDel(ev.c, ev.id);
+  else if (ev.e === 'x') { const cc = CACHE.get(ev.c); if (cc && cc.msgs) { const m = cc.msgs.find(x => x.id === ev.id) || (cc.extra || []).find(x => x.id === ev.id); if (m) { const mine = m.rx && m.rx.me || ''; m.rx = Object.assign({}, ev.rx || {}, { me: mine && ev.rx && ev.rx.c && ev.rx.c[mine] ? mine : '' }); if (CUR === cc) drawMsgs(); } } }
   else if (ev.e === 'p') { const cc = CACHE.get(ev.c); if (cc && cc.c) { cc.c.pins = ev.pins; if (CUR === cc) { drawPins(); drawMsgs(); } } }
   else if (ev.e === 'c') { if (ev.gone) { CONVS = CONVS.filter(x => x.id !== ev.c); CACHE.delete(ev.c); if (CUR && CUR.id === ev.c) { closeConv(); showToast('الجروب ده اتمسح أو اتشلت منه', 'error'); } renderList(); } else scheduleList(); }
   else if (ev.e === 'pres') { renderList(); if (CUR && CUR.c) { headSub(); $('cAv').innerHTML = avatar({ k: CUR.c.k, p: CUR.c.p, t: CUR.c.t, id: CUR.c.p || CUR.c.id }, true); } }

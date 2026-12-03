@@ -239,7 +239,7 @@ function exportX() {
     .concat(list.map(c => [c.nameAr, c.nameEn, c.nid, c.phone, c.phone2, c.zone, c.hub, c.hubMgr, refTxt(c), c.mkName, (RC.ST[c.stage] || {}).l, c.attDate || c.lec, +c.miss || 0, c.hoAt || '', c.doneOn || '', c.linkedId || '', c.hours, c.bonus ? c.bonusAmt : 'لا', c.addr, c.nidAddr, c.notes])) }]).catch(e => toast(e.message, 'error'));
 }
 (async () => {
-  const me = await RC.boot('admin mgr mk prep comm ent'); if (!me) return;
+  const me = await RC.boot('admin mgr mk prep comm ent cv'); if (!me) return;
   R = me.rc.r;
   if (R === 'admin' || R === 'mgr' || R === 'mk') $('addBtn').style.display = '';
   if (R !== 'mk' && R !== 'ent') { const mk = $('fMk'); mk.style.display = ''; mk.innerHTML = '<option value="">كل المسوقين</option>' + RC.B.staff.filter(s => s.type === 'mk').map(s => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join(''); }

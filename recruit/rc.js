@@ -29,21 +29,22 @@ const RC = (() => {
     frz: { l: 'الفريز', c: '#94a3b8', i: 'fa-snowflake' },
   };
   const REF = { mk: 'المسوّق', supervisor: 'مشرف', office: 'مكتب 4PL', areaManager: 'مدير مقر' };
-  const ROLE_LBL = { admin: 'مدير النظام', mgr: 'مسؤول التسويق', mk: 'مسوّق', prep: 'مسؤول التحضير', comm: 'مسؤول التواصل', ent: 'متابعة التعيينات' };
+  const ROLE_LBL = { admin: 'مدير النظام', mgr: 'مسؤول التسويق', mk: 'مسوّق', prep: 'مسؤول التحضير', comm: 'مسؤول التواصل', ent: 'متابعة التعيينات', cv: 'مشاهد' };
   const chip = st => { const s = ST[st] || { l: st, c: '#888', i: 'fa-circle' }; return `<span class="rc-st" style="--c:${s.c}"><i class="fas ${s.i}"></i>${esc(s.l)}</span>`; };
 
   /* ---------- القايمة الجانبية (بتتبني فوراً عشان شريط الموبايل) ---------- */
   // [الصفحة, الأيقونة, الاسم, مين يشوفها]
   const NAV = [
     ['label', 'الاستقطاب'],
-    ['home.html', 'fa-house', 'الرئيسية', 'admin mgr mk prep comm'],
-    ['cands.html', 'fa-user-plus', 'المرشحين والمراحل', 'admin mgr mk prep comm ent'],
+    ['home.html', 'fa-house', 'الرئيسية', 'admin mgr mk prep comm cv'],
+    ['cands.html', 'fa-user-plus', 'المرشحين والمراحل', 'admin mgr mk prep comm ent cv'],
     ['label', 'الأهداف والأداء'],
-    ['perf.html', 'fa-ranking-star', 'الأداء الشهري', 'admin mgr mk prep comm ent'],
-    ['targets.html', 'fa-bullseye', 'التارجت الشهري', 'admin mgr'],
+    ['perf.html', 'fa-ranking-star', 'الأداء الشهري', 'admin mgr mk prep comm ent cv'],
+    ['targets.html', 'fa-bullseye', 'التارجت الشهري', 'admin mgr cv'],
     ['label', 'النظام'],
     ['staff.html', 'fa-address-book', 'السجلات والحسابات', 'admin mgr'],
-    ['../systems.html?pick=1', 'fa-table-cells-large', 'تبديل النظام', 'admin ent'],   // v39: صفحة اختيار النظام
+    ['../team.html', 'fa-address-card', 'فريق العمل', 'admin mgr mk prep comm ent cv'],   // v41
+    ['../systems.html?pick=1', 'fa-table-cells-large', 'تبديل النظام', 'admin mgr mk prep comm ent cv'],   // v39: صفحة اختيار النظام
   ];
   function sidebar() {
     const sb = $('sidebar'); if (!sb || sb.dataset.built) return;
@@ -74,12 +75,16 @@ const RC = (() => {
     try { B = await Store.request('GET', '/api/rc/boot'); }
     catch (e) { noAccess(e.message); return null; }
     ME = Object.assign({}, u, { rc: B.me });
-    const r = B.me.r;
+    const r = B.me.r, PG = B.me.pages;   // v41: الحساب المخصص بيشوف الصفحات المسموحة بس
     hideNav(r);
+    if (PG) document.querySelectorAll('#sidebar a.nav-item[data-r]').forEach(a => { const p = a.getAttribute('href').replace('./', ''); if (/\.html$/.test(p) && !p.startsWith('..') && !PG.includes(p)) a.style.display = 'none'; });
+    if (!(u.systems || []).length || (u.systems || []).length < 2) document.querySelectorAll('#sidebar a[href*="systems.html"]').forEach(a => a.style.display = 'none');
     const nm = u.name || u.username;
     if ($('userName')) $('userName').textContent = nm;
-    if ($('userRole')) $('userRole').textContent = ROLE_LBL[r] + (B.me.shift ? ' — ' + B.me.shift : '') + (r === 'ent' ? ' — ' + B.me.names.join('، ') : '');
+    if ($('userRole')) $('userRole').textContent = (B.me.lbl || ROLE_LBL[r]) + (B.me.shift ? ' — ' + B.me.shift : '') + (r === 'ent' ? ' — ' + B.me.names.join('، ') : '');
     if ($('avatarTxt')) $('avatarTxt').textContent = String(nm).trim().split(/\s+/).slice(0, 2).map(w => w[0] || '').join('');
+    const cur = (location.pathname.split('/').pop() || 'home.html').toLowerCase();
+    if (PG && !PG.includes(cur)) { location.replace('./' + (PG[0] || '../systems.html')); return null; }
     if (allowed && !allowed.split(' ').includes(r)) { location.replace(r === 'ent' ? './perf.html' : './home.html'); return null; }
     return ME;
   }

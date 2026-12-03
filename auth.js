@@ -78,10 +78,13 @@ const AuthModule = (() => {
         const u = await me();
         if (!u) { window.location.href = './index.html'; return null; }
         sessionStorage.setItem('apache_hr_session', JSON.stringify({ success: true, user: u }));
-        if (u.role === 'emp') { window.location.replace(homeFor(u)); return null; }   // v40: الموظف بيشوف صفحته بس
+        const freePg = /(chat|team|systems)\.html$/.test(location.pathname);   // v41: الشات وفريق العمل للكل
+        if (u.role === 'emp' && !freePg) { window.location.replace(homeFor(u)); return null; }   // v40: الموظف بيشوف صفحته بس
+        // v41: المدير قفل نظام التشغيل للحساب ده => صفحة الأنظمة
+        if (u.role !== 'admin' && !(u.systems || []).includes('ops') && !freePg && !/settings\.html$/.test(location.pathname) && !inRc()) { window.location.replace('./systems.html'); return null; }
         // v38: حساب الاستقطاب ميفتحش صفحات نظام المتابعة (غير الشات)
-        if (u.role === 'recruit' && !inRc() && !/chat\.html$/.test(location.pathname)) { window.location.replace('./recruit/home.html'); return null; }
-        if (u.role === 'viewer' && !VIEWER_PAGES.test(location.pathname)) { window.location.replace(VIEWER_HOME); return null; }
+        if (u.role === 'recruit' && !inRc() && !freePg) { window.location.replace('./recruit/home.html'); return null; }
+        if (u.role === 'viewer' && !VIEWER_PAGES.test(location.pathname) && !freePg) { window.location.replace(VIEWER_HOME); return null; }
         if (u.role === 'viewer') document.documentElement.classList.add('is-viewer');
         if (u.role === 'custom') {
             const sec = PAGE_SEC[curPage()];
@@ -93,17 +96,17 @@ const AuthModule = (() => {
     }
     // v39: لينك «تبديل النظام» (صفحة الترحيب) للي عنده أكتر من نظام: الموارد البشرية / إدارة مرشحين طلبات / إدارة تشغيل طلبات
     function sysLink(u) {
-        if (!u || (u.systems || []).length < 2) return;
+        if (!u) return;
         const add = () => {
             const sb = document.querySelector('.sidebar'); if (!sb || sb.querySelector('.sys-link')) return;
-            const a = document.createElement('a'); a.href = './systems.html?pick=1'; a.className = 'nav-item v-ok sys-link';
-            a.innerHTML = '<i class="fas fa-table-cells-large"></i><span>تبديل النظام</span>';
             const out = [...sb.querySelectorAll('a.nav-item')].find(x => /logout|تسجيل الخروج/.test((x.getAttribute('onclick') || '') + x.textContent));
-            if (out) out.parentNode.insertBefore(a, out); else (sb.querySelector('nav') || sb).appendChild(a);
+            const put = (href, ic, t, cls) => { if ([...sb.querySelectorAll('a.nav-item')].some(x => (x.getAttribute('href') || '').endsWith(href.replace('./', '')))) return; const a = document.createElement('a'); a.href = href; a.className = 'nav-item v-ok ' + cls; a.innerHTML = `<i class="fas ${ic}"></i><span>${t}</span>`; if (out) out.parentNode.insertBefore(a, out); else (sb.querySelector('nav') || sb).appendChild(a); };
+            put('./team.html', 'fa-address-card', 'فريق العمل', 'team-link');   // v41: فريق العمل (الكل)
+            if ((u.systems || []).length >= 2 || u.hrSelf) put('./systems.html?pick=1', 'fa-table-cells-large', 'تبديل النظام', 'sys-link');
         };
         if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', add); else add();
     }
-    const roleLabel = r => r === 'admin' ? 'مدير النظام' : r === 'viewer' ? 'مشاهد' : r === 'custom' ? 'صلاحيات مخصصة' : r === 'recruit' ? 'الاستقطاب' : 'محرر';
+    const roleLabel = r => r === 'admin' ? 'مدير النظام' : r === 'viewer' ? 'حساب جهة' : r === 'custom' ? 'مخصص' : r === 'recruit' ? 'الاستقطاب' : r === 'emp' ? 'موظف' : 'محرر النظام';
 
     return { login, resetPassword, logout, me, requireLogin, call, homeFor, lastUser, roleLabel, can, PAGE_SEC };
 })();

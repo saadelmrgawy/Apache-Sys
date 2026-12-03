@@ -27,7 +27,7 @@ const AuthModule = (() => {
         catch (e) {
             if (e.message === Store.NOT_LOGGED) { location.replace('../index.html'); return null; }
             if (/حساب موظف/.test(e.message)) { location.replace('./me.html'); return null; }      // v40: حساب الموظف بيشوف صفحته بس
-            if (/صلاحية على نظام الموارد/.test(e.message)) { location.replace('../systems.html'); return null; }
+            if (/صلاحية على نظام الموارد|مش مفتوحله نظام/.test(e.message)) { location.replace('../systems.html'); return null; }
             throw e;
         }
         return BOOTED;
@@ -67,6 +67,7 @@ const AuthModule = (() => {
             location.href = pg === 'payroll2.html' || pg === 'payroll.html' ? './payroll.html' : location.href;
         });
         add('../chat.html', 'fa-comments', 'الشات');
+        add('../team.html', 'fa-address-card', 'فريق العمل');   // v41
         if ((window.__systems || []).length !== 1) add('../systems.html', 'fa-table-cells-large', 'تبديل النظام');
         const small = sb.querySelector('small'); if (small && b.ws === 'b') small.textContent = 'HR · النظام الثاني';
         // صفحة عرض بس: تنبيه واضح (والسيرفر بيرفض أي تعديل)

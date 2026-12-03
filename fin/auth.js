@@ -12,7 +12,7 @@ const AuthModule = (() => {
         try { BOOTED = await Store.boot(); }
         catch (e) {
             if (e.message === Store.NOT_LOGGED) { location.replace('../index.html'); return null; }
-            if (/صلاحية على نظام الحسابات|حساب موظف/.test(e.message)) { location.replace('../systems.html'); return null; }
+            if (/صلاحية على نظام الحسابات|حساب موظف|مش مفتوحله نظام/.test(e.message)) { location.replace('../systems.html'); return null; }
             throw e;
         }
         return BOOTED;
@@ -30,6 +30,7 @@ const AuthModule = (() => {
         const out = [...sb.querySelectorAll('a[href]')].find(a => /index\.html$/.test(a.getAttribute('href')));
         const add = (href, ic, txt) => { const a = document.createElement('a'); a.href = href; a.className = cls; a.innerHTML = `<i class="fas ${ic}"></i><span>${txt}</span>`; if (out) out.parentNode.insertBefore(a, out); else sb.appendChild(a); };
         add('../chat.html', 'fa-comments', 'الشات');
+        add('../team.html', 'fa-address-card', 'فريق العمل');   // v41
         let sys = []; try { sys = (JSON.parse(sessionStorage.getItem('apache_hr_session')) || {}).user.systems || []; } catch (e) {}
         if (sys.length !== 1) add('../systems.html?pick=1', 'fa-table-cells-large', 'تبديل النظام');
         if (!canEdit() && !document.getElementById('roBanner')) {

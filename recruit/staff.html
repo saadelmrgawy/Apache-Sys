@@ -178,7 +178,7 @@ function saveBonus() {
   }).catch(() => {});
 }
 (async () => {
-  const me = await RC.boot('admin mgr'); if (!me) return;
+  const me = await RC.boot('admin mgr cv'); if (!me) return;
   R = me.rc.r; STAFF = RC.B.staff || [];
   if (R === 'admin') await loadUsers();
   $('loading').style.display = 'none';

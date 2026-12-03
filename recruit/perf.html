@@ -103,7 +103,7 @@ function exportX() {
     .concat(P.rows.filter(r => r.type === t).map(r => [r.name, r.target || '', r.hires, r.pct == null ? '' : Math.round(r.pct * 100) + '%', r.bonus, t === 'mk' ? r.added : '', t === 'mk' ? r.att : '', t === 'mk' ? r.frz : '', r.zones])) })).concat(P.zones.length ? [{ name: 'الزونات', rows: [['الزون', 'المقر', 'اتعيّن', 'البونص']].concat(P.zones.map(z => [z.zone, z.hub, z.hires, z.bonus])) }] : [])).catch(e => toast(e.message, 'error'));
 }
 (async () => {
-  const me = await RC.boot('admin mgr mk prep comm ent'); if (!me) return;
+  const me = await RC.boot('admin mgr mk prep comm ent cv'); if (!me) return;
   R = me.rc.r;
   if (R === 'ent') { TAB = RC.B.me.type; $('subTitle').textContent = 'التعيينات اللي جت عن طريقك — ' + RC.B.me.names.join('، '); }
   if (R === 'mk') $('subTitle').textContent = 'التارجت والتعيينات بتوعك';

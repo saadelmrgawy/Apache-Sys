@@ -112,7 +112,7 @@ async function month() {
 async function load() { const r = await api('GET', '/api/rc/list'); L = r.list; RC.B.today = r.today; $('loading').style.display = 'none'; draw(); }
 RC.onAct(() => load());
 (async () => {
-  const me = await RC.boot('admin mgr mk prep comm'); if (!me) return;
+  const me = await RC.boot('admin mgr mk prep comm cv'); if (!me) return;
   R = me.rc.r;
   if (R === 'admin' || R === 'mgr' || R === 'mk') $('addBtn').style.display = '';
   $('subTitle').textContent = RC.ROLE_LBL[R] + ' — ' + (RC.B.me.name || '') + (R === 'prep' ? ' — مقرات: ' + RC.B.me.hubs.join('، ') : '');

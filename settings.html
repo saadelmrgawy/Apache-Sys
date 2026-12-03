@@ -241,6 +241,21 @@ html.is-viewer .nav-item:not(.v-ok),html.is-viewer .nav-label{display:none}
 @media(max-width:560px){.seg.four{grid-template-columns:repeat(2,1fr)}.seg label{padding:10px 6px;font-size:.78rem}}
 .chip.custom{color:#c4a5ff;border-color:rgba(139,92,246,.4);background:rgba(139,92,246,.1)}
 .u-card .av.custom{background:linear-gradient(135deg,#c4a5ff,#7c3aed);color:#fff}
+.st-box summary{cursor:pointer;font-weight:900;color:var(--apache-yellow);margin-bottom:6px}
+.st-wrap{overflow-x:auto;margin-top:8px}
+.st-t{width:100%;border-collapse:collapse;font-size:.72rem;min-width:640px}
+.st-t th{background:#151515;color:#ccc;font-weight:900;padding:7px 6px;border:1px solid #262626}
+.st-t td{border:1px solid #262626;padding:7px 6px;text-align:center;font-weight:700;color:#ddd}
+.st-t td:first-child{text-align:right}.st-t td small{display:block;color:#888;font-size:.64rem;font-weight:700}
+.st-t td.e{color:#4ade80}.st-t td.v{color:#93c5fd}.st-t td.n{color:#777}.st-t td.c{color:#c4a5ff}
+.sysbox{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-top:6px}
+.sysbox label{display:flex;gap:8px;align-items:center;border:1px solid var(--apache-border);border-radius:10px;padding:8px 10px;font-size:.78rem;font-weight:800;cursor:pointer}
+.sysbox label.off{opacity:.4;cursor:not-allowed}
+.sysbox input{accent-color:var(--apache-yellow)}
+.u-card .pos{font-size:.7rem;color:var(--apache-yellow);font-weight:800;margin:-4px 0 6px}
+.u-card .sysl{display:flex;gap:4px;flex-wrap:wrap;margin-top:6px}.u-card .sysl i{font-style:normal;font-size:.6rem;font-weight:800;border-radius:9px;padding:1px 7px;background:#1a1a1a;color:#bbb}
+.pg-sec{display:flex;align-items:center;gap:6px}.pg-sec .q{margin-right:auto;display:flex;gap:4px}.pg-sec .q button{background:#151515;border:1px solid #2a2a2a;color:#aaa;border-radius:8px;font:inherit;font-size:.62rem;padding:2px 7px;cursor:pointer}
+.role-hint{font-size:.72rem;color:#bbb;line-height:1.8;background:#121212;border:1px solid #232323;border-radius:10px;padding:8px 10px;margin-top:8px}
 .chip.recruit{color:#34d399;border-color:rgba(16,185,129,.4);background:rgba(16,185,129,.1)}
 .u-card .av.recruit{background:linear-gradient(135deg,#34d399,#047857);color:#fff}
 .perms-grid{display:flex;flex-direction:column;gap:6px;margin-top:4px}
@@ -367,7 +382,7 @@ html.is-viewer .nav-item:not(.v-ok),html.is-viewer .nav-label{display:none}
       <div class="tab" data-p="users" id="tabUsers" style="display:none"><i class="fas fa-users-gear"></i> المستخدمون <span class="n" id="usersN">0</span></div>
       <div class="tab" data-p="storage"><i class="fas fa-database"></i> التخزين</div>
       <div class="tab" data-p="backup" id="tabBackup" style="display:none"><i class="fas fa-cloud-arrow-down"></i> النسخ الاحتياطي</div>
-      <div class="tab" data-p="audit" id="tabAudit" style="display:none"><i class="fas fa-clock-rotate-left"></i> سجل الحسابات</div>
+      <div class="tab" data-p="audit" id="tabAudit" style="display:none"><i class="fas fa-clock-rotate-left"></i> سجل العمليات</div>
       <div class="tab" data-p="chat" id="tabChat" style="display:none"><i class="fas fa-comments"></i> الشات</div>
       <div class="tab" data-p="reset" id="tabReset" style="display:none;color:var(--apache-red-light)"><i class="fas fa-triangle-exclamation"></i> إعادة الضبط</div>
     </nav>
@@ -394,15 +409,25 @@ html.is-viewer .nav-item:not(.v-ok),html.is-viewer .nav-label{display:none}
       <div class="card-head"><div><h3><span class="bar"></span> إدارة المستخدمين والصلاحيات</h3><p>إضافة وتعديل وحذف من يمكنهم الدخول للنظام — الصلاحيات في إيد مدير النظام بس</p></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-ghost" onclick="openBulk()"><i class="fas fa-users-gear"></i> حساب لكل جهة</button>
         <button class="btn btn-primary" onclick="openAdd()"><i class="fas fa-user-plus"></i> إضافة مستخدم</button></div></div>
-      <div class="perm-box">
-        <b><i class="fas fa-user-shield"></i> مدير النظام:</b> كل حاجة + إدارة المستخدمين والصلاحيات والنسخ الاحتياطي.<br>
-        <b><i class="fas fa-pen-to-square"></i> محرر:</b> يشتغل على السيستم كله (المناديب، السحبة، التارجت...) من غير إدارة المستخدمين.<br>
-        <b><i class="fas fa-eye"></i> حساب جهة (مشاهد):</b> مربوط بجهة (مشرف / مكتب / موظف متابعة / مقر / مدير مقر / محافظة) — بيدخل بنفس اللينك ويشوف <b>تارجته والمحقق منه ومناديبه بس</b>، ومايقدرش يشوف جهة تانية ولا يعدّل حاجة (ده متأمّن من السيرفر نفسه، مش من الشاشة بس).<br>
-        <b><i class="fas fa-sliders"></i> مخصص:</b> إنت بتختار لكل قسم: مش مسموح / عرض / تعديل — مثلاً موظف مخازن يعدّل في العهدة والمحافظ بس وما يشوفش غيرهم.<br>
-        <b><i class="fas fa-users-gear"></i> «حساب لكل جهة»:</b> بيعمل حسابات لكل الجهات اللي في التارجت الشهري مرة واحدة ويطلعلك اليوزر والباسورد لكل واحد.
-      </div>
+      <details class="perm-box st-box" open>
+        <summary><i class="fas fa-sitemap"></i> هيكلة الصلاحيات (مين يشوف إيه ويعدّل في إيه)</summary>
+        <div class="st-wrap"><table class="st-t">
+          <thead><tr><th>نوع الحساب</th><th>تشغيل طلبات</th><th>مرشحين طلبات</th><th>الموارد البشرية</th><th>الحسابات</th><th>المستخدمين والصلاحيات وقاعدة البيانات</th></tr></thead>
+          <tbody>
+            <tr><td><b><i class="fas fa-user-shield"></i> مدير النظام</b><small>واحد أو أكتر — هو بس اللي بيتحكم</small></td><td class="e">تعديل</td><td class="e">تعديل</td><td class="e">تعديل + الإعدادات</td><td class="e">تعديل</td><td class="e">✔ كله (الحسابات، الصلاحيات، السجل، النسخ الاحتياطي، إعادة الضبط)</td></tr>
+            <tr><td><b><i class="fas fa-pen-to-square"></i> محرر النظام</b><small>رئيس الشركة، نائب رئيس مجلس الإدارة، ومين تختاره</small></td><td class="e">تعديل</td><td class="e">تعديل</td><td class="e">تعديل</td><td class="e">تعديل</td><td class="n">✘ ممنوع</td></tr>
+            <tr><td><b><i class="fas fa-sliders"></i> مخصص</b><small>بمسمى وظيفي (مدير مخازن، محاسب، موظف موارد بشرية...)</small></td><td class="c" colspan="4">إنت بتختار لكل قسم في كل نظام: مش مسموح / عرض / تعديل</td><td class="n">✘ ممنوع</td></tr>
+            <tr><td><b><i class="fas fa-eye"></i> مشرف / مدير مقر / مكتب 4PL</b><small>حساب جهة</small></td><td class="v">عرض (جهته بس)</td><td class="v">عرض (تعييناته بس)</td><td class="n">✘</td><td class="n">✘</td><td class="n">✘</td></tr>
+            <tr><td><b><i class="fas fa-eye"></i> المتابعة / مسؤول تشغيل / أداء</b><small>حساب جهة</small></td><td class="v">عرض (جهته بس)</td><td class="n">✘</td><td class="v">صفحته بس (حضوره وأداءه)</td><td class="n">✘</td><td class="n">✘</td></tr>
+            <tr><td><b><i class="fas fa-bullhorn"></i> مسؤول التسويق / المسوّق</b><small>حساب استقطاب</small></td><td class="n">✘</td><td class="e">حسب دوره</td><td class="v">صفحته بس</td><td class="n">✘</td><td class="n">✘</td></tr>
+            <tr><td><b><i class="fas fa-clipboard-check"></i> مسؤول التحضير / التواصل</b><small>حساب استقطاب</small></td><td class="n">✘</td><td class="e">حسب دوره</td><td class="n">✘</td><td class="n">✘</td><td class="n">✘</td></tr>
+            <tr><td><b><i class="fas fa-id-card"></i> موظف</b><small>من الموارد البشرية</small></td><td class="n">✘</td><td class="n">✘</td><td class="v">صفحته بس</td><td class="n">✘</td><td class="n">✘</td></tr>
+          </tbody></table></div>
+        <div class="hint" style="margin-top:8px"><i class="fas fa-circle-info"></i> «صفحته بس» = حضوره وانصرافه وأداءه، ومحتاج الحساب يكون مربوط بموظف في الموارد البشرية (بيتربط لوحده لو المتابعة/المسوّق مربوطين بموظف، أو اختاره من تعديل الحساب).
+          وتقدر تقفل أي نظام لأي حساب من «الأنظمة اللي تظهرله» في تعديل الحساب. كل ده متأمّن من السيرفر نفسه. والكل بيشوف الشات و«فريق العمل».</div>
+      </details>
       <div class="filter-row" id="userFilter">
-        <span class="fb on" data-r="">الكل</span><span class="fb" data-r="admin">مدير النظام</span><span class="fb" data-r="user">محرر</span><span class="fb" data-r="viewer">مشاهد</span><span class="fb" data-r="custom">مخصص</span><span class="fb" data-r="recruit">الاستقطاب</span>
+        <span class="fb on" data-r="">الكل</span><span class="fb" data-r="admin">مدير النظام</span><span class="fb" data-r="user">محرر النظام</span><span class="fb" data-r="viewer">حساب جهة</span><span class="fb" data-r="custom">مخصص</span><span class="fb" data-r="recruit">الاستقطاب</span>
       </div>
       <div class="users-grid" id="usersList"></div>
     </div></section>
@@ -461,14 +486,17 @@ html.is-viewer .nav-item:not(.v-ok),html.is-viewer .nav-label{display:none}
 
     <!-- v14: سجل الحسابات -->
     <section class="pane" id="pane-audit"><div class="card">
-      <div class="card-head"><div><h3><span class="bar"></span> سجل التغييرات على الحسابات</h3><p>كل إضافة أو تعديل أو حذف لأي حساب: مين عمله، إمتى، وإيه اللي اتغيّر بالظبط (كلمة المرور بتتسجل إنها اتغيّرت من غير ما تظهر)</p></div>
+      <div class="card-head"><div><h3><span class="bar"></span> سجل العمليات</h3><p>أي تعديل مهم في الأنظمة الأربعة والحسابات: مين عمله، إمتى، وإيه اللي اتغيّر بالظبط (اتضاف / اتعدّل / اتمسح بالأسماء) — عشان لو حد غلط تعرف هو مين</p></div>
         <button class="btn btn-ghost" onclick="loadAudit()"><i class="fas fa-rotate"></i> تحديث</button></div>
       <div class="filter-row" style="gap:8px;align-items:center">
         <input class="input-field" id="auQ" placeholder="بحث باسم المستخدم أو الحساب..." style="max-width:260px;padding:8px 12px" oninput="renderAudit()">
+        <span class="fb on" data-y="">كل الأنظمة</span><span class="fb" data-y="acc">الحسابات والصلاحيات</span><span class="fb" data-y="ops">تشغيل طلبات</span><span class="fb" data-y="rc">مرشحين طلبات</span><span class="fb" data-y="hr">الموارد البشرية</span><span class="fb" data-y="fin">الحسابات</span><span class="fb" data-y="login">الدخول</span>
+      </div>
+      <div class="filter-row" style="gap:8px;align-items:center;margin-top:4px">
         <span class="fb on" data-a="">الكل</span><span class="fb" data-a="إضافة">إضافة</span><span class="fb" data-a="تعديل">تعديل</span><span class="fb" data-a="كلمة">كلمة المرور</span><span class="fb" data-a="حذف">حذف</span><span class="fb" data-a="ضبط">إعادة ضبط</span>
       </div>
       <div id="auditList" class="audit-list"><div class="hint">جاري التحميل...</div></div>
-      <div class="hint" style="margin-top:10px"><i class="fas fa-circle-info"></i> السجل ده مش بيتمسح مع إعادة الضبط، ومحدش يقدر يعدّل فيه. بيظهر لمدير النظام بس.</div>
+      <div class="hint" style="margin-top:10px"><i class="fas fa-circle-info"></i> السجل ده مش بيتمسح مع إعادة الضبط، ومحدش يقدر يعدّل فيه. بيظهر لمدير النظام بس. تسجيلات الدخول بتتمسح بعد 90 يوم، وتعديلات الأنظمة بعد سنتين، وتغييرات الحسابات بتفضل على طول.</div>
     </div></section>
 
     <!-- v29: لوحة الشات للمدير -->
@@ -507,16 +535,30 @@ html.is-viewer .nav-item:not(.v-ok),html.is-viewer .nav-label{display:none}
     <div class="field"><label>الرقم القومي (14 رقم) <span id="nidOpt" style="color:#777;font-weight:600"></span></label><div class="input-wrap"><input type="text" id="newNid" class="input-field ltr" maxlength="14" inputmode="numeric"><i class="fas fa-id-card input-icon"></i></div></div>
     <div class="field"><label>رقم الموبايل (واتساب) <span style="color:#777;font-weight:600">اختياري</span></label><div class="input-wrap"><input type="tel" id="newPhone" class="input-field ltr" maxlength="16" inputmode="tel" placeholder="01xxxxxxxxx"><i class="fab fa-whatsapp input-icon"></i></div></div>
     <div class="field"><label id="pwLbl">كلمة المرور (6 أحرف على الأقل)</label><div class="input-wrap"><input type="password" id="newPassword" class="input-field ltr pw" autocomplete="new-password"><i class="fas fa-lock input-icon"></i><i class="fas fa-eye eye" onclick="toggleEye(this)"></i></div></div>
-    <div class="field"><label>الصلاحية</label>
-      <div class="seg four"><input type="radio" name="role" id="r3" value="viewer" onchange="roleChanged()"><label for="r3"><i class="fas fa-eye"></i> مشاهد</label>
-        <input type="radio" name="role" id="r1" value="user" checked onchange="roleChanged()"><label for="r1"><i class="fas fa-pen-to-square"></i> محرر</label>
+    <div class="field"><label>المسمى الوظيفي <span style="color:#777;font-weight:600">بيظهر في فريق العمل والشات</span></label><div class="input-wrap"><input type="text" id="newPos" class="input-field" list="dlPos" maxlength="80" placeholder="مثلاً: مدير مخازن، محاسب، نائب رئيس مجلس الإدارة"><i class="fas fa-briefcase input-icon"></i></div>
+      <datalist id="dlPos"></datalist></div>
+    <div class="field" id="roleField"><label>نوع الحساب</label>
+      <div class="seg four"><input type="radio" name="role" id="r3" value="viewer" onchange="roleChanged()"><label for="r3"><i class="fas fa-eye"></i> حساب جهة</label>
+        <input type="radio" name="role" id="r1" value="user" checked onchange="roleChanged()"><label for="r1"><i class="fas fa-pen-to-square"></i> محرر النظام</label>
         <input type="radio" name="role" id="r2" value="admin" onchange="roleChanged()"><label for="r2"><i class="fas fa-user-shield"></i> مدير النظام</label>
-        <input type="radio" name="role" id="r4" value="custom" onchange="roleChanged()"><label for="r4"><i class="fas fa-sliders"></i> مخصص</label></div></div>
+        <input type="radio" name="role" id="r4" value="custom" onchange="roleChanged()"><label for="r4"><i class="fas fa-sliders"></i> مخصص</label></div>
+      <div class="role-hint" id="roleHint"></div></div>
     <div class="scope-box" id="permsBox" style="display:none">
       <div class="field" style="margin-bottom:6px"><label>يقدر يعمل إيه في كل قسم؟</label>
-        <div class="pg-quick"><button type="button" onclick="permPreset('store')"><i class="fas fa-boxes-stacked"></i> موظف مخازن (العهدة + المحافظ)</button><button type="button" onclick="permPreset('viewall')"><i class="fas fa-eye"></i> عرض كل حاجة (التشغيل)</button><button type="button" onclick="permPreset('hr')"><i class="fas fa-people-group"></i> موظف موارد بشرية</button><button type="button" onclick="permPreset('hrall')"><i class="fas fa-user-lock"></i> موارد بشرية + النظام الثاني</button><button type="button" onclick="permPreset('fin')"><i class="fas fa-scale-balanced"></i> محاسب (نظام الحسابات)</button><button type="button" onclick="permPreset('none')">مسح الكل</button></div>
+        <div class="pg-quick" id="pgQuick"></div>
         <div class="perms-grid" id="permsGrid"></div></div>
       <div class="hint">«عرض» = يشوف بس. «تعديل» = يشوف ويضيف ويعدّل. الأقسام اللي «مش مسموح» مش هتظهرله خالص. إدارة المستخدمين للمدير بس دايماً. ده متأمّن من السيرفر نفسه.</div>
+    </div>
+    <div class="scope-box" id="linkBox">
+      <div class="field" style="margin-bottom:6px"><label>ربطه بموظف في الموارد البشرية <span style="color:#777;font-weight:600">عشان يشوف حضوره وانصرافه وأداءه</span></label>
+        <select class="sel" id="hrLink" onchange="sysDraw()"><option value="">مش مربوط</option></select></div>
+      <div class="hint" id="linkHint"></div>
+    </div>
+    <div class="scope-box" id="sysBoxW">
+      <div class="field" style="margin-bottom:4px"><label>الأنظمة اللي تظهرله</label>
+        <div class="seg" style="grid-template-columns:1fr 1fr"><input type="radio" name="sysm" id="sm0" value="0" checked onchange="sysDraw()"><label for="sm0">حسب نوع الحساب (افتراضي)</label><input type="radio" name="sysm" id="sm1" value="1" onchange="sysDraw()"><label for="sm1">أنا أحدد</label></div>
+        <div class="sysbox" id="sysBox"></div></div>
+      <div class="hint" id="sysHint"></div>
     </div>
     <div class="scope-box" id="scopeBox" style="display:none">
       <div class="field"><label>مربوط بـ</label>
@@ -708,10 +750,12 @@ function drawChatAdmin() {
 }
 document.addEventListener('DOMContentLoaded', () => { if (window.ApacheChat) ApacheChat.on(ev => { if (ev.e === 'pres' && CHA && document.getElementById('pane-chat').classList.contains('on')) drawChatAdmin(); }); });
 /* ---------- v14: سجل الحسابات ---------- */
-let AUDIT = null, AUF = '';
+let AUDIT = null, AUF = '', AUY = '';
+const AU_SYS = { acc: ['الحسابات', 'fa-user-shield', '#FFC72C'], ops: ['تشغيل طلبات', 'fa-motorcycle', '#FFC72C'], rc: ['مرشحين طلبات', 'fa-user-plus', '#34d399'], hr: ['الموارد البشرية', 'fa-people-group', '#c4a5ff'], fin: ['الحسابات', 'fa-scale-balanced', '#93c5fd'], login: ['دخول', 'fa-right-to-bracket', '#888'], sys: ['النظام', 'fa-gear', '#aaa'] };
+document.querySelectorAll('[data-y]').forEach(b => b.onclick = () => { AUY = b.dataset.y; document.querySelectorAll('[data-y]').forEach(x => x.classList.toggle('on', x === b)); renderAudit(); });
 async function loadAudit() {
   $('auditList').innerHTML = '<div class="hint">جاري التحميل...</div>';
-  try { AUDIT = (await AuthModule.call('GET', '/api/audit', { limit: 2000 })).rows || []; renderAudit(); }
+  try { AUDIT = (await AuthModule.call('GET', '/api/audit', { limit: 4000 })).rows || []; renderAudit(); }
   catch (e) { $('auditList').innerHTML = `<div class="hint" style="color:var(--apache-red-light)">${esc(e.message)}</div>`; }
 }
 document.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { AUF = b.dataset.a; document.querySelectorAll('[data-a]').forEach(x => x.classList.toggle('on', x === b)); renderAudit(); });
@@ -726,15 +770,17 @@ function renderAudit() {
     let det = {}; try { det = JSON.parse(r.details || '{}'); } catch (e) { /* ignore */ }
     r._d = det;
     const pw = (det.changes || []).some(c => c.f === 'كلمة المرور');
-    if (AUF === 'كلمة' ? !pw : AUF && !String(r.action).includes(AUF)) return false;
+    if (AUY && (r.sys || 'acc') !== AUY) return false;
+    if (AUF === 'كلمة' ? !pw : AUF && !(String(r.action) + ' ' + Object.keys(det).join(' ')).includes(AUF.replace('تعديل', 'تعد'))) return false;
     return !q || `${r.username} ${r.by} ${r.action} ${r.details}`.toLowerCase().includes(q);
   });
   $('auditList').innerHTML = rows.length ? rows.slice(0, 500).map(r => {
-    const d = r._d || {}, ic = /حذف/.test(r.action) ? 'fa-user-minus' : /إضافة/.test(r.action) ? 'fa-user-plus' : /ضبط/.test(r.action) ? 'fa-triangle-exclamation' : 'fa-user-pen';
+    const sy = AU_SYS[r.sys || 'acc'] || AU_SYS.acc, acc = !r.sys || r.sys === 'acc';
+    const d = r._d || {}, ic = !acc ? sy[1] : /حذف/.test(r.action) ? 'fa-user-minus' : /إضافة/.test(r.action) ? 'fa-user-plus' : /ضبط/.test(r.action) ? 'fa-triangle-exclamation' : 'fa-user-pen';
     let body = '';
     if (d.changes) body = d.changes.map(c => `<li><b>${esc(c.f)}:</b> ${c.f === 'كلمة المرور' ? (auPw(c.to) ? `${auPw(c.from) ? `<s style="color:#888" dir="ltr">${esc(c.from)}</s> ← ` : ''}<code dir="ltr" style="color:#f59e0b">${esc(c.to)}</code>` : '<span style="color:#f59e0b">اتغيّرت</span>') : `<s style="color:#888">${esc(auVal(c.f, c.from) || '—')}</s> ← <span style="color:var(--apache-yellow)">${esc(auVal(c.f, c.to) || '—')}</span>`}</li>`).join('');
     else body = Object.keys(d).filter(k => d[k] !== '' && d[k] != null).map(k => `<li><b>${esc(AU_K[k] || k)}:</b> ${esc(typeof d[k] === 'object' ? JSON.stringify(d[k]) : auVal(k, d[k]))}</li>`).join('');
-    return `<div class="au-it"><div class="au-h"><i class="fas ${ic}"></i> <b>${esc(r.action)}</b> — حساب <b>${esc(r.username || '—')}</b><span class="au-t">${auTime(r.at)}</span></div>
+    return `<div class="au-it"><div class="au-h"><i class="fas ${ic}" style="color:${sy[2]}"></i> ${acc ? '' : `<span class="chip" style="font-size:.6rem;padding:1px 8px">${sy[0]}</span> `}<b>${esc(r.action)}</b>${acc ? ` — حساب <b>${esc(r.username || '—')}</b>` : ''}<span class="au-t">${auTime(r.at)}</span></div>
       <div class="au-by">اتعمل بواسطة: ${esc(r.by || '—')}</div>${body ? `<ul>${body}</ul>` : ''}</div>`;
   }).join('') : '<div class="hint">مفيش تغييرات مسجلة.</div>';
 }
@@ -950,6 +996,8 @@ const RC_SUB_L = { rcMgr: 'مسؤول التسويق', rcMk: 'مسوّق', rcPre
 const PERM_LIST = [['dashboard', 'لوحة التحكم', 'fa-gauge-high'], ['couriers', 'إدارة طلبات', 'fa-motorcycle'], ['shifts', 'سحبة طلبات', 'fa-file-arrow-up'],
   ['performance', 'الأداء', 'fa-chart-line'], ['targets', 'التارجت الشهري', 'fa-bullseye'], ['bookings', 'إدارة الحجوزات', 'fa-calendar-check'],
   ['custody', 'العهدة والمخزن', 'fa-boxes-stacked'], ['wallets', 'المحافظ الإلكترونية', 'fa-wallet'],
+  // v41: نظام إدارة مرشحين طلبات (الاستقطاب)
+  ['rcCand', 'الترشيح: المرشحين والمراحل', 'fa-user-plus'], ['rcPerf', 'الترشيح: الأداء والتارجت', 'fa-ranking-star'], ['rcCfg', 'الترشيح: السجلات والإعدادات', 'fa-address-book'],
   // v39: نظام الموارد البشرية
   ['hrEmp', 'الموارد البشرية: الموظفين والأداء', 'fa-users'], ['hrPay', 'الموارد البشرية: المرتبات والحضور', 'fa-money-check-dollar'],
   ['hrDoc', 'الموارد البشرية: التقارير والعقود', 'fa-file-signature'], ['hrPol', 'الموارد البشرية: اللوائح والسياسات', 'fa-scale-balanced'],
@@ -958,14 +1006,34 @@ const PERM_LIST = [['dashboard', 'لوحة التحكم', 'fa-gauge-high'], ['co
   ['fin', 'الحسابات: المصروفات والإيرادات والأرباح', 'fa-scale-balanced']];
 const HR_KEYS = ['hrEmp', 'hrPay', 'hrDoc', 'hrPol'];
 const PERM_LV = { v: 'عرض', e: 'تعديل' };
+// v41: الأقسام متقسمة على الأنظمة الأربعة، ولكل نظام زرار سريع (مش مسموح / عرض / تعديل للنظام كله)
+const PERM_SYS = { ops: ['إدارة تشغيل طلبات', '#FFC72C', ['dashboard', 'couriers', 'shifts', 'performance', 'targets', 'bookings', 'custody', 'wallets']], rc: ['إدارة مرشحين طلبات', '#34d399', ['rcCand', 'rcPerf', 'rcCfg']],
+  hr: ['الموارد البشرية', '#c4a5ff', ['hrEmp', 'hrPay', 'hrDoc', 'hrPol', 'hrB']], fin: ['الحسابات', '#93c5fd', ['fin']] };
+const SEC_HEAD = { dashboard: 'ops', rcCand: 'rc', hrEmp: 'hr', fin: 'fin' };
+function permSys(sys, lv) { const cur = readPerms(); PERM_SYS[sys][2].forEach(k => { if (lv) cur[k] = lv; else delete cur[k]; }); buildPermsGrid(cur); sysDraw(); }
 function buildPermsGrid(p) {
   p = p || {};
-  $('permsGrid').innerHTML = PERM_LIST.map(([k, n, ic]) => (k === 'dashboard' ? '<div class="pg-sec" style="font-size:.72rem;font-weight:900;color:#FFC72C;margin:2px 2px 0">إدارة تشغيل طلبات</div>' : k === 'hrEmp' ? '<div class="pg-sec" style="font-size:.72rem;font-weight:900;color:#c4a5ff;margin:8px 2px 0">الموارد البشرية</div>' : k === 'fin' ? '<div class="pg-sec" style="font-size:.72rem;font-weight:900;color:#93c5fd;margin:8px 2px 0">الحسابات</div>' : '') + `<div class="pg-row"><div class="pg-n"><i class="fas ${ic}"></i>${n}</div><div class="pg-opts">
+  $('permsGrid').innerHTML = PERM_LIST.map(([k, n, ic]) => (SEC_HEAD[k] ? `<div class="pg-sec" style="font-size:.72rem;font-weight:900;color:${PERM_SYS[SEC_HEAD[k]][1]};margin:8px 2px 0">${PERM_SYS[SEC_HEAD[k]][0]}<span class="q"><button type="button" onclick="permSys('${SEC_HEAD[k]}','')">مش مسموح</button><button type="button" onclick="permSys('${SEC_HEAD[k]}','v')">عرض الكل</button><button type="button" onclick="permSys('${SEC_HEAD[k]}','e')">تعديل الكل</button></span></div>` : '') + `<div class="pg-row"><div class="pg-n"><i class="fas ${ic}"></i>${n}</div><div class="pg-opts">
     ${[['', 'مش مسموح', 'p0'], ['v', 'عرض', 'pv'], ['e', 'تعديل', 'pe']].map(([v, l, c]) => `<input type="radio" name="pm_${k}" id="pm_${k}_${v || 'n'}" value="${v}" ${(p[k] || '') === v ? 'checked' : ''}><label class="${c}" for="pm_${k}_${v || 'n'}">${l}</label>`).join('')}
   </div></div>`).join('');
+  $('permsGrid').onchange = () => sysDraw();
 }
 function readPerms() { const o = {}; PERM_LIST.forEach(([k]) => { const r = document.querySelector(`input[name=pm_${k}]:checked`); if (r && r.value) o[k] = r.value; }); return o; }
+// v41: وظايف جاهزة: بتحط المسمى والصلاحيات مرة واحدة (وتقدر تعدّل بعدها)
+const POS_PRESETS = [
+  ['مدير مخازن', 'fa-boxes-stacked', { custody: 'e', wallets: 'v' }], ['أمين مخزن', 'fa-box', { custody: 'e' }],
+  ['محاسب', 'fa-scale-balanced', { fin: 'e' }], ['موظف موارد بشرية', 'fa-people-group', { hrEmp: 'e', hrPay: 'e', hrDoc: 'e', hrPol: 'v' }],
+  ['مدير موارد بشرية', 'fa-user-lock', { hrEmp: 'e', hrPay: 'e', hrDoc: 'e', hrPol: 'e', hrB: 'e' }],
+  ['مراجع الاستقطاب', 'fa-user-check', { rcCand: 'v', rcPerf: 'v' }], ['مدير تشغيل (عرض)', 'fa-eye', { dashboard: 'v', couriers: 'v', shifts: 'v', performance: 'v', targets: 'v', bookings: 'v', custody: 'v', wallets: 'v' }],
+  ['مسؤول السحبة', 'fa-file-arrow-up', { dashboard: 'v', shifts: 'e', couriers: 'v', performance: 'v' }]];
+const POS_SUGGEST = ['رئيس الشركة', 'نائب رئيس مجلس الإدارة', 'مدير عام', 'مدير تشغيل', 'مسؤول التسويق', 'مسوّق', 'مسؤول التحضير', 'مسؤول التواصل', 'موظف متابعة', 'مسؤول تشغيل', 'مسؤول أداء', 'مشرف', 'مدير مقر', 'مكتب 4PL'].concat(POS_PRESETS.map(x => x[0]));
+function drawPresets() {
+  $('pgQuick').innerHTML = POS_PRESETS.map((x, i) => `<button type="button" onclick="usePreset(${i})"><i class="fas ${x[1]}"></i> ${x[0]}</button>`).join('') + '<button type="button" onclick="buildPermsGrid({});sysDraw()">مسح الكل</button>';
+  $('dlPos').innerHTML = POS_SUGGEST.filter((v, i, a) => a.indexOf(v) === i).map(v => `<option value="${esc(v)}">`).join('');
+}
+function usePreset(i) { const x = POS_PRESETS[i]; buildPermsGrid(x[2]); if (!$('newPos').value.trim()) $('newPos').value = x[0]; sysDraw(); }
 function permPreset(t) { buildPermsGrid(t === 'store' ? { custody: 'e', wallets: 'e' } : t === 'viewall' ? Object.fromEntries(PERM_LIST.filter(([k]) => !/^hr|^fin$/.test(k)).map(([k]) => [k, 'v'])) : t === 'hr' ? Object.fromEntries(HR_KEYS.map(k => [k, 'e'])) : t === 'hrall' ? Object.fromEntries(HR_KEYS.concat(['hrB']).map(k => [k, 'e'])) : t === 'fin' ? { fin: 'e' } : {}); }
+const SYS_L = { ops: 'تشغيل طلبات', rc: 'مرشحين طلبات', hr: 'الموارد البشرية', fin: 'الحسابات' }, SYS_K = ['ops', 'rc', 'hr', 'fin'];
 const permsText = u => PERM_LIST.filter(([k]) => u.perms && u.perms[k]).map(([k, n]) => `${esc(n)}: <b>${PERM_LV[u.perms[k]]}</b>`).join(' · ') || 'مفيش أقسام';
 async function loadUsers() {
   try {
@@ -981,8 +1049,10 @@ function renderUsers() {
     const nm = u.fullName || u.username, cls = u.role === 'admin' ? 'admin' : u.role === 'viewer' ? 'viewer' : u.role === 'custom' ? 'custom' : u.role === 'recruit' ? 'recruit' : 'user';
     return `<div class="u-card"><div class="av ${cls === 'admin' ? '' : cls}">${esc(initials(nm))}</div>
       <div class="info"><div class="nm">${esc(nm)}</div><div class="un">${esc(u.username)}</div>
+      ${u.position ? `<div class="pos"><i class="fas fa-briefcase"></i> ${esc(u.position)}</div>` : ''}
       <span class="chip ${cls}"><i class="fas ${ROLE_IC[u.role] || 'fa-user'}"></i>${roleLabel(u.role)}</span>
-      ${u.role === 'viewer' ? `<div class="scope"><i class="fas fa-link"></i> ${esc(scopeText(u))}</div>` : ''}${u.role === 'custom' ? `<div class="perms"><i class="fas fa-sliders"></i> ${permsText(u)}</div>` : ''}${u.role === 'recruit' ? `<div class="scope"><i class="fas fa-user-plus"></i> ${esc((RC_SUB_L[u.scopeType] || '') + (u.scopeName && u.scopeName !== '*' ? ': ' + u.scopeName : ''))}</div>` : ''}</div>
+      ${u.role === 'viewer' ? `<div class="scope"><i class="fas fa-link"></i> ${esc(scopeText(u))}</div>` : ''}${u.role === 'custom' ? `<div class="perms"><i class="fas fa-sliders"></i> ${permsText(u)}</div>` : ''}${u.role === 'recruit' ? `<div class="scope"><i class="fas fa-user-plus"></i> ${esc((RC_SUB_L[u.scopeType] || '') + (u.scopeName && u.scopeName !== '*' ? ': ' + u.scopeName : ''))}</div>` : ''}
+      <div class="sysl">${(u.systems || []).map(k => `<i>${SYS_L[k]}</i>`).join('') || '<i style="color:#f87171">مفيش أنظمة</i>'}${u.sys ? '<i style="color:#fbbf24" title="المدير محدد الأنظمة بنفسه">محددة يدوي</i>' : ''}${u.link ? '<i style="color:#c4a5ff"><i class="fas fa-link"></i> مربوط بموظف</i>' : ''}</div></div>
       <div class="acts">${u.id === ME.id ? '<span class="me-tag">أنت</span>' : ''}
         <div class="edit" title="تعديل الصلاحية / كلمة المرور" onclick="openEdit(${Number(u.id)})"><i class="fas fa-pen"></i></div>
         ${u.id === ME.id ? '' : `<div class="del" title="حذف" onclick="askDel(${Number(u.id)}, this.dataset.n)" data-n="${esc(nm)}"><i class="fas fa-trash"></i></div>`}</div>
@@ -1055,18 +1125,73 @@ async function fillScopeNames() {
     ? 'اكتب اسم موظف المتابعة زي ما هو في التارجت (مثلاً: حنان)، أو * عشان يشوف تارجت فريق المتابعة كله.'
     : 'المشاهد هيشوف بس أداء وتارجت الجهة دي (في كل الشهور) ومناديبها.';
 }
+
+/* ---------- v41: الأنظمة اللي تظهر للحساب + الربط بموظف ---------- */
+let EDIT_U = null, PEOPLE = null, SYS_SEL = null;
+const RC_ENT_T = ['supervisor', 'office', 'areaManager'];
+const ROLE_HINT = {
+  admin: '<b>مدير النظام:</b> كل الأنظمة الأربعة + الحاجات اللي محدش غيره يلمسها: المستخدمين والصلاحيات، سجل العمليات، النسخ الاحتياطي والاستعادة، إعادة الضبط، وإعدادات الموارد البشرية.',
+  user: '<b>محرر النظام:</b> يشوف ويعدّل في الأنظمة الأربعة كلها بكل صفحاتها (تشغيل، ترشيح، موارد بشرية، حسابات) — <b>من غير</b> المستخدمين والصلاحيات وقاعدة البيانات والنسخ الاحتياطي وإعادة الضبط. مناسب لرئيس الشركة ونائب رئيس مجلس الإدارة. وهو مشرف إجباري في كل جروبات الشات ويقدر يكتب في الإعلام العام.',
+  viewer: '<b>حساب جهة:</b> مربوط بجهة واحدة وبيشوف بياناتها بس (من غير تعديل). المشرف / مدير المقر / المكتب 4PL ⇐ تشغيل + ترشيح (تعييناته). المتابعة / التشغيل / الأداء ⇐ تشغيل + صفحته في الموارد البشرية.',
+  custom: '<b>مخصص:</b> إنت بتحدد لكل قسم في كل نظام: مش مسموح / عرض / تعديل. اكتب المسمى الوظيفي (زي مدير مخازن) واختار الأقسام اللي تخصه بس. مالوش أي علاقة بالمستخدمين أو قاعدة البيانات.',
+  recruit: '<b>حساب استقطاب:</b> نوعه واسمه بيتحددوا من «نظام الاستقطاب ← السجلات والحسابات». هنا تقدر تغيّر المسمى والأنظمة والربط بموظف.' };
+function curRole() { const r = document.querySelector('input[name=role]:checked'); return EDIT_U && EDIT_U.role === 'recruit' ? 'recruit' : r ? r.value : 'user'; }
+function curLink() { const v = $('hrLink').value; return v || (EDIT_U && !EDIT_U.hrLink && EDIT_U.link && EDIT_U.role === curRole() ? EDIT_U.link : ''); }
+function sysPossibleJS(role, p, st, sn, link) {
+  if (role === 'admin' || role === 'user') return SYS_K.slice();
+  const s = [];
+  if (role === 'custom') {
+    if (PERM_SYS.ops[2].some(k => p[k])) s.push('ops'); if (PERM_SYS.rc[2].some(k => p[k])) s.push('rc');
+    if (['hrEmp', 'hrPay', 'hrDoc', 'hrPol'].some(k => p[k]) || link) s.push('hr'); if (p.fin) s.push('fin'); return s;
+  }
+  if (role === 'viewer') { s.push('ops'); if (RC_ENT_T.includes(st) && sn && sn !== '*') s.push('rc'); if (link) s.push('hr'); return s; }
+  if (role === 'recruit') { s.push('rc'); if (link) s.push('hr'); return s; }
+  return s;
+}
+function sysDefaultJS(role, p, st, sn, link) {
+  const s = sysPossibleJS(role, p, st, sn, link);
+  const noHr = (role === 'recruit' && (st === 'rcPrep' || st === 'rcComm')) || (role === 'viewer' && (RC_ENT_T.includes(st) || ['hub', 'zone', 'governorate'].includes(st)));
+  return noHr ? s.filter(k => k !== 'hr') : s;
+}
+function sysArgs() {
+  const role = curRole();
+  const st = role === 'recruit' ? EDIT_U.scopeType : $('scopeType').value, sn = role === 'recruit' ? EDIT_U.scopeName : $('scopeName').value.trim();
+  return [role, role === 'custom' ? readPerms() : {}, st, sn, curLink()];
+}
+function sysDraw() {
+  const a = sysArgs(), role = a[0], pos = sysPossibleJS(...a), def = sysDefaultJS(...a);
+  $('sysBoxW').style.display = role === 'admin' ? 'none' : '';
+  $('linkBox').style.display = role === 'admin' || role === 'user' ? 'none' : '';
+  const own = $('sm1').checked;
+  if (!own || !SYS_SEL) SYS_SEL = new Set(def);
+  $('sysBox').innerHTML = SYS_K.map(k => { const ok = pos.includes(k), on = ok && (own ? SYS_SEL.has(k) : def.includes(k));
+    return `<label class="${ok ? '' : 'off'}" title="${ok ? '' : 'مش متاح للنوع ده من الحسابات'}"><input type="checkbox" data-s="${k}" ${on ? 'checked' : ''} ${ok && own ? '' : 'disabled'}> ${SYS_L[k]}</label>`; }).join('');
+  $('sysBox').querySelectorAll('input').forEach(i => i.onchange = () => { if (i.checked) SYS_SEL.add(i.dataset.s); else SYS_SEL.delete(i.dataset.s); });
+  $('sysHint').innerHTML = own ? 'اللي مش متعلّم عليه مش هيظهرله، والسيرفر هيرفض أي طلب منه.' : 'الافتراضي: ' + (def.map(k => SYS_L[k]).join(' + ') || 'مفيش') + '. لو عايز تقفل نظام معيّن اختار «أنا أحدد».';
+  const lk = curLink(), auto = !$('hrLink').value && lk;
+  const p = PEOPLE && lk ? PEOPLE.find(x => x.hid === lk) : null;
+  $('linkHint').innerHTML = auto ? `<i class="fas fa-link"></i> مربوط تلقائي بـ <b>${esc(p ? p.name : lk)}</b> (من فريق المتابعة أو سجلات الاستقطاب).` : lk ? 'هيشوف حضوره وانصرافه وأداءه في «صفحتي» بالموارد البشرية.' : role === 'custom' || role === 'viewer' || role === 'recruit' ? 'لو الشخص ده موظف عندك في الموارد البشرية اختاره هنا عشان يشوف صفحته.' : '';
+  if ($('roleHint')) $('roleHint').innerHTML = ROLE_HINT[role] || '';
+}
+async function loadPeople() {
+  if (!PEOPLE) { try { PEOPLE = (await AuthModule.call('POST', '/api/hr/people', {})).people || []; } catch (e) { PEOPLE = []; } }
+  const v = $('hrLink').value || (EDIT_U && EDIT_U.hrLink) || '';
+  $('hrLink').innerHTML = '<option value="">مش مربوط (أو تلقائي)</option>' + PEOPLE.map(p => `<option value="${esc(p.hid)}">${esc(p.name)}${p.title ? ' — ' + esc(p.title) : ''}${p.hid[0] === 'b' ? ' (النظام الثاني)' : ''}</option>`).join('');
+  $('hrLink').value = v; sysDraw();
+}
 function roleChanged() {
-  const r = document.querySelector('input[name=role]:checked').value, v = r === 'viewer', c = r === 'custom';
+  const r = curRole(), v = r === 'viewer', c = r === 'custom';
   if (!EDIT_ID) $('nidOpt').textContent = v ? '(اختياري لحساب الجهة)' : c ? '(اختياري)' : '';
   $('scopeBox').style.display = v ? 'block' : 'none';
   $('permsBox').style.display = c ? 'block' : 'none';
   if (c && !$('permsGrid').children.length) buildPermsGrid({});
   if (v) fillScopeNames();
+  sysDraw();
 }
 function setRole(r) { document.querySelectorAll('input[name=role]').forEach(i => i.checked = i.value === r); roleChanged(); }
 
 function openAdd() {
-  EDIT_ID = null; $('addUserForm').reset(); buildPermsGrid({}); setRole('user');
+  EDIT_ID = null; EDIT_U = null; SYS_SEL = null; $('addUserForm').reset(); $('roleField').style.display = ''; drawPresets(); buildPermsGrid({}); setRole('user'); loadPeople();
   $('uModalTitle').textContent = 'إضافة مستخدم جديد'; $('uModalIc').className = 'fas fa-user-plus';
   $('pwLbl').textContent = 'كلمة المرور (6 أحرف على الأقل)'; $('nidOpt').textContent = '';
   $('uSaveBtn').innerHTML = '<i class="fas fa-check"></i> إضافة';
@@ -1074,23 +1199,31 @@ function openAdd() {
 }
 function openEdit(id) {
   const u = USERS.find(x => x.id === id); if (!u) return;
-  if (u.role === 'recruit') { if (confirm('حسابات نظام الاستقطاب بتتعدّل من «نظام الاستقطاب ← السجلات والحسابات». تفتحها؟')) location.href = './recruit/staff.html'; return; }
-  EDIT_ID = id; $('addUserForm').reset();
+  EDIT_ID = id; EDIT_U = u; $('addUserForm').reset(); drawPresets();
+  $('newPos').value = u.position || ''; $('hrLink').value = u.hrLink || '';
+  $('roleField').style.display = u.role === 'recruit' ? 'none' : '';   // v41: الاستقطاب: نوعه من سجلات الاستقطاب، وهنا المسمى والأنظمة والربط
   $('newFullName').value = u.fullName || ''; $('newUsername').value = u.username; $('newPhone').value = showPhone(u.phone || userPhone(u));
   buildPermsGrid(u.perms || {});
   $('scopeType').value = u.scopeType || 'supervisor'; setRole(u.role); $('scopeName').value = u.role === 'viewer' ? u.scopeName || '' : '';
   $('uModalTitle').textContent = 'تعديل المستخدم والصلاحية'; $('uModalIc').className = 'fas fa-user-pen';
   $('pwLbl').textContent = 'كلمة مرور جديدة (سيبها فاضية لو مش عايز تغيّرها)'; $('nidOpt').textContent = '(سيبه فاضي بدون تغيير)';
   $('uSaveBtn').innerHTML = '<i class="fas fa-floppy-disk"></i> حفظ';
+  if (u.sys) { $('sm1').checked = true; SYS_SEL = new Set(u.sys === '-' ? [] : u.sys.split(',')); } else { $('sm0').checked = true; SYS_SEL = null; }
+  if (u.role === 'recruit') { $('scopeBox').style.display = 'none'; $('permsBox').style.display = 'none'; $('roleHint').innerHTML = ROLE_HINT.recruit; }
+  loadPeople(); sysDraw();
   $('addModal').classList.add('show');
 }
 async function addUser(e) {
   e.preventDefault();
-  const role = document.querySelector('input[name=role]:checked').value;
+  const role = curRole();
   const body = { fullName: $('newFullName').value.trim(), username: $('newUsername').value.trim(),
     nationalId: $('newNid').value.trim(), password: $('newPassword').value, role, phone: waNum($('newPhone').value),
-    scopeType: role === 'viewer' ? $('scopeType').value : '', scopeName: role === 'viewer' ? $('scopeName').value.trim() : '' };
-  if (role === 'custom') { body.perms = readPerms(); if (!Object.keys(body.perms).length) return showToast('اختار قسم واحد على الأقل (عرض أو تعديل)', 'error'); }
+    scopeType: role === 'viewer' ? $('scopeType').value : '', scopeName: role === 'viewer' ? $('scopeName').value.trim() : '',
+    position: $('newPos').value.trim(), hrLink: role === 'admin' || role === 'user' ? '' : $('hrLink').value,
+    sys: role !== 'admin' && $('sm1').checked ? [...(SYS_SEL || [])].filter(k => sysPossibleJS(...sysArgs()).includes(k)) : null };
+  if (role === 'recruit') { body.scopeType = EDIT_U.scopeType; body.scopeName = EDIT_U.scopeName; }
+  if (role === 'custom') { body.perms = readPerms(); if (!Object.keys(body.perms).length && !body.hrLink) return showToast('اختار قسم واحد على الأقل (عرض أو تعديل)', 'error'); }
+  if (body.sys && !body.sys.length && !confirm('مفيش ولا نظام متعلّم عليه — الحساب مش هيقدر يدخل أي نظام (غير الشات وفريق العمل). متأكد؟')) return;
   if (role === 'viewer' && !body.scopeName) return showToast('اختار الجهة اللي المشاهد هيشوف تارجتها', 'error');
   if ($('newPhone').value.trim() && !body.phone) return showToast('رقم الموبايل مش صحيح (مثال: 01012345678)', 'error');
   try {
