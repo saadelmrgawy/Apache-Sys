@@ -75,14 +75,16 @@ body{background:var(--bg);color:var(--tx);font-family:Cairo,Tahoma,sans-serif;di
 const SYS = {
   hr: { t: 'الموارد البشرية', d: 'الموظفين، المرتبات والحضور، المصروفات، العقود واللوائح', ic: 'fa-people-group', c: '#a855f7', href: './hr/dashboard.html' },
   rc: { t: 'إدارة مرشحين طلبات', d: 'المرشحين ومراحل التعيين، التارجت والأداء الشهري للتسويق', ic: 'fa-user-plus', c: '#10b981', href: './recruit/home.html' },
+  fin: { t: 'الحسابات', d: 'المصروفات، الإيرادات والعمولات، الخسائر، والأرباح والخسائر الشهرية', ic: 'fa-scale-balanced', c: '#3b82f6', href: './fin/dashboard.html' },
   ops: { t: 'إدارة تشغيل طلبات', d: 'المناديب، السحبة، الأداء والتارجت، الحجوزات والعهدة والمحافظ', ic: 'fa-motorcycle', c: '#FFC72C', href: '' },
 };
-const ORDER = ['hr', 'rc', 'ops'];
+const ORDER = ['hr', 'rc', 'ops', 'fin'];
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 function greet() { const h = new Date().getHours(); return h < 12 ? 'صباح الخير' : 'مساء الخير'; }
 function hrefOf(k, u) {
   if (k === 'ops') { const h = AuthModule.homeFor(Object.assign({}, u, { _ops: 1 })); return /systems\.html$/.test(h) ? './dashboard.html' : h; }
   if (k === 'rc' && u.role === 'viewer') return './recruit/perf.html';
+  if (k === 'hr' && u.role === 'emp') return './hr/me.html';   // v40: حساب الموظف
   return SYS[k].href;
 }
 function go(k, u) { try { localStorage.setItem('apache_last_sys', k); } catch (e) {} location.href = hrefOf(k, u); }
@@ -91,6 +93,7 @@ function go(k, u) { try { localStorage.setItem('apache_last_sys', k); } catch (e
   const u = await AuthModule.me();
   if (!u) { location.replace('./index.html'); return; }
   try { sessionStorage.setItem('apache_hr_session', JSON.stringify({ success: true, user: u })); } catch (e) {}
+  if (u.role === 'emp') { location.replace('./hr/me.html'); return; }
   const nm = String(u.name || u.username || '').trim().split(/\s+/)[0];
   document.getElementById('hi').innerHTML = `${greet()} يا <span>${esc(nm)}</span> 👋`;
   const list = ORDER.filter(k => (u.systems || ['ops']).includes(k));

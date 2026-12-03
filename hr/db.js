@@ -7,7 +7,7 @@
 const DB = (() => {
     const UP_RE = /^uploads\/([\w.-]{1,150})$/;
     // رابط مؤقت من Supabase => يرجع المسار الأصلي uploads/الاسم
-    const SIGNED_RE = /\/storage\/v1\/object\/sign\/apache-hr\/[ab]\/([\w.-]{1,150})\?token=/;
+    const SIGNED_RE = /\/storage\/v1\/object\/sign\/apache-hr\/[abf]\/([\w.-]{1,150})\?token=/;
     const isDataImg = v => typeof v === "string" && v.length > 64 && /^data:image\//.test(v);
 
     function guard(e) {

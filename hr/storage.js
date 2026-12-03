@@ -38,12 +38,14 @@ const Store = (() => {
     let BOOT = null, bootP = null;
     const VERS = {};                 // آخر نسخة معروفة لكل مجموعة على السيرفر
     const CACHE = new Map();         // name -> { ver, text }
+    const FIXED = window.HR_WS_FIXED === 'f' ? 'f' : '';   // v40: نظام الحسابات بيستخدم نفس المحرك بس على بياناته هو (f)
     function curWs() {
+        if (FIXED) return FIXED;
         let w = 'a'; try { w = sessionStorage.getItem(WS_KEY) === 'b' ? 'b' : 'a'; } catch (e) {}
         if (BOOT && !BOOT.canB) w = 'a';
         return w;
     }
-    function setWs(w) { try { sessionStorage.setItem(WS_KEY, w === 'b' ? 'b' : 'a'); } catch (e) {} }
+    function setWs(w) { if (FIXED) return; try { sessionStorage.setItem(WS_KEY, w === 'b' ? 'b' : 'a'); } catch (e) {} }
     function boot() {
         if (BOOT) return Promise.resolve(BOOT);
         if (!getToken()) return Promise.reject(new Error(NOT_LOGGED));
@@ -133,7 +135,7 @@ const Store = (() => {
     }
     if (typeof BroadcastChannel !== 'undefined') {
         try {
-            SYNC.bc = new BroadcastChannel('apache-hr-sync');
+            SYNC.bc = new BroadcastChannel(FIXED ? 'apache-fin-sync' : 'apache-hr-sync');
             SYNC.bc.onmessage = ev => { const m = ev.data || {}; if (m.ws === curWs()) refreshVers(true).then(ch => { if (ch.length) notify(ch); }).catch(() => {}); };
         } catch (e) {}
     }
@@ -377,7 +379,19 @@ const Store = (() => {
         return done;
     }
 
-    return { ensure: boot, boot, api, request, onChange, notify, currentWs: curWs, setWs, NOT_LOGGED, SERVER: false, upUrl,
+    /* ---------- v40: كلمات سر حسابات الموظفين (بتتشفّر هنا والسيرفر بياخد الهاش بس — نفس صيغة البرنامج الرئيسي) ---------- */
+    async function hashSecret(text) {
+        const salt = crypto.getRandomValues(new Uint8Array(16));
+        const key = await crypto.subtle.importKey('raw', enc.encode(String(text)), 'PBKDF2', false, ['deriveBits']);
+        return hex(salt) + ':' + hex(await crypto.subtle.deriveBits({ name: 'PBKDF2', salt, iterations: 150000, hash: 'SHA-256' }, key, 256));
+    }
+    function randomPass(len) {
+        const chars = 'abcdefghjkmnpqrstuvwxyz23456789', arr = new Uint32Array(len || 8);
+        crypto.getRandomValues(arr);
+        return Array.from(arr, n => chars[n % chars.length]).join('');
+    }
+
+    return { ensure: boot, boot, api, hashSecret, randomPass, request, onChange, notify, currentWs: curWs, setWs, NOT_LOGGED, SERVER: false, upUrl,
         putFile, getFileUrl, getFileUrls, delFile, putText, getText, exportBackup, inspectBackup, applyBackup, readOldFolder, migrateFolder,
         info: () => BOOT, refreshVers };
 })();

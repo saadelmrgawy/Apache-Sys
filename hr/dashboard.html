@@ -365,9 +365,6 @@ button,input{font-family:inherit;outline:none;border:none;background:none;}
   <a href="./performance.html" class="nav-item">
     <i class="fas fa-chart-line"></i><span>إدارة الأداء</span>
   </a>
-  <a href="./expenses.html" class="nav-item">
-    <i class="fas fa-receipt"></i><span>إدارة المصروفات</span>
-  </a>
   <a href="./reports.html" class="nav-item">
     <i class="fas fa-file-signature"></i><span>التقارير والعقود</span>
   </a>
@@ -469,11 +466,11 @@ button,input{font-family:inherit;outline:none;border:none;background:none;}
 
         <div class="kpi" style="--accent:#f59e0b">
           <div class="kpi-top">
-            <div class="kpi-icon"><i class="fas fa-receipt"></i></div>
+            <div class="kpi-icon"><i class="fas fa-umbrella-beach"></i></div>
           </div>
           <div class="kpi-value" id="kExp">—</div>
-          <div class="kpi-label">مصروفات الشهر الحالي</div>
-          <div class="kpi-pending"><i class="fas fa-circle"></i> إجمالي المسجل في الشهر</div>
+          <div class="kpi-label">في إجازة حاليًا</div>
+          <div class="kpi-pending"><i class="fas fa-circle"></i> المصروفات بقت في نظام «الحسابات»</div>
         </div>
 
       </div>
@@ -768,7 +765,7 @@ function render(emps, exps) {
   $('kTurn').innerHTML = total ? (left12 / total * 100).toFixed(1) + '<small>%</small>' : '—';
   $('kPay').innerHTML = total ? fmt(payroll) + '<small>ج.م</small>' : '—';
   $('kAvg').innerHTML = nPaid ? fmt(payroll / nPaid) + '<small>ج.م</small>' : '—';
-  $('kExp').innerHTML = exps.length ? fmt(monthExp) + '<small>ج.م</small>' : '—';
+  $('kExp').textContent = total ? fmt(lv.length) : '—';
   $('chartsHint').textContent = total ? 'محدّثة من قاعدة البيانات' : 'ستظهر البيانات عند إضافة موظفين من صفحة إدارة الموظفين';
 
   // الإدارات
@@ -815,7 +812,7 @@ function render(emps, exps) {
 
 async function loadData() {
   try {
-    const [e, x] = await Promise.all([DB.get('employees', []), DB.get('expenses', [])]);
+    const [e, x] = await Promise.all([DB.get('employees', []), Promise.resolve([])]);
     render(Array.isArray(e) ? e : [], Array.isArray(x) ? x : []);
   } catch (err) { console.error(err); $('chartsHint').textContent = 'تعذر قراءة البيانات: ' + err.message; }
 }

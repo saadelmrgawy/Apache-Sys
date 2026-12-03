@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>APACHE - إدارة الأداء</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Orbitron:wght@600;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<style>
+:root{--apache-yellow:#FFC72C;--apache-red:#D22630;--apache-border:#262626;--text-muted:#8a8a8a;--green:#10b981;--sidebar-w:262px}
+*{box-sizing:border-box;margin:0;padding:0;font-family:'Cairo',sans-serif}
+body{background:#000;color:#fff;min-height:100vh;overflow-x:hidden}
+a{text-decoration:none;color:inherit}button,input,select,textarea{font-family:inherit;outline:none;border:none;background:none;color:inherit}
+::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-track{background:#0a0a0a}::-webkit-scrollbar-thumb{background:#2e2e2e;border-radius:8px}
+.bg-mesh{position:fixed;inset:0;z-index:-1;overflow:hidden;background:radial-gradient(circle at center,#0d0d0d 0%,#000 100%)}
+.orb{position:absolute;border-radius:50%;filter:blur(110px);opacity:.22}.orb-yellow{width:520px;height:520px;background:var(--apache-yellow);top:-15%;right:-8%}.orb-red{width:560px;height:560px;background:var(--apache-red);bottom:-25%;left:-12%}
+.sidebar{position:fixed;top:0;right:0;bottom:0;width:var(--sidebar-w);z-index:200;background:linear-gradient(180deg,rgba(14,14,14,.98),rgba(4,4,4,.99));border-left:1px solid var(--apache-border);display:flex;flex-direction:column;padding:20px 14px;transition:transform .35s}
+.sidebar-brand{display:flex;align-items:center;gap:12px;padding:0 6px 20px;border-bottom:1px solid var(--apache-border);margin-bottom:16px}
+.brand-mark{width:46px;height:46px;border-radius:12px;flex-shrink:0;background:linear-gradient(135deg,rgba(255,199,44,.18),rgba(210,38,48,.12));border:1px solid rgba(255,199,44,.35);display:flex;align-items:center;justify-content:center}
+.brand-mark img{width:36px;height:36px;object-fit:contain}
+.sidebar-brand h1{font-family:'Orbitron',sans-serif;font-size:.78rem;letter-spacing:2.5px}.sidebar-brand small{display:block;font-size:.62rem;color:#FF1A1A;font-weight:800;margin-top:2px}
+.nav-label{font-size:.62rem;font-weight:900;letter-spacing:1.5px;color:#555;padding:12px 12px 6px}
+.nav-item{display:flex;align-items:center;gap:12px;padding:11px 13px;border-radius:12px;color:#b5b5b5;font-size:.87rem;font-weight:700;cursor:pointer;transition:.25s;margin-bottom:3px}
+.nav-item i{width:20px;text-align:center;color:#6b6b6b}.nav-item:hover{background:rgba(255,255,255,.045);color:#fff}
+.nav-item.active{background:linear-gradient(270deg,rgba(255,199,44,.16),rgba(255,199,44,.02));color:var(--apache-yellow)}.nav-item.active i{color:var(--apache-yellow)}
+.sidebar-foot{margin-top:auto;padding-top:14px;border-top:1px solid var(--apache-border)}
+.user-chip{display:flex;align-items:center;gap:10px;padding:10px;border-radius:14px;background:rgba(255,255,255,.03);border:1px solid var(--apache-border)}
+.user-avatar{width:38px;height:38px;border-radius:11px;background:linear-gradient(135deg,var(--apache-yellow),var(--apache-red));display:flex;align-items:center;justify-content:center;font-weight:900;color:#000;font-size:.85rem}
+.user-chip .u-name{font-size:.78rem;font-weight:800}.user-chip .u-role{font-size:.65rem;color:var(--text-muted)}
+.main{margin-right:var(--sidebar-w);min-height:100vh;display:flex;flex-direction:column}
+.topbar{position:sticky;top:0;z-index:120;display:flex;align-items:center;gap:16px;padding:14px 26px;background:rgba(0,0,0,.72);backdrop-filter:blur(18px);border-bottom:1px solid var(--apache-border)}
+.burger{display:none;width:40px;height:40px;border-radius:11px;background:rgba(255,255,255,.04);border:1px solid var(--apache-border);font-size:1rem;cursor:pointer;align-items:center;justify-content:center}
+.page-title h2{font-family:'Orbitron','Cairo',sans-serif;font-size:1.05rem;font-weight:800}.page-title p{font-size:.72rem;color:var(--text-muted);margin-top:1px}.topbar-spacer{flex:1}
+.content{padding:22px;flex:1}.wrap{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+.card{background:linear-gradient(160deg,rgba(18,18,18,.95),rgba(7,7,7,.95));border:1px solid var(--apache-border);border-radius:20px;padding:22px}
+.card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.card-head h3{font-size:1rem;font-weight:900;display:flex;align-items:center;gap:9px}.card-head h3 .bar{width:4px;height:18px;border-radius:4px;background:linear-gradient(180deg,var(--apache-yellow),var(--apache-red))}
+.card-head p{font-size:.74rem;color:var(--text-muted);margin-top:4px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;padding:12px 22px;border-radius:12px;font-size:.88rem;font-weight:900;cursor:pointer;transition:.25s;border:1.5px solid transparent}
+.btn-primary{background:var(--apache-yellow);color:#000}.btn-primary:hover{background:#E0A800;transform:translateY(-2px)}
+.btn-ghost{border-color:var(--apache-border);color:#ddd;background:rgba(255,255,255,.03)}.btn-ghost:hover{border-color:#444}.btn.sm{padding:9px 15px;font-size:.78rem}
+.fi{width:100%;background:rgba(0,0,0,.6);border:1.5px solid var(--apache-border);padding:11px 13px;border-radius:11px;color:#fff;font-size:.86rem}.fi:focus{border-color:var(--apache-yellow);background:#000}
+select.fi option{background:#111}
+.tabs{display:flex;gap:6px;padding:5px;background:rgba(255,255,255,.03);border:1px solid var(--apache-border);border-radius:14px;width:fit-content;max-width:100%;overflow-x:auto}
+.tab{padding:10px 20px;border-radius:10px;font-weight:800;font-size:.85rem;color:#9a9a9a;cursor:pointer;display:flex;gap:8px;align-items:center;white-space:nowrap}.tab.on{background:var(--apache-yellow);color:#000}
+.pane{display:none}.pane.on{display:flex;flex-direction:column;gap:18px}
+.ib{width:32px;height:32px;border-radius:9px;display:flex;align-items:center;justify-content:center;color:#aaa;cursor:pointer;font-size:.82rem}.ib:hover{background:rgba(255,255,255,.08);color:var(--apache-yellow)}
+.toast{position:fixed;bottom:30px;left:50%;transform:translateX(-50%) translateY(100px);background:#141414;border:1px solid var(--apache-border);padding:12px 25px;border-radius:50px;display:flex;align-items:center;gap:10px;z-index:99999;opacity:0;transition:all .4s}
+.toast.show{transform:translateX(-50%) translateY(0);opacity:1}.toast.success i{color:var(--green)}.toast.error i{color:#FF1A1A}.toast span{font-size:.85rem;font-weight:700}
+@media(max-width:1024px){.sidebar{transform:translateX(100%)}.sidebar.open{transform:translateX(0)}.main{margin-right:0}.burger{display:flex}}
+.mo{display:flex;align-items:center;gap:8px}.mo b{min-width:120px;text-align:center}
+.fb{padding:8px 14px;border-radius:20px;border:1px solid var(--apache-border);font-size:.78rem;font-weight:800;color:#bbb;cursor:pointer;background:rgba(255,255,255,.02)}.fb.on{background:var(--apache-yellow);color:#000;border-color:var(--apache-yellow)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.stat{padding:14px;border-radius:14px;background:rgba(255,255,255,.03);border:1px solid var(--apache-border);text-align:center}
+.stat b{display:block;font-size:1.4rem;font-family:'Orbitron',sans-serif;color:var(--apache-yellow)}.stat span{font-size:.72rem;color:var(--text-muted)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:14px;align-items:start}
+.empty{color:var(--text-muted);text-align:center;padding:30px;font-weight:700}
+.hint{font-size:.78rem;color:#cfcfcf;line-height:1.9;background:rgba(255,255,255,.03);border:1px solid var(--apache-border);border-radius:12px;padding:10px 14px}
+@media(max-width:700px){.stats{grid-template-columns:repeat(2,1fr)}.content{padding:14px}.grid2{grid-template-columns:1fr}.topbar{padding:12px 14px}}
+</style>
+</head>
+<body>
+<div class="bg-mesh"><div class="orb orb-yellow"></div><div class="orb orb-red"></div></div>
+
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-brand"><div class="brand-mark"><img src="../assets/apache.png" alt="APACHE" onerror="this.style.display='none'"></div><div><h1>APACHE</h1><small>HR SYSTEM</small></div></div>
+  <div class="nav-label">القائمة الرئيسية</div>
+  <a href="./dashboard.html" class="nav-item"><i class="fas fa-chart-pie"></i><span>لوحة التحكم</span></a>
+  <a href="./employees.html" class="nav-item"><i class="fas fa-users"></i><span>إدارة الموظفين</span></a>
+  <a href="./payroll.html" class="nav-item"><i class="fas fa-money-check-dollar"></i><span>إدارة المرتبات</span></a>
+  <a href="./performance.html" class="nav-item active"><i class="fas fa-chart-line"></i><span>إدارة الأداء</span></a>
+  <a href="./reports.html" class="nav-item"><i class="fas fa-file-signature"></i><span>التقارير والعقود</span></a>
+  <a href="./policies.html" class="nav-item"><i class="fas fa-scale-balanced"></i><span>اللوائح والسياسات</span></a>
+  <div class="nav-label">النظام</div>
+  <a href="./settings.html" class="nav-item"><i class="fas fa-gear"></i><span>الإعدادات</span></a>
+  <a href="./index.html" class="nav-item" onclick="logout(event)"><i class="fas fa-right-from-bracket"></i><span>تسجيل الخروج</span></a>
+  <div class="sidebar-foot"><div class="user-chip"><div class="user-avatar">س م</div><div style="flex:1;min-width:0"><div class="u-name">—</div><div class="u-role">—</div></div></div></div>
+</aside>
+
+<div class="main">
+  <header class="topbar">
+    <button class="burger" onclick="toggleSidebar()"><i class="fas fa-bars"></i></button>
+    <div class="page-title"><h2>إدارة الأداء</h2><p>أداء فريق المتابعة من «إدارة تشغيل طلبات» وفريق التسويق من «إدارة مرشحين طلبات»</p></div>
+    <div class="topbar-spacer"></div>
+    <div class="mo"><button class="btn btn-ghost sm" id="prev"><i class="fas fa-chevron-right"></i></button><b id="moL"></b><button class="btn btn-ghost sm" id="next"><i class="fas fa-chevron-left"></i></button></div>
+  </header>
+  <main class="content"><div class="wrap">
+    <div class="stats" id="stats"></div>
+    <div class="card">
+      <div class="card-head"><div><h3><span class="bar"></span> أداء الموظفين</h3><p>الأرقام بتتحسب لوحدها من السحبة (المتابعة) ومن مراحل المرشحين (التسويق) — نفس اللي الموظف بيشوفه في صفحته</p></div></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px" id="flt">
+        <span class="fb on" data-f="linked">المربوطين</span><span class="fb" data-f="fu">المتابعة والتشغيل</span><span class="fb" data-f="mk">التسويق</span><span class="fb" data-f="none">مش مربوطين</span>
+        <input id="q" class="fi" style="flex:1;min-width:180px;padding:8px 12px" placeholder="ابحث بالاسم">
+      </div>
+      <div id="list"><div class="empty"><i class="fas fa-spinner fa-spin"></i> جاري حساب الأداء...</div></div>
+    </div>
+    <div class="hint"><i class="fas fa-circle-info" style="color:var(--apache-yellow)"></i> الموظف بيظهر أداءه لما يبقى مربوط: موظف المتابعة من «فريق المتابعة» في إدارة تشغيل طلبات (اختار اسمه من الموارد البشرية)، والمسوّق من «سجلات الاستقطاب». وكل موظف ليه حساب دخول بيشوف نفس الأرقام دي في صفحته.</div>
+  </div></main>
+  <footer class="footer" style="padding:14px;text-align:center;color:#555;font-size:.7rem"></footer>
+</div>
+<div class="toast" id="toast"><i class="fas fa-check-circle"></i><span id="toastMsg"></span></div>
+<script src="storage.js"></script><script src="auth.js"></script><script src="db.js"></script>
+<script src="../targets.js"></script><script src="./perfview.js"></script>
+<script>
+const $ = id => document.getElementById(id), esc = PerfView.esc;
+const MN = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+const pad = n => String(n).padStart(2, '0');
+const shiftM = (m, d) => { let y = +m.slice(0, 4), k = +m.slice(5) - 1 + d; y += Math.floor(k / 12); k = ((k % 12) + 12) % 12; return y + '-' + pad(k + 1); };
+let MO = new Date().getFullYear() + '-' + pad(new Date().getMonth() + 1), F = 'linked', R = null;
+function toggleSidebar() { $('sidebar').classList.toggle('open'); }
+async function logout(e) { e.preventDefault(); await AuthModule.logout(); location.href = '../index.html'; }
+PerfView.css();
+const linked = p => p.ops.length + p.rc.length > 0;
+function met(p) {
+  return p.ops.some(L => L.row && ['t1', 't2'].includes(Tgt.calc(L.row, { dates: R.dates, daysInMonth: R.daysInMonth }).st)) || p.rc.some(L => L.row && L.row.target && L.row.hires >= L.row.target);
+}
+function render() {
+  if (!R) return;
+  const q = $('q').value.trim(), all = R.people.filter(p => !p.left);
+  const L = all.filter(linked), nm = L.filter(met).length;
+  $('stats').innerHTML = `<div class="stat"><b>${L.length}</b><span>موظف مربوط بأداء</span></div><div class="stat"><b>${L.filter(p => p.ops.length).length}</b><span>متابعة وتشغيل</span></div><div class="stat"><b>${L.filter(p => p.rc.length).length}</b><span>تسويق</span></div><div class="stat"><b>${nm}</b><span>حققوا التارجت</span></div>`;
+  let list = F === 'linked' ? L : F === 'fu' ? L.filter(p => p.ops.length) : F === 'mk' ? L.filter(p => p.rc.length) : all.filter(p => !linked(p));
+  if (q) list = list.filter(p => String(p.name).includes(q));
+  $('list').innerHTML = list.length ? '<div class="grid2">' + list.map(p => PerfView.person(p, { dates: R.dates, daysInMonth: R.daysInMonth })).join('') + '</div>'
+    : `<div class="empty">${F === 'none' ? 'كل الموظفين مربوطين 👍' : 'مفيش موظفين هنا'}</div>`;
+}
+async function load() {
+  $('moL').textContent = MN[+MO.slice(5) - 1] + ' ' + MO.slice(0, 4);
+  $('list').innerHTML = '<div class="empty"><i class="fas fa-spinner fa-spin"></i> جاري حساب الأداء...</div>';
+  try { R = await Store.api('GET', '/api/hrperf', { month: MO }); render(); }
+  catch (e) { $('list').innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
+}
+$('prev').onclick = () => { MO = shiftM(MO, -1); load(); };
+$('next').onclick = () => { MO = shiftM(MO, 1); load(); };
+$('q').oninput = render;
+document.querySelectorAll('#flt .fb').forEach(b => b.onclick = () => { F = b.dataset.f; document.querySelectorAll('#flt .fb').forEach(x => x.classList.toggle('on', x === b)); render(); });
+(async () => { const u = await AuthModule.requireLogin(); if (!u) return; const c = document.querySelector('.user-chip .u-name'); if (c) c.textContent = u.name || u.username; load(); })();
+</script>
+</body>
+</html>

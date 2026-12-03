@@ -514,7 +514,7 @@ html.is-viewer .nav-item:not(.v-ok),html.is-viewer .nav-label{display:none}
         <input type="radio" name="role" id="r4" value="custom" onchange="roleChanged()"><label for="r4"><i class="fas fa-sliders"></i> مخصص</label></div></div>
     <div class="scope-box" id="permsBox" style="display:none">
       <div class="field" style="margin-bottom:6px"><label>يقدر يعمل إيه في كل قسم؟</label>
-        <div class="pg-quick"><button type="button" onclick="permPreset('store')"><i class="fas fa-boxes-stacked"></i> موظف مخازن (العهدة + المحافظ)</button><button type="button" onclick="permPreset('viewall')"><i class="fas fa-eye"></i> عرض كل حاجة (التشغيل)</button><button type="button" onclick="permPreset('hr')"><i class="fas fa-people-group"></i> موظف موارد بشرية</button><button type="button" onclick="permPreset('hrall')"><i class="fas fa-user-lock"></i> موارد بشرية + النظام الثاني</button><button type="button" onclick="permPreset('none')">مسح الكل</button></div>
+        <div class="pg-quick"><button type="button" onclick="permPreset('store')"><i class="fas fa-boxes-stacked"></i> موظف مخازن (العهدة + المحافظ)</button><button type="button" onclick="permPreset('viewall')"><i class="fas fa-eye"></i> عرض كل حاجة (التشغيل)</button><button type="button" onclick="permPreset('hr')"><i class="fas fa-people-group"></i> موظف موارد بشرية</button><button type="button" onclick="permPreset('hrall')"><i class="fas fa-user-lock"></i> موارد بشرية + النظام الثاني</button><button type="button" onclick="permPreset('fin')"><i class="fas fa-scale-balanced"></i> محاسب (نظام الحسابات)</button><button type="button" onclick="permPreset('none')">مسح الكل</button></div>
         <div class="perms-grid" id="permsGrid"></div></div>
       <div class="hint">«عرض» = يشوف بس. «تعديل» = يشوف ويضيف ويعدّل. الأقسام اللي «مش مسموح» مش هتظهرله خالص. إدارة المستخدمين للمدير بس دايماً. ده متأمّن من السيرفر نفسه.</div>
     </div>
@@ -925,7 +925,7 @@ function bulkCsv() {
   ApacheXL.save('حسابات الجهات', [{ name: 'الحسابات', rows: [['حسابات الجهات — أباتشي']].concat(r) }]).catch(e => showToast(e.message, 'error'));
 }
 
-let USERS = [], UFILTER = '', ENT = null, EDIT_ID = null, ORG = null, PWU = null;
+let EMPN = 0, USERS = [], UFILTER = '', ENT = null, EDIT_ID = null, ORG = null, PWU = null;
 async function loadOrg() {
   if (ORG) return ORG;
   try { const v = (await AuthModule.call('GET', '/api/data/orgUnits')).value; ORG = Array.isArray(v) ? v : []; } catch (e) { ORG = []; }
@@ -951,25 +951,28 @@ const PERM_LIST = [['dashboard', 'لوحة التحكم', 'fa-gauge-high'], ['co
   ['performance', 'الأداء', 'fa-chart-line'], ['targets', 'التارجت الشهري', 'fa-bullseye'], ['bookings', 'إدارة الحجوزات', 'fa-calendar-check'],
   ['custody', 'العهدة والمخزن', 'fa-boxes-stacked'], ['wallets', 'المحافظ الإلكترونية', 'fa-wallet'],
   // v39: نظام الموارد البشرية
-  ['hrEmp', 'الموارد البشرية: الموظفين', 'fa-users'], ['hrPay', 'الموارد البشرية: المرتبات والحضور', 'fa-money-check-dollar'], ['hrExp', 'الموارد البشرية: المصروفات', 'fa-receipt'],
+  ['hrEmp', 'الموارد البشرية: الموظفين والأداء', 'fa-users'], ['hrPay', 'الموارد البشرية: المرتبات والحضور', 'fa-money-check-dollar'],
   ['hrDoc', 'الموارد البشرية: التقارير والعقود', 'fa-file-signature'], ['hrPol', 'الموارد البشرية: اللوائح والسياسات', 'fa-scale-balanced'],
-  ['hrB', 'الموارد البشرية: النظام الثاني (غير المؤمَّن عليهم)', 'fa-user-lock']];
-const HR_KEYS = ['hrEmp', 'hrPay', 'hrExp', 'hrDoc', 'hrPol'];
+  ['hrB', 'الموارد البشرية: النظام الثاني (غير المؤمَّن عليهم)', 'fa-user-lock'],
+  // v40: نظام الحسابات (المصروفات + الإيرادات والعمولات + الخسائر + الأرباح والخسائر)
+  ['fin', 'الحسابات: المصروفات والإيرادات والأرباح', 'fa-scale-balanced']];
+const HR_KEYS = ['hrEmp', 'hrPay', 'hrDoc', 'hrPol'];
 const PERM_LV = { v: 'عرض', e: 'تعديل' };
 function buildPermsGrid(p) {
   p = p || {};
-  $('permsGrid').innerHTML = PERM_LIST.map(([k, n, ic]) => (k === 'dashboard' ? '<div class="pg-sec" style="font-size:.72rem;font-weight:900;color:#FFC72C;margin:2px 2px 0">إدارة تشغيل طلبات</div>' : k === 'hrEmp' ? '<div class="pg-sec" style="font-size:.72rem;font-weight:900;color:#c4a5ff;margin:8px 2px 0">الموارد البشرية</div>' : '') + `<div class="pg-row"><div class="pg-n"><i class="fas ${ic}"></i>${n}</div><div class="pg-opts">
+  $('permsGrid').innerHTML = PERM_LIST.map(([k, n, ic]) => (k === 'dashboard' ? '<div class="pg-sec" style="font-size:.72rem;font-weight:900;color:#FFC72C;margin:2px 2px 0">إدارة تشغيل طلبات</div>' : k === 'hrEmp' ? '<div class="pg-sec" style="font-size:.72rem;font-weight:900;color:#c4a5ff;margin:8px 2px 0">الموارد البشرية</div>' : k === 'fin' ? '<div class="pg-sec" style="font-size:.72rem;font-weight:900;color:#93c5fd;margin:8px 2px 0">الحسابات</div>' : '') + `<div class="pg-row"><div class="pg-n"><i class="fas ${ic}"></i>${n}</div><div class="pg-opts">
     ${[['', 'مش مسموح', 'p0'], ['v', 'عرض', 'pv'], ['e', 'تعديل', 'pe']].map(([v, l, c]) => `<input type="radio" name="pm_${k}" id="pm_${k}_${v || 'n'}" value="${v}" ${(p[k] || '') === v ? 'checked' : ''}><label class="${c}" for="pm_${k}_${v || 'n'}">${l}</label>`).join('')}
   </div></div>`).join('');
 }
 function readPerms() { const o = {}; PERM_LIST.forEach(([k]) => { const r = document.querySelector(`input[name=pm_${k}]:checked`); if (r && r.value) o[k] = r.value; }); return o; }
-function permPreset(t) { buildPermsGrid(t === 'store' ? { custody: 'e', wallets: 'e' } : t === 'viewall' ? Object.fromEntries(PERM_LIST.filter(([k]) => !/^hr/.test(k)).map(([k]) => [k, 'v'])) : t === 'hr' ? Object.fromEntries(HR_KEYS.map(k => [k, 'e'])) : t === 'hrall' ? Object.fromEntries(HR_KEYS.concat(['hrB']).map(k => [k, 'e'])) : {}); }
+function permPreset(t) { buildPermsGrid(t === 'store' ? { custody: 'e', wallets: 'e' } : t === 'viewall' ? Object.fromEntries(PERM_LIST.filter(([k]) => !/^hr|^fin$/.test(k)).map(([k]) => [k, 'v'])) : t === 'hr' ? Object.fromEntries(HR_KEYS.map(k => [k, 'e'])) : t === 'hrall' ? Object.fromEntries(HR_KEYS.concat(['hrB']).map(k => [k, 'e'])) : t === 'fin' ? { fin: 'e' } : {}); }
 const permsText = u => PERM_LIST.filter(([k]) => u.perms && u.perms[k]).map(([k, n]) => `${esc(n)}: <b>${PERM_LV[u.perms[k]]}</b>`).join(' · ') || 'مفيش أقسام';
 async function loadUsers() {
   try {
     const { users } = await AuthModule.call('GET', '/api/users');
     await loadOrg();
-    USERS = users; $('usersN').textContent = users.length; renderUsers();
+    USERS = users.filter(u => u.role !== 'emp'); EMPN = users.length - USERS.length;   // v40: حسابات الموظفين بتتدار من الموارد البشرية
+    $('usersN').textContent = USERS.length; renderUsers();
   } catch (err) { showToast(err.message, 'error'); }
 }
 function renderUsers() {
@@ -984,7 +987,7 @@ function renderUsers() {
         <div class="edit" title="تعديل الصلاحية / كلمة المرور" onclick="openEdit(${Number(u.id)})"><i class="fas fa-pen"></i></div>
         ${u.id === ME.id ? '' : `<div class="del" title="حذف" onclick="askDel(${Number(u.id)}, this.dataset.n)" data-n="${esc(nm)}"><i class="fas fa-trash"></i></div>`}</div>
       ${userBar(u, nm)}</div>`;
-  }).join('') || '<div class="hint">مفيش مستخدمين بالصلاحية دي</div>';
+  }).join('') + (EMPN && !UFILTER ? `<div class="hint" style="margin-top:8px"><i class="fas fa-id-card"></i> وكمان ${EMPN} حساب موظف (مشاهدة بس لحضوره وأداءه) — بيتداروا من <a href="./hr/settings.html" style="color:#c4a5ff">الموارد البشرية ← الإعدادات ← حسابات الموظفين</a></div>` : '') || '<div class="hint">مفيش مستخدمين بالصلاحية دي</div>';
 }
 function userBar(u, nm) {
   const ph = userPhone(u), id = Number(u.id);

@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>APACHE - الحسابات - المصروفات</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Orbitron:wght@600;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<style>
+:root{--y:#FFC72C;--yd:#E0A800;--red:#D22630;--redl:#FF1A1A;--gray:#141414;--bd:#262626;--mut:#8a8a8a;--green:#10b981;--blue:#3b82f6;--sw:262px}
+*{box-sizing:border-box;margin:0;padding:0;font-family:'Cairo',sans-serif}
+body{background:#000;color:#fff;min-height:100vh;overflow-x:hidden}
+a{text-decoration:none;color:inherit}
+button,input,select,textarea{font-family:inherit;outline:none;border:none;background:none;color:inherit}
+::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-track{background:#0a0a0a}::-webkit-scrollbar-thumb{background:#2e2e2e;border-radius:8px}
+.bg{position:fixed;inset:0;z-index:-1;background:radial-gradient(circle at center,#0d0d0d,#000)}
+.orb{position:absolute;border-radius:50%;filter:blur(110px);opacity:.2}.o1{width:520px;height:520px;background:var(--y);top:-15%;right:-8%}.o2{width:560px;height:560px;background:var(--red);bottom:-25%;left:-12%}
+.sidebar{position:fixed;top:0;right:0;bottom:0;width:var(--sw);z-index:200;background:linear-gradient(180deg,rgba(14,14,14,.98),rgba(4,4,4,.99));border-left:1px solid var(--bd);display:flex;flex-direction:column;padding:20px 14px;transition:transform .35s}
+.sb-brand{display:flex;align-items:center;gap:12px;padding:0 6px 20px;border-bottom:1px solid var(--bd);margin-bottom:16px}
+.bm{width:46px;height:46px;border-radius:12px;background:linear-gradient(135deg,rgba(255,199,44,.18),rgba(210,38,48,.12));border:1px solid rgba(255,199,44,.35);display:flex;align-items:center;justify-content:center;overflow:hidden;font-weight:900;color:var(--y)}
+.bm img{width:36px;height:36px;object-fit:contain}.bm span{display:none}
+.sb-brand h1{font-family:'Orbitron',sans-serif;font-size:.78rem;letter-spacing:2.5px}.sb-brand small{display:block;font-size:.62rem;color:var(--redl);font-weight:800;margin-top:2px}
+.nl{font-size:.62rem;font-weight:900;letter-spacing:1.5px;color:#555;padding:12px 12px 6px}
+.ni{display:flex;align-items:center;gap:12px;padding:11px 13px;border-radius:12px;color:#b5b5b5;font-size:.87rem;font-weight:700;margin-bottom:3px;position:relative;transition:.25s}
+.ni i{width:20px;text-align:center;color:#6b6b6b}.ni:hover{background:rgba(255,255,255,.045);color:#fff}.ni:hover i{color:var(--y)}
+.ni.active{background:linear-gradient(270deg,rgba(255,199,44,.16),rgba(255,199,44,.02));color:var(--y)}.ni.active i{color:var(--y)}
+.ni.active::before{content:'';position:absolute;right:0;top:18%;bottom:18%;width:3px;border-radius:3px;background:var(--y);box-shadow:0 0 10px var(--y)}
+.sb-foot{margin-top:auto;padding-top:14px;border-top:1px solid var(--bd)}
+.uc{display:flex;align-items:center;gap:10px;padding:10px;border-radius:14px;background:rgba(255,255,255,.03);border:1px solid var(--bd)}
+.av{width:38px;height:38px;border-radius:11px;background:linear-gradient(135deg,var(--y),var(--red));display:flex;align-items:center;justify-content:center;font-weight:900;color:#000;font-size:.85rem}
+.un{font-size:.78rem;font-weight:800}.ur{font-size:.65rem;color:var(--mut)}
+.main{margin-right:var(--sw);min-height:100vh;display:flex;flex-direction:column}
+.top{position:sticky;top:0;z-index:120;display:flex;align-items:center;gap:14px;padding:14px 26px;background:rgba(0,0,0,.72);backdrop-filter:blur(18px);border-bottom:1px solid var(--bd);flex-wrap:wrap}
+.burger{display:none;width:40px;height:40px;border-radius:11px;background:rgba(255,255,255,.04);border:1px solid var(--bd);align-items:center;justify-content:center;cursor:pointer}
+.pt h2{font-family:'Orbitron','Cairo',sans-serif;font-size:1.05rem;font-weight:800}.pt p{font-size:.72rem;color:var(--mut)}
+.sp{flex:1}
+.mn{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.04);border:1px solid var(--bd);border-radius:12px;padding:4px}
+.mn button{width:34px;height:34px;border-radius:9px;cursor:pointer;color:#bbb}.mn button:hover{background:var(--y);color:#000}
+.mn b{min-width:120px;text-align:center;font-size:.9rem}
+.wrap{padding:26px;max-width:1280px;margin:0 auto;width:100%;display:flex;flex-direction:column;gap:20px}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:10px 18px;border-radius:11px;font-weight:800;font-size:.82rem;cursor:pointer;border:1px solid var(--bd);background:rgba(255,255,255,.05);transition:.2s;white-space:nowrap}
+.btn:hover{border-color:var(--y);color:var(--y)}.btn.p{background:var(--y);color:#000;border-color:var(--y)}.btn.p:hover{background:var(--yd);color:#000}
+.btn.sm{padding:6px 10px;font-size:.72rem;border-radius:8px}.btn.d:hover{border-color:var(--redl);color:var(--redl)}
+.tabs{display:flex;gap:6px;padding:5px;background:rgba(255,255,255,.03);border:1px solid var(--bd);border-radius:14px;width:fit-content;max-width:100%;overflow-x:auto}
+.tab{padding:10px 20px;border-radius:10px;font-weight:800;font-size:.85rem;color:#9a9a9a;cursor:pointer;display:flex;gap:8px;align-items:center;white-space:nowrap}
+.tab:hover{color:#fff}.tab.on{background:var(--y);color:#000}
+.panel{display:none;flex-direction:column;gap:20px}.panel.on{display:flex}
+.card{background:linear-gradient(160deg,rgba(18,18,18,.95),rgba(7,7,7,.95));border:1px solid var(--bd);border-radius:20px;padding:22px;position:relative;overflow:hidden}
+.card h3{font-size:.98rem;font-weight:900;display:flex;align-items:center;gap:9px;margin-bottom:16px}
+.card h3::before{content:'';width:4px;height:18px;border-radius:4px;background:linear-gradient(180deg,var(--y),var(--red))}
+.card h3 small{margin-right:auto;font-size:.7rem;color:var(--mut);font-weight:600}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px}
+.kpi{background:linear-gradient(160deg,rgba(20,20,20,.95),rgba(8,8,8,.95));border:1px solid var(--bd);border-radius:18px;padding:18px;position:relative;overflow:hidden}
+.kpi::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:var(--c,var(--y))}
+.kpi span{font-size:.74rem;color:var(--mut);font-weight:700;display:flex;gap:7px;align-items:center}.kpi span i{color:var(--c,var(--y))}
+.kpi b{display:block;font-size:1.45rem;font-weight:900;margin:6px 0 2px}.kpi small{font-size:.7rem;color:var(--mut)}
+.up{color:var(--redl)!important}.dn{color:var(--green)!important}
+.g2{display:grid;grid-template-columns:1.4fr 1fr;gap:20px}.g3{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.bar{display:grid;grid-template-columns:130px 1fr 92px 42px;gap:10px;align-items:center;margin-bottom:11px;font-size:.8rem}
+.bar .t{height:9px;background:#1b1b1b;border-radius:9px;overflow:hidden}.bar .t i{display:block;height:100%;border-radius:9px}
+.bar b{text-align:left;direction:ltr;font-weight:800}.bar em{font-style:normal;color:var(--mut);font-size:.7rem;text-align:left}
+.bar span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.trend{display:flex;align-items:flex-end;gap:12px;height:170px}
+.trend>div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px;font-size:.66rem;color:var(--mut)}
+.trend .st{width:100%;max-width:46px;display:flex;flex-direction:column;justify-content:flex-end;border-radius:7px;overflow:hidden}
+.trend.cur .st{box-shadow:0 0 0 1px var(--y)}.leg{display:flex;gap:14px;font-size:.7rem;color:var(--mut);margin-top:12px}.leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-left:5px}
+.tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.inp,.sel{background:rgba(0,0,0,.6);border:1.5px solid var(--bd);padding:10px 13px;border-radius:11px;font-size:.85rem;width:100%;transition:.2s}
+.inp:focus,.sel:focus{border-color:var(--y);box-shadow:0 0 0 3px rgba(255,199,44,.1)}.sel option{background:#111}
+.tools .inp{width:220px}.tools .sel{width:150px}
+.sc{overflow-x:auto;border:1px solid var(--bd);border-radius:14px}
+table{width:100%;border-collapse:collapse;font-size:.82rem}
+th{background:#101010;color:var(--y);font-weight:800;padding:11px 10px;text-align:center;border-bottom:2px solid var(--y);white-space:nowrap;font-size:.76rem}
+td{padding:10px;border-bottom:1px solid #1d1d1d;text-align:center}td:first-child{text-align:right;font-weight:700}
+tbody tr:hover td{background:rgba(255,199,44,.04)}
+td.num{direction:ltr;font-variant-numeric:tabular-nums}tr.tot td{background:rgba(255,199,44,.1);font-weight:900;border-top:2px solid var(--y)}
+.mut{color:var(--mut)}.neg{color:var(--redl)}.pos{color:var(--green)}
+.tag{display:inline-block;font-size:.68rem;font-weight:800;padding:2px 10px;border-radius:20px;border:1px solid var(--bd);background:rgba(255,255,255,.04)}
+.tag.ok{color:var(--green);border-color:rgba(16,185,129,.4);background:rgba(16,185,129,.08)}.tag.pt2{color:var(--y);border-color:rgba(255,199,44,.4);background:rgba(255,199,44,.08)}
+.tag.late{color:var(--redl);border-color:rgba(255,26,26,.4);background:rgba(255,26,26,.08)}
+.acts{display:flex;gap:5px;justify-content:center}
+.empty{padding:30px;text-align:center;color:var(--mut);font-size:.85rem}
+.chips{display:flex;gap:8px;flex-wrap:wrap}.chip{display:inline-flex;gap:8px;align-items:center;padding:5px 12px;border-radius:20px;border:1px solid var(--bd);background:rgba(255,255,255,.04);font-size:.75rem;font-weight:700}
+.chip i{cursor:pointer;color:#777}.chip i:hover{color:var(--redl)}
+.lst{display:flex;flex-direction:column;gap:8px}.lst>div{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--bd);border-radius:12px;font-size:.8rem;background:rgba(255,255,255,.02)}
+.note{padding:11px 14px;border-radius:12px;border:1px solid rgba(255,199,44,.3);background:rgba(255,199,44,.07);font-size:.78rem;color:#ddd}
+#md{position:fixed;inset:0;background:rgba(0,0,0,.75);backdrop-filter:blur(6px);z-index:500;display:none;align-items:center;justify-content:center;padding:16px}#md.show{display:flex}
+.mbox{background:#0c0c0c;border:1px solid var(--bd);border-radius:20px;padding:24px;width:100%;max-width:560px;max-height:92vh;overflow:auto}
+.mbox h3{font-size:1.05rem;font-weight:900;margin-bottom:18px;color:var(--y)}
+.fg{display:grid;grid-template-columns:1fr 1fr;gap:14px}.fg .f{min-width:0}.fg .w{grid-column:1/-1}
+.f label{display:block;font-size:.76rem;font-weight:800;color:#ccc;margin-bottom:6px}
+.ma{display:flex;justify-content:flex-end;gap:10px;margin-top:20px;padding-top:16px;border-top:1px solid var(--bd)}
+.toast{position:fixed;bottom:30px;left:50%;transform:translateX(-50%) translateY(100px);background:var(--gray);border:1px solid var(--bd);padding:12px 25px;border-radius:50px;display:flex;gap:10px;align-items:center;z-index:9999;opacity:0;transition:.4s;font-size:.85rem;font-weight:700}
+.toast.show{transform:translateX(-50%);opacity:1}.toast i{color:var(--green)}.toast.err i{color:var(--redl)}
+.ov{display:none;position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:150}.ov.show{display:block}
+@media(max-width:1000px){.sidebar{transform:translateX(100%)}.sidebar.open{transform:none}.main{margin-right:0}.burger{display:flex}.g2,.g3{grid-template-columns:1fr}.wrap{padding:16px}.bar{grid-template-columns:90px 1fr 78px 36px}.fg{grid-template-columns:1fr}.tools .inp,.tools .sel{width:100%}}
+.rep .mh{font-size:.9rem;font-weight:900;margin:18px 0 8px;padding:8px 12px;border-right:4px solid var(--y);background:rgba(255,199,44,.07);border-radius:8px}.rep .mh:first-of-type{margin-top:0}
+.rep table+table,.rep .sc+.sc{margin-top:10px}.tools .sp{flex:1}.tools .mut{font-size:.78rem}.tools .inp[type=month]{width:150px}
+@media print{
+  .rep{border:0!important;padding:0!important}.rep .mh{font-size:10pt;margin:4mm 0 1.6mm;padding:1.2mm 2.4mm;border-right:3pt solid #FFC72C;border-radius:0;background:#efefef!important;color:#161616;break-after:avoid}
+  .rep .sc{break-inside:auto}.g2,.g3{display:grid!important;grid-template-columns:1fr 1fr!important;gap:4mm}
+  .bar{grid-template-columns:34mm 1fr 24mm 11mm;font-size:8pt;margin-bottom:2mm}.bar .t{background:#e4e4e4!important;border:.4pt solid #999;height:2.6mm}.bar b,.bar em{color:#161616!important}
+  .lst>div{border:.5pt solid #aaa!important;background:#fff!important;border-radius:0;padding:1.4mm 2mm;font-size:8pt}
+  .kpi b{font-size:11pt!important;color:#161616}.kpi small{color:#444!important}.kpi span i{display:none}
+  .trend{height:42mm}.trend>div{color:#333}.leg{color:#333}.note{border:.5pt solid #999;background:#fff;color:#161616}
+  .card h3::before{display:none}.card h3 small{color:#FFC72C!important}.chip{border:.5pt solid #777;background:#fff;color:#161616}.chip i{display:none}
+}
+.plt{width:100%}.plt td{text-align:right}.plt td.num{text-align:left}.plt tr.sub td{color:#bbb;font-size:.78rem}.plt tr.big td{font-size:1rem;font-weight:900;border-top:2px solid var(--y)}
+.vbar{display:flex;align-items:flex-end;gap:10px;height:180px}.vbar>div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px;font-size:.64rem;color:var(--mut);position:relative}
+.vbar .b{width:100%;max-width:38px;border-radius:7px 7px 0 0}.vbar .z{position:absolute;left:0;right:0;border-top:1px dashed #333}
+.foot{padding:16px;text-align:center;color:#555;font-size:.7rem}.foot .dev-credit{display:block;color:#888;margin-top:4px}
+@media(max-width:600px){.top{padding:12px 14px}.kpis{grid-template-columns:repeat(2,1fr)}.kpi b{font-size:1.15rem}.mn b{min-width:96px}}
+</style>
+</head>
+<body>
+<div class="bg"><div class="orb o1"></div><div class="orb o2"></div></div>
+<div class="ov" id="ov" onclick="sb()"></div>
+<aside class="sidebar" id="sidebar">
+  <div class="sb-brand"><div class="bm"><img src="../assets/apache.png" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display='block'"><span>A</span></div><div><h1>APACHE</h1><small>FINANCE</small></div></div>
+  <div class="nl">نظام الحسابات</div>
+  <a href="./dashboard.html" class="ni active"><i class="fas fa-scale-balanced"></i><span>الأرباح والخسائر</span></a>
+  <a href="./income.html" class="ni"><i class="fas fa-hand-holding-dollar"></i><span>الإيرادات والعمولات والخسائر</span></a>
+  <a href="./expenses.html" class="ni"><i class="fas fa-receipt"></i><span>المصروفات</span></a>
+  <div class="nl">النظام</div>
+  <a href="../index.html" class="ni" onclick="logout(event)"><i class="fas fa-right-from-bracket"></i><span>تسجيل الخروج</span></a>
+  <div class="sb-foot"><div class="uc"><div class="av" id="av">—</div><div style="flex:1;min-width:0"><div class="un" id="un">—</div><div class="ur" id="ur">—</div></div></div></div>
+</aside>
+
+<div class="main">
+  <div class="top">
+    <div class="burger" onclick="sb()"><i class="fas fa-bars"></i></div>
+    <div class="pt"><h2>الأرباح والخسائر</h2><p>الإيرادات + العمولات − المصروفات − المرتبات − الخسائر = صافي الربح</p></div>
+    <div class="sp"></div>
+    <div class="mn"><button onclick="goMo(-1)" title="الشهر السابق"><i class="fas fa-chevron-right"></i></button><b id="moLbl">—</b><button onclick="goMo(1)" title="الشهر التالي"><i class="fas fa-chevron-left"></i></button></div>
+    <button class="btn" onclick="goMo(0)">الشهر الحالي</button><button class="btn" onclick="window.print()"><i class="fas fa-print"></i>طباعة</button>
+  </div>
+  <div class="wrap">
+    <div class="kpis" id="kpis"></div>
+    <div class="note" id="note"></div>
+    <div class="g2">
+      <div class="card"><h3>قائمة الأرباح والخسائر <small id="plSub"></small></h3><div class="sc"><table class="plt" id="plT"></table></div></div>
+      <div class="card"><h3>المصروفات حسب البند</h3><div id="cats"></div></div>
+    </div>
+    <div class="card"><h3>آخر 12 شهر <small>صافي الربح (الأخضر ربح والأحمر خسارة)</small></h3><div class="vbar" id="trend"></div></div>
+    <div class="card"><h3>مقارنة الشهور</h3><div class="sc"><table id="hist"></table></div></div>
+  </div>
+  <footer class="footer foot">© APACHE — نظام الحسابات</footer>
+</div>
+<div id="md" class="noprint" onclick="if(event.target===this)closeM()"></div>
+<div class="toast" id="toast"><i class="fas fa-check-circle"></i><span id="tm"></span></div>
+<script>window.HR_WS_FIXED = 'f';</script>
+<script src="../hr/storage.js"></script>
+<script src="./auth.js"></script>
+<script src="../hr/db.js"></script>
+<script src="../hr/paycore.js"></script>
+<script src="./fincore.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const n2=v=>Fin.r2(v).toLocaleString('en-US',{maximumFractionDigits:2});
+let ME=null,MO=todayISO().slice(0,7);
+const who=()=>ME?(ME.name||ME.username):'';
+function toast(m,e){const t=$('toast');$('tm').textContent=m;t.className='toast show'+(e?' err':'');t.firstChild.className=e?'fas fa-circle-exclamation':'fas fa-check-circle';clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('show'),2800)}
+function sb(){$('sidebar').classList.toggle('open');$('ov').classList.toggle('show')}
+async function logout(e){e.preventDefault();await AuthModule.logout();location.href='../index.html'}
+function goMo(d){MO=d===0?todayISO().slice(0,7):Fin.shift(MO,d);render()}
+async function boot(){
+  ME=await AuthModule.requireLogin();if(!ME)return;
+  const n=who(),p=n.trim().split(/\s+/);$('un').textContent=n;$('av').textContent=(p[0]?.[0]||'')+(p[1]?.[0]||'');$('ur').textContent=ME.role==='admin'?'مدير النظام':(AuthModule.canEdit()?'تعديل':'عرض بس');
+  try{await Fin.load();render()}catch(e){toast('تعذر تحميل البيانات: '+e.message,1)}
+  Store.onChange(async()=>{if($('md')&&$('md').classList.contains('show'))return false;try{await Fin.load();render()}catch(e){}});
+}
+function render(){
+  $('moLbl').textContent=Fin.mlabel(MO);
+  const c=Fin.pl(MO),pv=Fin.pl(Fin.shift(MO,-1));
+  const K=(l,v,ic,col,sm)=>`<div class="kpi" style="--c:${col}"><span><i class="fas ${ic}"></i>${l}</span><b class="${v<0?'neg':''}">${n2(v)}</b><small>${sm||'ج.م'}</small></div>`;
+  $('kpis').innerHTML=K('الإيرادات',c.rev,'fa-sack-dollar','#10b981')+K('العمولات والبونص',c.com,'fa-percent','#3b82f6')+K('المصروفات',c.exp,'fa-receipt','#f59e0b')+K('المرتبات والتأمينات',c.sal,'fa-money-check-dollar','#a855f7',c.salClosed?c.salN+' موظف — شهر مقفول':'الشهر لسه متقفلش في الموارد البشرية')+K('الخسائر',c.loss,'fa-triangle-exclamation','#ef4444')
+    +K(c.net>=0?'صافي الربح':'صافي الخسارة',c.net,c.net>=0?'fa-arrow-trend-up':'fa-arrow-trend-down',c.net>=0?'#10b981':'#ef4444',c.margin!=null?'هامش '+Math.round(c.margin*100)+'% من الدخل':'');
+  let nt;
+  if(!c.income&&!c.out)nt='لسه مفيش أي أرقام متسجلة للشهر ده. سجّل الإيرادات والعمولات من صفحة «الإيرادات والعمولات والخسائر»، والمصروفات من صفحة «المصروفات».';
+  else if(!c.income)nt=`الشهر ده عليه مصروفات ${n2(c.out)} ج ومفيش إيرادات متسجلة لسه — سجّل فلوس طلبات والبونص عشان الربح يطلع صح.`;
+  else if(c.net>=0)nt=`الشهر ده كسبان ${n2(c.net)} ج 👍 (كل 100 جنيه دخلت فضل منها ${Math.round(c.margin*100)} جنيه).`+(pv.income||pv.out?` الشهر اللي فات كان ${pv.net>=0?'ربح':'خسارة'} ${n2(Math.abs(pv.net))} ج.`:'');
+  else nt=`الشهر ده خسران ${n2(-c.net)} ج ⚠️ المصروفات والمرتبات أكبر من الدخل. أكبر بند صرف: ${(()=>{const a=[['المرتبات',c.sal],['المصروفات',c.exp],['الخسائر',c.loss]].sort((x,y)=>y[1]-x[1])[0];return a[0]+' ('+n2(a[1])+' ج)'})()}.`;
+  if(!c.salClosed&&c.income)nt+=' — ملحوظة: المرتبات مش محسوبة لحد ما شهر المرتبات يتقفل في الموارد البشرية.';
+  $('note').textContent=nt;
+  $('plSub').textContent=Fin.mlabel(MO);
+  const row=(l,v,cl,sg)=>`<tr class="${cl||''}"><td>${l}</td><td class="num ${sg==='-'?'neg':sg==='+'?'pos':''}">${sg==='-'&&v?'− ':''}${n2(v)}</td></tr>`;
+  $('plT').innerHTML='<tbody>'+row('الإيرادات',c.rev,'','+')+row('العمولات والبونص',c.com,'','+')+row('إجمالي الدخل',c.income,'tot')
+    +row('المصروفات الثابتة',c.expFixed,'sub','-')+row('المصروفات المتغيرة والمكتب',c.expOther,'sub','-')+row('المرتبات والتأمينات'+(c.salClosed?'':' (الشهر مش مقفول)'),c.sal,'sub','-')+row('الخسائر',c.loss,'sub','-')+row('إجمالي الخارج',c.out,'tot')
+    +`<tr class="big"><td>${c.net>=0?'صافي الربح':'صافي الخسارة'}</td><td class="num ${c.net>=0?'pos':'neg'}">${n2(c.net)}</td></tr></tbody>`;
+  const ks=Object.keys(c.cat).filter(k=>c.cat[k]>0).sort((a,b)=>c.cat[b]-c.cat[a]),tot=ks.reduce((s,k)=>s+c.cat[k],0),COL=['#FFC72C','#D22630','#3b82f6','#10b981','#a855f7','#f97316','#14b8a6','#ec4899'];
+  $('cats').innerHTML=ks.length?ks.map((k,i)=>{const p=tot?c.cat[k]/tot*100:0;return `<div class="bar"><span title="${esc(k)}">${esc(k)}</span><div class="t"><i style="width:${p}%;background:${COL[i%8]}"></i></div><b>${n2(c.cat[k])}</b><em>${p.toFixed(0)}%</em></div>`}).join(''):'<div class="empty">مفيش مصروفات متسجلة للشهر ده</div>';
+  const ms=[];for(let i=11;i>=0;i--)ms.push(Fin.shift(MO,-i));
+  const P=ms.map(m=>Fin.pl(m)),mx=Math.max(1,...P.map(p=>Math.abs(p.net)));
+  $('trend').innerHTML=P.map(p=>{const h=Math.abs(p.net)/mx*85;return `<div title="${Fin.mlabel(p.mo)}: ${n2(p.net)}"><b style="font-size:.6rem;color:${p.net>=0?'#10b981':'#ef4444'}">${p.net?n2(Math.round(p.net/1000))+'k':''}</b><div class="b" style="height:${Math.max(2,h)}%;background:${!p.net?'#333':p.net>0?'#10b981':'#ef4444'};${p.mo===MO?'box-shadow:0 0 0 2px var(--y)':''}"></div>${Fin.mlabel(p.mo).split(' ')[0].slice(0,5)}</div>`}).join('');
+  $('hist').innerHTML='<thead><tr><th>الشهر</th><th>الدخل</th><th>المصروفات</th><th>المرتبات</th><th>الخسائر</th><th>الصافي</th></tr></thead><tbody>'+P.slice().reverse().map(p=>`<tr><td>${Fin.mlabel(p.mo)}</td><td class="num">${n2(p.income)}</td><td class="num">${n2(p.exp)}</td><td class="num">${p.salClosed?n2(p.sal):'<span class="mut">—</span>'}</td><td class="num">${n2(p.loss)}</td><td class="num ${p.net>=0?'pos':'neg'}"><b>${n2(p.net)}</b></td></tr>`).join('')+'</tbody>';
+}
+
+boot();
+</script>
+</body>
+</html>

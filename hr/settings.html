@@ -106,6 +106,7 @@ button,input{font-family:inherit;outline:none;border:none;background:none;}
 .tab.on{background:var(--apache-yellow);color:#000}
 .tab .n{font-size:.68rem;background:rgba(0,0,0,.25);padding:1px 8px;border-radius:20px}
 .pane{display:none}.pane.on{display:block}
+.btn.sm{padding:7px 11px;font-size:.75rem;border-radius:9px}
 .card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:22px;padding-bottom:18px;border-bottom:1px solid var(--apache-border)}
 .card-head h3{font-size:1rem;font-weight:900;display:flex;align-items:center;gap:9px}
 .card-head h3 .bar{width:4px;height:18px;border-radius:4px;background:linear-gradient(180deg,var(--apache-yellow),var(--apache-red))}
@@ -193,7 +194,6 @@ button,input{font-family:inherit;outline:none;border:none;background:none;}
   <a href="./employees.html" class="nav-item"><i class="fas fa-users"></i><span>إدارة الموظفين</span></a>
   <a href="./payroll.html" class="nav-item"><i class="fas fa-money-check-dollar"></i><span>إدارة المرتبات</span></a>
   <a href="./performance.html" class="nav-item"><i class="fas fa-chart-line"></i><span>إدارة الأداء</span></a>
-  <a href="./expenses.html" class="nav-item"><i class="fas fa-receipt"></i><span>إدارة المصروفات</span></a>
   <a href="./reports.html" class="nav-item"><i class="fas fa-file-signature"></i><span>التقارير والعقود</span></a>
   <a href="./policies.html" class="nav-item"><i class="fas fa-scale-balanced"></i><span>اللوائح والسياسات</span></a>
 
@@ -237,6 +237,7 @@ button,input{font-family:inherit;outline:none;border:none;background:none;}
     <nav class="tabs" id="tabs">
       <div class="tab on" data-p="account"><i class="fas fa-user-gear"></i> حسابي</div>
       <div class="tab" data-p="users" id="tabUsers" style="display:none"><i class="fas fa-users-gear"></i> الحسابات والصلاحيات</div>
+      <div class="tab" data-p="emps" id="tabEmps" style="display:none"><i class="fas fa-id-card"></i> حسابات الموظفين</div>
       <div class="tab" data-p="storage"><i class="fas fa-database"></i> التخزين</div>
       <div class="tab" data-p="migrate" id="tabMigrate" style="display:none"><i class="fas fa-truck-ramp-box"></i> نقل البيانات القديمة</div>
       <div class="tab" data-p="backup" id="tabBackup" style="display:none"><i class="fas fa-cloud-arrow-down"></i> النسخ الاحتياطي</div>
@@ -256,10 +257,21 @@ button,input{font-family:inherit;outline:none;border:none;background:none;}
       <div class="card-head"><div><h3><span class="bar"></span> مين يدخل الموارد البشرية؟</h3><p>الحسابات كلها بقت في مكان واحد: إعدادات البرنامج الرئيسية ← المستخدمين</p></div></div>
       <div class="info-list">
         <div class="info-it"><div class="ic"><i class="fas fa-user-shield"></i></div><div><b>مدير النظام</b><span>بيدخل الموارد البشرية كلها (النظام الرسمي والنظام الثاني).</span></div></div>
-        <div class="info-it"><div class="ic"><i class="fas fa-sliders"></i></div><div><b>حساب «مخصص»</b><span>اعمل حساب واختار الصلاحية «مخصص»، وفي جزء «الموارد البشرية» اختار لكل قسم: مش مسموح / عرض / تعديل (الموظفين، المرتبات، المصروفات، التقارير والعقود، اللوائح). وسطر «النظام الثاني (غير المؤمَّن عليهم)» للي مسموحله يشوفه بس.</span></div></div>
+        <div class="info-it"><div class="ic"><i class="fas fa-sliders"></i></div><div><b>حساب «مخصص»</b><span>اعمل حساب واختار الصلاحية «مخصص»، وفي جزء «الموارد البشرية» اختار لكل قسم: مش مسموح / عرض / تعديل (الموظفين والأداء، المرتبات، التقارير والعقود، اللوائح). المصروفات بقت في نظام «الحسابات» وليها سطر لوحدها. وسطر «النظام الثاني (غير المؤمَّن عليهم)» للي مسموحله يشوفه بس.</span></div></div>
         <div class="info-it"><div class="ic"><i class="fas fa-lock"></i></div><div><b>الأمان</b><span>السيرفر نفسه بيرفض أي قسم مش مسموح للحساب، حتى لو حد فتح الصفحة بالرابط.</span></div></div>
       </div>
       <div class="actions"><a class="btn btn-primary" href="../settings.html" style="text-decoration:none"><i class="fas fa-users-gear"></i> افتح إدارة المستخدمين</a></div>
+    </div></section>
+
+    <!-- v40: حسابات الموظفين (مشاهدة بس) -->
+    <section class="pane" id="pane-emps"><div class="card">
+      <div class="card-head"><div><h3><span class="bar"></span> حسابات الموظفين</h3><p>كل موظف ياخد يوزر وباسورد يدخل بيهم على نفس البرنامج ويشوف <b>حضوره وانصرافه وأداءه بس</b> (مش بيقدر يعدّل أي حاجة ولا يشوف حد تاني)</p></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-primary" id="eaBulk" onclick="eaBulk()"><i class="fas fa-users"></i> حساب لكل موظف ملوش حساب</button><button class="btn btn-ghost" onclick="eaCopyAll()"><i class="fas fa-copy"></i> نسخ الكل</button></div></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px"><input id="eaQ" class="input-field" style="padding:10px 14px;flex:1;min-width:200px" placeholder="ابحث بالاسم أو اليوزر" oninput="eaRender()">
+        <select id="eaF" class="input-field" style="padding:10px 14px;width:auto" onchange="eaRender()"><option value="">الكل</option><option value="has">ليهم حساب</option><option value="no">ملهمش حساب</option></select></div>
+      <div class="hint" id="eaMsg" style="margin-bottom:10px;font-size:.78rem"></div>
+      <div id="eaList" style="overflow-x:auto"></div>
+      <div class="hint" style="margin-top:12px;font-size:.76rem;line-height:1.9">• اليوزر بيبقى رقم موبايل الموظف (لو مسجّل) وإلا كوده. الباسورد بيتعمل لوحده وتقدر تبعته له على واتساب بضغطة.<br>• الموظف يقدر يغيّر الباسورد من صفحته. ولو نسيه: اضغط «باسورد جديد» هنا، أو يرجّعه بنفسه بالرقم القومي من صفحة الدخول.<br>• لو الموظف ساب الشغل امسح حسابه من هنا.</div>
     </div></section>
 
     <!-- التخزين -->
@@ -383,10 +395,85 @@ function renderUser(u) {
 window.addEventListener('DOMContentLoaded', async () => {
   ME = await AuthModule.requireLogin(); if (!ME) return;
   renderUser(ME);
-  if (ME.role === 'admin') { $('tabUsers').style.display = 'flex'; $('tabBackup').style.display = 'flex'; $('tabMigrate').style.display = 'flex'; }
+  if (ME.role === 'admin') { $('tabEmps').style.display = 'flex'; eaLoad(); $('tabUsers').style.display = 'flex'; $('tabBackup').style.display = 'flex'; $('tabMigrate').style.display = 'flex'; }
   if (location.hash === '#migrate' && ME.role === 'admin') document.querySelector('.tab[data-p=migrate]').click();
   try { const st = await AuthModule.call('GET', '/api/hr/stats'); if (st) $('stStats').textContent = `النظام المفتوح دلوقتي: ${st.employees} موظف · ${st.collections} مجموعة بيانات · ${fmtSize(st.size)}`; } catch (e) {}
 });
+
+/* ===== v40: حسابات الموظفين ===== */
+let EA = { acc: [], people: [], made: {} };
+const eaWs = h => String(h).charAt(0) === 'b' ? 'الثاني' : 'الرسمي';
+async function eaLoad() {
+  try { const r = await AuthModule.call('GET', '/api/hr/accounts'); EA.acc = r.accounts || []; EA.people = (r.people || []).filter(p => !p.left || EA.acc.some(a => a.hid === p.hid)); eaRender(); }
+  catch (e) { $('eaMsg').textContent = e.message; }
+}
+function eaRows() {
+  const by = {}; EA.acc.forEach(a => { by[a.hid] = a; });
+  const rows = EA.people.map(p => ({ p, a: by[p.hid] || null }));
+  EA.acc.forEach(a => { if (!EA.people.some(p => p.hid === a.hid)) rows.push({ p: { hid: a.hid, name: a.name || a.username, title: '(مش لاقي الموظف في الموارد البشرية)', phone: a.phone }, a }); });
+  return rows;
+}
+function eaRender() {
+  const q = $('eaQ').value.trim(), f = $('eaF').value;
+  let rows = eaRows();
+  if (f === 'has') rows = rows.filter(r => r.a); else if (f === 'no') rows = rows.filter(r => !r.a);
+  if (q) rows = rows.filter(r => String(r.p.name).includes(q) || (r.a && String(r.a.username).includes(q)));
+  const nHas = eaRows().filter(r => r.a).length, nAll = EA.people.length;
+  $('eaMsg').textContent = `${nHas} موظف ليهم حساب من ${nAll}.`;
+  $('eaList').innerHTML = rows.length ? `<table style="width:100%;border-collapse:collapse;font-size:.8rem"><thead><tr style="color:#8a8a8a;text-align:right"><th style="padding:8px">الموظف</th><th style="padding:8px">اليوزر</th><th style="padding:8px">الباسورد</th><th style="padding:8px"></th></tr></thead><tbody>${rows.map(r => `<tr style="border-top:1px solid #222">
+    <td style="padding:8px"><b>${esc(r.p.name)}</b><div style="color:#8a8a8a;font-size:.7rem">${esc(r.p.title || '')} · النظام ${eaWs(r.p.hid)}</div></td>
+    <td style="padding:8px;direction:ltr;text-align:right">${r.a ? esc(r.a.username) : '<span style="color:#666">—</span>'}</td>
+    <td style="padding:8px;direction:ltr;text-align:right;font-family:monospace">${r.a ? esc(r.a.pw || '•••') : ''}</td>
+    <td style="padding:8px;white-space:nowrap">${r.a ? `<button class="btn btn-ghost sm" title="ابعت على واتساب" onclick="eaWa('${esc(r.p.hid)}')"><i class="fab fa-whatsapp"></i></button> <button class="btn btn-ghost sm" title="باسورد جديد" onclick="eaReset(${r.a.id})"><i class="fas fa-key"></i></button> <button class="btn btn-ghost sm" title="مسح الحساب" onclick="eaDel(${r.a.id})"><i class="fas fa-trash"></i></button>`
+      : `<button class="btn btn-primary sm" onclick="eaMake(['${esc(r.p.hid)}'])"><i class="fas fa-plus"></i> عمل حساب</button>`}</td></tr>`).join('')}</tbody></table>` : '<div class="hint">مفيش موظفين</div>';
+}
+function eaUser(p, used) {
+  const ph = String(p.phone || '').replace(/\D/g, '');
+  let u = /^01[0125]\d{8}$/.test(ph) ? ph : String(p.hid.split(':').slice(1).join(':')).toLowerCase().replace(/[^\w.-]/g, '');
+  if (!u) u = 'emp' + Math.floor(Math.random() * 1e5);
+  let k = u, i = 2; while (used.has(k.toLowerCase())) k = u + '-' + i++;
+  used.add(k.toLowerCase()); return k;
+}
+async function eaMake(hids) {
+  const used = new Set(); EA.acc.forEach(a => used.add(String(a.username).toLowerCase()));
+  try { (await AuthModule.call('GET', '/api/hr/accounts')).accounts.forEach(a => used.add(String(a.username).toLowerCase())); } catch (e) {}
+  const make = [];
+  for (const h of hids) { const p = EA.people.find(x => x.hid === h); if (!p) continue; const pw = Store.randomPass(8); make.push({ hid: h, username: eaUser(p, used), passHash: await Store.hashSecret(pw), passPlain: pw }); $('eaMsg').textContent = `جاري التجهيز ${make.length} / ${hids.length}...`; }
+  if (!make.length) return;
+  try {
+    const r = await AuthModule.call('POST', '/api/hr/accounts', { make });
+    showToast(`اتعمل ${r.made.length} حساب` + (r.skipped.length ? ` (${r.skipped.length} اتساب: ${r.skipped[0].why})` : ''));
+  } catch (e) { showToast(e.message, 'error'); }
+  await eaLoad();
+}
+function eaBulk() {
+  const no = eaRows().filter(r => !r.a && !r.p.left && r.p.name).map(r => r.p.hid);
+  if (!no.length) return showToast('كل الموظفين ليهم حسابات');
+  if (!confirm(`هيتعمل ${no.length} حساب (موظف ملوش حساب). تكمل؟`)) return;
+  eaMake(no);
+}
+async function eaReset(id) {
+  if (!confirm('هيتعمل باسورد جديد للحساب ده والقديم هيبطل. تكمل؟')) return;
+  const pw = Store.randomPass(8);
+  try { await AuthModule.call('POST', '/api/hr/accounts', { reset: [{ id, passHash: await Store.hashSecret(pw), passPlain: pw }] }); showToast('الباسورد الجديد: ' + pw); } catch (e) { showToast(e.message, 'error'); }
+  eaLoad();
+}
+async function eaDel(id) {
+  if (!confirm('مسح حساب الموظف ده؟ (بياناته في الموارد البشرية مش هتتمسح)')) return;
+  try { await AuthModule.call('POST', '/api/hr/accounts', { del: [id] }); showToast('اتمسح الحساب'); } catch (e) { showToast(e.message, 'error'); }
+  eaLoad();
+}
+const eaText = (p, a) => `أهلاً ${p.name} 👋\nده حسابك على سيستم أباتشي، تشوف منه حضورك وانصرافك وأداءك:\n${location.origin}/\nاسم المستخدم: ${a.username}\nكلمة المرور: ${a.pw}`;
+function eaWa(hid) {
+  const r = eaRows().find(x => x.p.hid === hid); if (!r || !r.a) return;
+  let ph = String(r.p.phone || r.a.phone || '').replace(/\D/g, ''); if (/^01\d{9}$/.test(ph)) ph = '2' + ph;
+  window.open('https://wa.me/' + (ph || '') + '?text=' + encodeURIComponent(eaText(r.p, r.a)), '_blank');
+}
+async function eaCopyAll() {
+  const t = eaRows().filter(r => r.a).map(r => `${r.p.name}: ${r.a.username} / ${r.a.pw}`).join('\n');
+  if (!t) return showToast('مفيش حسابات لسه', 'error');
+  try { await navigator.clipboard.writeText(t); showToast('اتنسخ'); } catch (e) { showToast('مقدرناش ننسخ', 'error'); }
+}
 
 /* ===== نقل البيانات من فولدر النظام القديم ===== */
 let OLD = null;

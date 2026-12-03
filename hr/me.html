@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
+<link rel="manifest" href="../manifest.json">
+<meta name="theme-color" content="#000000">
+<link rel="icon" type="image/png" href="../icons/favicon.png">
+<title>أباتشي — صفحتي</title>
+<script>try { if (!sessionStorage.getItem('apache_hr_token')) location.replace('../index.html'); } catch (e) {}</script>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<style>
+:root{--y:#FFC72C;--p:#a855f7;--r:#D22630;--card:#0f0f0f;--bd:#2a2a2a;--mut:#8a8a8a}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#000;color:#fff;font-family:Cairo,Tahoma,sans-serif;min-height:100vh;padding:18px 16px calc(24px + env(safe-area-inset-bottom));
+  background-image:radial-gradient(circle at 85% -10%,rgba(168,85,247,.14),transparent 45%)}
+.wrap{max-width:760px;margin:0 auto}
+.top{display:flex;align-items:center;gap:10px;margin-bottom:16px}
+.logo{width:42px;height:42px;border-radius:12px;background:#111;border:1px solid var(--bd);overflow:hidden;flex:none}.logo img{width:100%;height:100%;object-fit:cover}
+.brand b{display:block;font-weight:900;letter-spacing:1px}.brand small{color:var(--mut);font-size:.7rem;font-weight:700}
+.sp{flex:1}
+.btn{background:transparent;border:1px solid var(--bd);color:#ddd;border-radius:12px;padding:7px 12px;font:inherit;font-size:.78rem;font-weight:800;cursor:pointer;display:inline-flex;gap:6px;align-items:center}
+.btn:hover{border-color:var(--p);color:#fff}.btn.p{background:var(--p);border-color:var(--p);color:#fff}
+.prof{display:flex;gap:14px;align-items:center;background:var(--card);border:1px solid var(--bd);border-radius:18px;padding:14px;margin-bottom:14px}
+.ph{width:64px;height:64px;border-radius:16px;background:#1a1a1a;display:grid;place-items:center;overflow:hidden;flex:none;color:var(--p);font-size:1.6rem}.ph img{width:100%;height:100%;object-fit:cover}
+.prof h1{font-size:1.15rem;font-weight:900;line-height:1.5}.prof p{color:#b5b5b5;font-size:.78rem;font-weight:700;line-height:1.7}
+.tabs{display:flex;gap:6px;margin-bottom:12px}
+.tab{flex:1;background:#0b0b0b;border:1px solid var(--bd);color:#ccc;border-radius:12px;padding:9px 6px;font:inherit;font-size:.8rem;font-weight:800;cursor:pointer;display:flex;gap:6px;align-items:center;justify-content:center}
+.tab.on{border-color:var(--p);color:#fff;background:rgba(168,85,247,.12)}
+.mo{display:flex;align-items:center;gap:8px;margin-bottom:12px}.mo b{flex:1;text-align:center;font-size:.95rem}
+.ks{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:8px;margin-bottom:12px}
+.k{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:10px}.k span{display:block;color:var(--mut);font-size:.68rem;font-weight:800}.k b{font-size:1.1rem}
+.k.neg b{color:#f87171}.k.pos b{color:#4ade80}.k.warn b{color:#fbbf24}
+.days{background:var(--card);border:1px solid var(--bd);border-radius:16px;overflow:hidden}
+.d{display:flex;align-items:center;gap:10px;padding:9px 12px;border-top:1px solid #1c1c1c;font-size:.8rem}.d:first-child{border-top:0}
+.d .dt{width:86px;flex:none}.d .dt b{display:block}.d .dt small{color:var(--mut);font-size:.68rem}
+.d .tm{flex:1;min-width:0;font-variant-numeric:tabular-nums;font-weight:800}
+.d .sx{font-size:.7rem;font-weight:800;border-radius:20px;padding:2px 9px;white-space:nowrap}
+.note{color:#d6d6d6;font-size:.8rem;font-weight:600;line-height:1.8;background:#111;border:1px solid #222;border-radius:12px;padding:9px 12px;margin-bottom:12px}
+.empty{color:var(--mut);text-align:center;padding:28px 10px;font-weight:700}
+.f{margin-bottom:10px}.f label{display:block;color:#ccc;font-size:.78rem;font-weight:700;margin-bottom:5px}
+.f input{width:100%;background:#0b0b0b;border:1px solid var(--bd);color:#fff;border-radius:12px;padding:10px 12px;font:inherit}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:14px}
+.msg{min-height:20px;font-size:.8rem;font-weight:700;margin-top:6px}
+.foot{margin-top:24px;text-align:center;color:#666;font-size:.7rem;font-weight:700}.foot b,.foot a{color:#999;text-decoration:none}
+.hide{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div class="logo"><img src="../icons/icon-192.png" alt="Apache"></div>
+    <div class="brand"><b>APACHE</b><small>الموارد البشرية — صفحتي</small></div>
+    <div class="sp"></div>
+    <button class="btn" id="out"><i class="fas fa-right-from-bracket"></i> خروج</button>
+  </div>
+  <div class="prof"><div class="ph" id="ph"><i class="fas fa-user"></i></div><div><h1 id="nm">...</h1><p id="sub"></p></div></div>
+  <div class="tabs">
+    <button class="tab on" data-t="att"><i class="fas fa-calendar-check"></i> حضوري وانصرافي</button>
+    <button class="tab" data-t="perf"><i class="fas fa-chart-line"></i> أدائي</button>
+    <button class="tab" data-t="acc"><i class="fas fa-key"></i> حسابي</button>
+  </div>
+  <div class="mo" id="moBar"><button class="btn" id="prev"><i class="fas fa-chevron-right"></i></button><b id="moL"></b><button class="btn" id="next"><i class="fas fa-chevron-left"></i></button></div>
+  <div id="p_att"><div class="empty"><i class="fas fa-spinner fa-spin"></i> جاري التحميل...</div></div>
+  <div id="p_perf" class="hide"></div>
+  <div id="p_acc" class="hide">
+    <div class="card">
+      <div class="note" style="margin-bottom:12px">الحساب ده للمشاهدة بس: بتشوف حضورك وانصرافك وأداءك. لو عايز تغيّر كلمة المرور اكتب الجديدة مرتين.</div>
+      <div class="f"><label>كلمة المرور الجديدة</label><input id="np1" type="password" autocomplete="new-password"></div>
+      <div class="f"><label>اكتبها تاني</label><input id="np2" type="password" autocomplete="new-password"></div>
+      <button class="btn p" id="savePw"><i class="fas fa-check"></i> حفظ كلمة المرور</button>
+      <div class="msg" id="pwMsg"></div>
+    </div>
+  </div>
+  <div class="foot">© APACHE — تصميم وتطوير <b dir="ltr">Eng_Saad_Elmrjawi</b> · <a href="tel:+201001190450" dir="ltr">+201001190450</a></div>
+</div>
+<script>window.HR_NO_AUTO = 1;</script>
+<script src="./storage.js"></script>
+<script src="../targets.js"></script>
+<script src="./perfview.js"></script>
+<script>
+const $ = id => document.getElementById(id), esc = PerfView.esc;
+const MN = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+const WD = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+const pad = n => String(n).padStart(2, '0');
+const mlabel = m => MN[+m.slice(5) - 1] + ' ' + m.slice(0, 4);
+const shiftM = (m, d) => { let y = +m.slice(0, 4), k = +m.slice(5) - 1 + d; y += Math.floor(k / 12); k = ((k % 12) + 12) % 12; return y + '-' + pad(k + 1); };
+const tm = s => { const m = /^(\d{1,2}):(\d{2})$/.exec(s || ''); return m ? +m[1] * 60 + +m[2] : null; };
+const t12 = s => { const v = tm(s); if (v == null) return '—'; const h = Math.floor(v / 60), mi = v % 60; return (h % 12 || 12) + ':' + pad(mi) + (h < 12 ? ' ص' : ' م'); };
+const ST = { p: ['حضور', '#22c55e'], ad: ['غياب بخصم', '#ef4444'], ae: ['غياب بعذر', '#f59e0b'], wo: ['إجازة أسبوعية', '#60a5fa'], ac: ['غياب بخصم', '#ef4444'],
+  vn: ['إجازة اعتيادية', '#a855f7'], vc: ['إجازة عارضة', '#a855f7'], vs: ['إجازة مرضية', '#a855f7'], vo: ['إجازة بأجر', '#a855f7'] };
+let MO = new Date().getFullYear() + '-' + pad(new Date().getMonth() + 1), TAB = 'att', D = null;
+PerfView.css();
+
+function dayInfo(r, sh, open, cfg) {
+  if (r.st && r.st !== 'p') return { lbl: ST[r.st] || ['—', '#888'] };
+  const o = { lbl: ST.p, late: 0, early: 0 };
+  if (!r.in && !r.out) { o.lbl = ['لم يُسجَّل', '#8a8a8a']; o.none = 1; return o; }
+  if (open || !sh || sh.flex) return o;
+  const st = tm(sh.start), en = tm(sh.end); if (st == null || en == null) return o;
+  const len = (((en - st) % 1440) + 1440) % 1440 || 1440, norm = d => { d = ((d % 1440) + 1440) % 1440; return d > 720 ? d - 1440 : d; };
+  const i = tm(r.in), x = tm(r.out);
+  if (i != null) { const lm = norm(i - st); if (lm > (+cfg.lateT1 || 0)) o.late = lm; }
+  if (x != null) { let oa = st + ((((x - st) % 1440) + 1440) % 1440); const ia = i != null ? st + norm(i - st) : null; if (ia != null) while (oa < ia) oa += 1440; o.early = Math.max(0, st + len - oa - (+cfg.graceOut || 0)); }
+  if (r.in && !r.out) o.noOut = 1;
+  return o;
+}
+function rAtt() {
+  const d = D, recs = d.att || {}, [y, m] = MO.split('-').map(Number), dim = new Date(y, m, 0).getDate(), today = new Date().toISOString().slice(0, 10);
+  const shById = id => d.shifts.find(s => s.id === id) || d.shifts.find(s => s.id === d.myShift) || d.shifts[0];
+  const c = { p: 0, late: 0, lateM: 0, early: 0, earlyM: 0, abs: 0, exc: 0, lv: 0, wo: 0 };
+  const rows = [];
+  for (let k = dim; k >= 1; k--) {
+    const ds = MO + '-' + pad(k), r = recs[ds]; if (!r) continue;
+    const sh = shById(r.sh), x = dayInfo(r, sh, d.emp.open, d.cfg);
+    if (r.st === 'p' || !r.st) { if (!x.none) c.p++; if (x.late) { c.late++; c.lateM += x.late; } if (x.early) { c.early++; c.earlyM += x.early; } }
+    else if (r.st === 'ad' || r.st === 'ac') c.abs++; else if (r.st === 'ae') c.exc++; else if (r.st === 'wo') c.wo++; else c.lv++;
+    const notes = [];
+    if (x.late) notes.push(`<span style="color:#fbbf24">تأخير ${x.late} د</span>`);
+    if (x.early) notes.push(`<span style="color:#fbbf24">انصراف بدري ${x.early} د</span>`);
+    if (x.noOut) notes.push('<span style="color:#f87171">مفيش انصراف</span>');
+    if (r.reason) notes.push(esc(r.reason));
+    const wd = WD[new Date(y, m - 1, k).getDay()];
+    rows.push(`<div class="d"><div class="dt"><b>${pad(k)}/${pad(m)}</b><small>${wd}</small></div>
+      <div class="tm">${r.st && r.st !== 'p' ? '' : `${t12(r.in)} ← ${t12(r.out)}`}${notes.length ? `<div style="font-size:.7rem;font-weight:700;color:#aaa">${notes.join(' · ')}</div>` : ''}${sh && (!r.st || r.st === 'p') ? `<div style="font-size:.66rem;color:#777">${esc(sh.n)}</div>` : ''}</div>
+      <span class="sx" style="background:${x.lbl[1]}22;color:${x.lbl[1]};border:1px solid ${x.lbl[1]}55">${x.lbl[0]}</span></div>`);
+  }
+  const K = (l, v, cl) => `<div class="k ${cl || ''}"><span>${l}</span><b>${v}</b></div>`;
+  let note;
+  if (!rows.length) note = 'لسه مفيش حضور متسجّل ليك في الشهر ده.';
+  else if (!c.late && !c.early && !c.abs) note = 'شهر نضيف 👏 مفيش تأخير ولا انصراف بدري ولا غياب بخصم لحد دلوقتي.';
+  else note = `خلي بالك: ${[c.late ? `اتأخرت ${c.late} مرة (${c.lateM} دقيقة)` : '', c.early ? `مشيت بدري ${c.early} مرة` : '', c.abs ? `غياب بخصم ${c.abs} يوم` : ''].filter(Boolean).join('، ')}.`;
+  $('p_att').innerHTML = `<div class="ks">${K('أيام حضور', c.p, 'pos')}${K('مرات تأخير', c.late, c.late ? 'warn' : '')}${K('انصراف بدري', c.early, c.early ? 'warn' : '')}${K('غياب بخصم', c.abs, c.abs ? 'neg' : '')}${K('غياب بعذر', c.exc)}${K('إجازات', c.lv + c.wo)}</div>
+    <div class="note">${note}${d.closed ? ' — الشهر ده اتقفل واتعتمد.' : ''}</div>
+    ${rows.length ? `<div class="days">${rows.join('')}</div>` : ''}`;
+}
+async function loadAtt() {
+  $('p_att').innerHTML = '<div class="empty"><i class="fas fa-spinner fa-spin"></i> جاري التحميل...</div>';
+  try {
+    D = await Store.api('GET', '/api/hr/me', { month: MO });
+    $('nm').textContent = D.emp.nameAr || D.emp.name || '';
+    $('sub').textContent = [D.emp.title, D.emp.department, D.emp.company].filter(Boolean).join(' — ') + (D.emp.hireDate ? ' · من ' + D.emp.hireDate.split('-').reverse().join('/') : '');
+    if (D.photo) $('ph').innerHTML = `<img src="${esc(D.photo)}" alt="">`;
+    rAtt();
+  } catch (e) { if (/غير مسجل/.test(e.message)) return location.replace('../index.html'); $('p_att').innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
+}
+async function loadPerf() {
+  $('p_perf').innerHTML = '<div class="empty"><i class="fas fa-spinner fa-spin"></i> جاري حساب الأداء...</div>';
+  try {
+    const P = await Store.api('GET', '/api/hrperf', { month: MO });
+    const p = P.people[0];
+    $('p_perf').innerHTML = p ? PerfView.person(p, { dates: P.dates, daysInMonth: P.daysInMonth }, { self: true }) : '<div class="empty">مفيش بيانات</div>';
+  } catch (e) { $('p_perf').innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
+}
+function show() {
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.dataset.t === TAB));
+  ['att', 'perf', 'acc'].forEach(k => $('p_' + k).classList.toggle('hide', k !== TAB));
+  $('moBar').classList.toggle('hide', TAB === 'acc');
+  $('moL').textContent = mlabel(MO);
+  if (TAB === 'att') loadAtt(); else if (TAB === 'perf') loadPerf();
+}
+document.querySelectorAll('.tab').forEach(t => t.onclick = () => { TAB = t.dataset.t; show(); });
+$('prev').onclick = () => { MO = shiftM(MO, -1); show(); };
+$('next').onclick = () => { MO = shiftM(MO, 1); show(); };
+$('out').onclick = async () => { await Store.request('POST', '/api/logout'); location.href = '../index.html'; };
+$('savePw').onclick = async () => {
+  const a = $('np1').value, b = $('np2').value, msg = $('pwMsg');
+  if (a.length < 6) { msg.style.color = '#f87171'; return msg.textContent = 'كلمة المرور لازم 6 حروف أو أرقام على الأقل'; }
+  if (a !== b) { msg.style.color = '#f87171'; return msg.textContent = 'الكلمتين مش زي بعض'; }
+  $('savePw').disabled = true;
+  try { await Store.api('POST', '/api/hr/mypass', { passHash: await Store.hashSecret(a), passPlain: a }); msg.style.color = '#4ade80'; msg.textContent = 'اتغيرت ✔ استخدمها المرة الجاية'; $('np1').value = $('np2').value = ''; }
+  catch (e) { msg.style.color = '#f87171'; msg.textContent = e.message; }
+  $('savePw').disabled = false;
+};
+// لو الحساب مش حساب موظف (مدير/موارد بشرية) يروح للنظام العادي
+(async () => {
+  try { const me = (await Store.api('GET', '/api/me', {})).user; if (me && me.role !== 'emp') return location.replace('./dashboard.html'); } catch (e) { if (/غير مسجل/.test(e.message)) return location.replace('../index.html'); }
+  show();
+})();
+</script>
+</body>
+</html>

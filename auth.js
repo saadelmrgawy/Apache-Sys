@@ -41,6 +41,7 @@ const AuthModule = (() => {
     const inRc = () => /\/recruit\//.test(location.pathname);
     const RC_ENT = ['supervisor', 'office', 'areaManager'];   // v38: دول بيشوفوا أداء التعيينات بتاعتهم في نظام الاستقطاب
     function homeFor(u) {
+        if (u && u.role === 'emp') return inRc() ? '../hr/me.html' : './hr/me.html';   // v40: حساب الموظف
         if (u && u.role === 'recruit') return inRc() ? './home.html' : './recruit/home.html';
         if (u && u.role === 'viewer') return VIEWER_HOME;
         if (u && u.role === 'custom') { const s = SEC_ORDER.find(k => (u.perms || {})[k]); return s ? './' + secPage(s) : (inRc() ? '../systems.html' : './systems.html'); }   // v39: حساب الموارد البشرية بس => صفحة الأنظمة
@@ -77,6 +78,7 @@ const AuthModule = (() => {
         const u = await me();
         if (!u) { window.location.href = './index.html'; return null; }
         sessionStorage.setItem('apache_hr_session', JSON.stringify({ success: true, user: u }));
+        if (u.role === 'emp') { window.location.replace(homeFor(u)); return null; }   // v40: الموظف بيشوف صفحته بس
         // v38: حساب الاستقطاب ميفتحش صفحات نظام المتابعة (غير الشات)
         if (u.role === 'recruit' && !inRc() && !/chat\.html$/.test(location.pathname)) { window.location.replace('./recruit/home.html'); return null; }
         if (u.role === 'viewer' && !VIEWER_PAGES.test(location.pathname)) { window.location.replace(VIEWER_HOME); return null; }
