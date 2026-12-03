@@ -1,0 +1,71 @@
+/* hrx.css (v41.1) — تصميم الموارد البشرية والحسابات بنفس شكل وريسبونسيف باقي الأنظمة (بيتحمّل بعد compact.css) */
+:root{--sw:188px}
+.user-avatar,.ua{font-size:0!important;color:transparent!important;background:#0b0b0b url("../assets/apache.png") center/88% no-repeat!important;border:1px solid rgba(255,199,44,.4)!important}
+/* ---- صفحات القالب المختصر (المرتبات، الحسابات): نفس مقاسات القائمة والعناوين ---- */
+.sidebar .brand{padding:0 4px 14px!important;margin-bottom:10px!important}
+.sidebar .bm{width:40px!important;height:40px!important}
+.sidebar .nl{font-size:.6rem!important;padding:8px 10px 3px!important}
+.sidebar .ni{padding:7px 10px!important;font-size:.78rem!important;border-radius:9px!important;gap:10px!important;margin-bottom:2px!important}
+.top{padding:8px 18px!important;gap:12px!important;min-height:52px}
+.top h2{font-size:1.05rem!important}.top p{font-size:.7rem!important}
+.wrap{padding:14px 18px 40px!important}
+.tabs{gap:6px!important;margin-bottom:12px!important;padding-bottom:10px!important}
+.tab{padding:7px 12px!important;font-size:.76rem!important;border-radius:9px!important}
+.card h3{font-size:.88rem!important;margin-bottom:8px!important}
+.f label{font-size:.66rem!important}
+/* ---- كروت الأرقام (صفحة الموظفين) أصغر وأكثف ---- */
+.kc{padding:10px 12px!important;border-radius:12px!important;display:grid!important;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:10px;align-items:center}
+.kc .k{grid-row:1/3;margin:0!important;width:32px!important;height:32px!important;border-radius:9px!important;font-size:.8rem}
+.kc b{font-size:1.05rem!important}.kc span{font-size:.66rem!important;line-height:1.3}
+.kc .pr{top:8px!important;left:8px!important;font-size:.62rem!important}
+.kc:hover{transform:none!important}
+.kpi-card{min-height:0!important}
+@media(min-width:1025px){
+  .sidebar{width:var(--sidebar-w,188px)!important;padding:14px 10px!important}
+  .main{margin-right:var(--sidebar-w,188px)!important}
+}
+/* ---- تابلت وموبايل: القائمة بتتفتح من «المزيد» وشريط التنقل تحت ---- */
+@media(max-width:1024px){
+  .sidebar{display:flex!important;transform:translateX(105%);transition:transform .28s cubic-bezier(.16,1,.3,1)!important}
+  .sidebar.open{transform:none!important}
+  .main{margin-right:0!important;padding-bottom:calc(64px + env(safe-area-inset-bottom))!important}
+  .top{position:sticky!important;top:0;z-index:120;padding:8px 12px!important;padding-top:calc(8px + env(safe-area-inset-top))!important;background:rgba(0,0,0,.85)!important}
+  .top p{display:none!important}
+  .wrap{padding:10px 10px 30px!important}
+  .burger,.menu-btn,#menuBtn{display:none!important}
+  .hrx-ov{position:fixed;inset:0;z-index:590;background:rgba(0,0,0,.55);display:none}
+  .hrx-ov.on{display:block}
+}
+@media(max-width:700px){
+  html{font-size:12.5px!important}
+  .kpi-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+  .kpi-card{padding:9px!important}
+  #kg,#kc,.kgrid{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:7px!important}
+  .kc{grid-template-columns:1fr!important;padding:9px!important}
+  .kc .k{grid-row:auto!important;width:26px!important;height:26px!important;font-size:.7rem;margin-bottom:5px!important}
+  .kc b{font-size:.98rem!important}.kc span{font-size:.6rem!important}
+  .kc .pr{display:none}
+  .tabs{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}
+  .tab{flex:0 0 auto!important;white-space:nowrap}
+  .top{flex-wrap:wrap}
+  .top .f{min-width:0!important;flex:1 1 30%}
+  .row{gap:8px!important}
+  .card{padding:10px!important;border-radius:13px!important;margin-bottom:10px!important}
+}
+@media(max-width:700px){
+  .tb{gap:6px!important}
+  .tb .sr{flex:1 1 100%!important;min-width:0!important}
+  .tb .btn{flex:1 1 calc(25% - 6px)!important;min-width:0!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:.64rem!important;padding:6px 4px!important;min-height:32px!important;justify-content:center}
+  .flt{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px!important;margin-top:8px!important}
+  .flt select,.flt input{font-size:.7rem!important;min-height:32px!important;padding:4px 8px!important}
+  .top .f label{font-size:.6rem!important}
+  .top select,.top input{min-height:32px!important;font-size:.74rem!important}
+}
+@media(min-width:1025px){.kpis{grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:10px!important}}
+@media(max-width:700px){
+  #kc{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+  #kc .kc b{font-size:.82rem!important}
+  .top>div:first-child{flex:1 1 100%!important}
+  .top .sp{display:none!important}
+  .top .f{flex:1 1 calc(50% - 8px)!important}
+}

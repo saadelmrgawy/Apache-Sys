@@ -173,17 +173,22 @@
   const page = () => (location.pathname.split('/').pop() || 'index.html').toLowerCase();
   // الصنف ده بيظهر للمستخدم؟ (المشاهد مثلاً مش بيشوف كل الصفحات) — بنقرا ده من القائمة الجانبية نفسها
   function allowed(href) {
-    const a = document.querySelector('.sidebar a.nav-item[href$="' + href + '"]');
+    const a = document.querySelector('.sidebar a.nav-item[href$="' + href + '"], .sidebar a.ni[href$="' + href + '"]');   // v41.1: .ni = قالب الموارد البشرية المختصر
     return a && getComputedStyle(a).display !== 'none';
   }
   function openMore(e) {
     if (e) e.preventDefault();
     if (typeof window.toggleSidebar === 'function') window.toggleSidebar();
-    else { const sb = document.getElementById('sidebar'); sb && sb.classList.toggle('open'); }
+    else {
+      const sb = document.getElementById('sidebar') || document.querySelector('.sidebar'); if (!sb) return;
+      let ov = document.querySelector('.hrx-ov');
+      if (!ov) { ov = document.createElement('div'); ov.className = 'hrx-ov'; ov.onclick = () => { sb.classList.remove('open'); ov.classList.remove('on'); }; document.body.appendChild(ov); }
+      ov.classList.toggle('on', sb.classList.toggle('open'));
+    }
   }
   let sig = '';
   function build() {
-    if (!document.getElementById('sidebar')) return; // صفحة الدخول ملهاش شريط
+    if (!document.getElementById('sidebar') && !document.querySelector('.sidebar')) return; // صفحة الدخول ملهاش شريط
     const cur = page();
     const list = ITEMS.filter(i => allowed(i[0]));
     const s = list.map(i => i[0]).join(',') + '|' + cur;

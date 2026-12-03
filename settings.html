@@ -416,7 +416,7 @@ html.is-viewer .nav-item:not(.v-ok),html.is-viewer .nav-label{display:none}
           <tbody>
             <tr><td><b><i class="fas fa-user-shield"></i> مدير النظام</b><small>واحد أو أكتر — هو بس اللي بيتحكم</small></td><td class="e">تعديل</td><td class="e">تعديل</td><td class="e">تعديل + الإعدادات</td><td class="e">تعديل</td><td class="e">✔ كله (الحسابات، الصلاحيات، السجل، النسخ الاحتياطي، إعادة الضبط)</td></tr>
             <tr><td><b><i class="fas fa-pen-to-square"></i> محرر النظام</b><small>رئيس الشركة، نائب رئيس مجلس الإدارة، ومين تختاره</small></td><td class="e">تعديل</td><td class="e">تعديل</td><td class="e">تعديل</td><td class="e">تعديل</td><td class="n">✘ ممنوع</td></tr>
-            <tr><td><b><i class="fas fa-sliders"></i> مخصص</b><small>بمسمى وظيفي (مدير مخازن، محاسب، موظف موارد بشرية...)</small></td><td class="c" colspan="4">إنت بتختار لكل قسم في كل نظام: مش مسموح / عرض / تعديل</td><td class="n">✘ ممنوع</td></tr>
+            <tr><td><b><i class="fas fa-sliders"></i> مخصص</b><small>بمسمى وظيفي (مدير مخازن، محاسب...)</small></td><td class="c" colspan="2">إنت بتختار لكل قسم: مش مسموح / عرض / تعديل</td><td class="n">✘ (صفحته بس لو مربوط بموظف)</td><td class="c">حسب اختيارك</td><td class="n">✘ ممنوع</td></tr>
             <tr><td><b><i class="fas fa-eye"></i> مشرف / مدير مقر / مكتب 4PL</b><small>حساب جهة</small></td><td class="v">عرض (جهته بس)</td><td class="v">عرض (تعييناته بس)</td><td class="n">✘</td><td class="n">✘</td><td class="n">✘</td></tr>
             <tr><td><b><i class="fas fa-eye"></i> المتابعة / مسؤول تشغيل / أداء</b><small>حساب جهة</small></td><td class="v">عرض (جهته بس)</td><td class="n">✘</td><td class="v">صفحته بس (حضوره وأداءه)</td><td class="n">✘</td><td class="n">✘</td></tr>
             <tr><td><b><i class="fas fa-bullhorn"></i> مسؤول التسويق / المسوّق</b><small>حساب استقطاب</small></td><td class="n">✘</td><td class="e">حسب دوره</td><td class="v">صفحته بس</td><td class="n">✘</td><td class="n">✘</td></tr>
@@ -998,18 +998,15 @@ const PERM_LIST = [['dashboard', 'لوحة التحكم', 'fa-gauge-high'], ['co
   ['custody', 'العهدة والمخزن', 'fa-boxes-stacked'], ['wallets', 'المحافظ الإلكترونية', 'fa-wallet'],
   // v41: نظام إدارة مرشحين طلبات (الاستقطاب)
   ['rcCand', 'الترشيح: المرشحين والمراحل', 'fa-user-plus'], ['rcPerf', 'الترشيح: الأداء والتارجت', 'fa-ranking-star'], ['rcCfg', 'الترشيح: السجلات والإعدادات', 'fa-address-book'],
-  // v39: نظام الموارد البشرية
-  ['hrEmp', 'الموارد البشرية: الموظفين والأداء', 'fa-users'], ['hrPay', 'الموارد البشرية: المرتبات والحضور', 'fa-money-check-dollar'],
-  ['hrDoc', 'الموارد البشرية: التقارير والعقود', 'fa-file-signature'], ['hrPol', 'الموارد البشرية: اللوائح والسياسات', 'fa-scale-balanced'],
-  ['hrB', 'الموارد البشرية: النظام الثاني (غير المؤمَّن عليهم)', 'fa-user-lock'],
+  // v41.1: الموارد البشرية للمدير ومحرري النظام بس — مش بتتدي لحساب مخصص
   // v40: نظام الحسابات (المصروفات + الإيرادات والعمولات + الخسائر + الأرباح والخسائر)
   ['fin', 'الحسابات: المصروفات والإيرادات والأرباح', 'fa-scale-balanced']];
 const HR_KEYS = ['hrEmp', 'hrPay', 'hrDoc', 'hrPol'];
 const PERM_LV = { v: 'عرض', e: 'تعديل' };
 // v41: الأقسام متقسمة على الأنظمة الأربعة، ولكل نظام زرار سريع (مش مسموح / عرض / تعديل للنظام كله)
 const PERM_SYS = { ops: ['إدارة تشغيل طلبات', '#FFC72C', ['dashboard', 'couriers', 'shifts', 'performance', 'targets', 'bookings', 'custody', 'wallets']], rc: ['إدارة مرشحين طلبات', '#34d399', ['rcCand', 'rcPerf', 'rcCfg']],
-  hr: ['الموارد البشرية', '#c4a5ff', ['hrEmp', 'hrPay', 'hrDoc', 'hrPol', 'hrB']], fin: ['الحسابات', '#93c5fd', ['fin']] };
-const SEC_HEAD = { dashboard: 'ops', rcCand: 'rc', hrEmp: 'hr', fin: 'fin' };
+  fin: ['الحسابات', '#93c5fd', ['fin']] };
+const SEC_HEAD = { dashboard: 'ops', rcCand: 'rc', fin: 'fin' };
 function permSys(sys, lv) { const cur = readPerms(); PERM_SYS[sys][2].forEach(k => { if (lv) cur[k] = lv; else delete cur[k]; }); buildPermsGrid(cur); sysDraw(); }
 function buildPermsGrid(p) {
   p = p || {};
@@ -1022,8 +1019,7 @@ function readPerms() { const o = {}; PERM_LIST.forEach(([k]) => { const r = docu
 // v41: وظايف جاهزة: بتحط المسمى والصلاحيات مرة واحدة (وتقدر تعدّل بعدها)
 const POS_PRESETS = [
   ['مدير مخازن', 'fa-boxes-stacked', { custody: 'e', wallets: 'v' }], ['أمين مخزن', 'fa-box', { custody: 'e' }],
-  ['محاسب', 'fa-scale-balanced', { fin: 'e' }], ['موظف موارد بشرية', 'fa-people-group', { hrEmp: 'e', hrPay: 'e', hrDoc: 'e', hrPol: 'v' }],
-  ['مدير موارد بشرية', 'fa-user-lock', { hrEmp: 'e', hrPay: 'e', hrDoc: 'e', hrPol: 'e', hrB: 'e' }],
+  ['محاسب', 'fa-scale-balanced', { fin: 'e' }],
   ['مراجع الاستقطاب', 'fa-user-check', { rcCand: 'v', rcPerf: 'v' }], ['مدير تشغيل (عرض)', 'fa-eye', { dashboard: 'v', couriers: 'v', shifts: 'v', performance: 'v', targets: 'v', bookings: 'v', custody: 'v', wallets: 'v' }],
   ['مسؤول السحبة', 'fa-file-arrow-up', { dashboard: 'v', shifts: 'e', couriers: 'v', performance: 'v' }]];
 const POS_SUGGEST = ['رئيس الشركة', 'نائب رئيس مجلس الإدارة', 'مدير عام', 'مدير تشغيل', 'مسؤول التسويق', 'مسوّق', 'مسؤول التحضير', 'مسؤول التواصل', 'موظف متابعة', 'مسؤول تشغيل', 'مسؤول أداء', 'مشرف', 'مدير مقر', 'مكتب 4PL'].concat(POS_PRESETS.map(x => x[0]));
@@ -1142,7 +1138,7 @@ function sysPossibleJS(role, p, st, sn, link) {
   const s = [];
   if (role === 'custom') {
     if (PERM_SYS.ops[2].some(k => p[k])) s.push('ops'); if (PERM_SYS.rc[2].some(k => p[k])) s.push('rc');
-    if (['hrEmp', 'hrPay', 'hrDoc', 'hrPol'].some(k => p[k]) || link) s.push('hr'); if (p.fin) s.push('fin'); return s;
+    if (link) s.push('hr'); if (p.fin) s.push('fin'); return s;
   }
   if (role === 'viewer') { s.push('ops'); if (RC_ENT_T.includes(st) && sn && sn !== '*') s.push('rc'); if (link) s.push('hr'); return s; }
   if (role === 'recruit') { s.push('rc'); if (link) s.push('hr'); return s; }

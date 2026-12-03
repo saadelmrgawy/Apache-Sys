@@ -560,7 +560,7 @@ function sysPossible(u, link) {
     var p = permsOf(u);
     if (OPS_SECTIONS.some(function (k) { return p[k]; })) s.push('ops');
     if (RC_SECS.some(function (k) { return p[k]; })) s.push('rc');
-    if (HR_SECS.some(function (k) { return p[k]; }) || link) s.push('hr');
+    if (link) s.push('hr');   // v41.1: صفحته بس
     if (p.fin) s.push('fin');
     return s;
   }
@@ -3749,7 +3749,7 @@ function hrPermsOf(u) {
   if (u.role === 'user') { HR_SECS.forEach(function (k) { o[k] = 'e'; }); o.hrB = 'e'; o.fin = 'e'; return o; }   // v41: محرر النظام = كل حاجة من غير إعدادات المدير
   if (u.role !== 'custom') return o;
   var p = permsOf(u);
-  HR_SECS.concat(['hrB', 'fin']).forEach(function (k) { if (p[k]) o[k] = p[k]; });
+  if (p.fin) o.fin = p.fin;   // v41.1: نظام الموارد البشرية للمدير ومحرري النظام بس — المخصص ممكن ياخد «الحسابات» بس
   return o;
 }
 function hrHas(P) { return HR_SECS.some(function (k) { return !!P[k]; }); }
