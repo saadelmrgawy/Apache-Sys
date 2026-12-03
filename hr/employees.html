@@ -661,7 +661,7 @@ async function syncShift(id,name){
  catch(x){showToast('اتحفظ الموظف لكن تعذر ربط الشيفت بالمرتبات: '+x.message,'error')}}
 
 /* ===== الحذف / واتساب ===== */
-function askDel(e){$('delText').textContent=`هل أنت متأكد من حذف "${e.nameAr}" نهائياً؟ يُفضّل تغيير حالته إلى "منتهية خدمته" بدل الحذف للاحتفاظ بالسجل.`;
+function askDel(e){$('delText').textContent=`هل أنت متأكد من حذف "${e.nameAr}" نهائياً؟ يُفضّل تغيير حالته إلى "منتهية خدمته" بدل الحذف للاحتفاظ بالسجل.\n\n⚠️ الحذف هيشيله كمان من كل الأنظمة: من فريق المتابعة/التشغيل/الأداء في إدارة تشغيل طلبات، ومن فريق الاستقطاب، وحساب دخوله هيتمسح.`;$('delText').style.whiteSpace='pre-line';
  $('delBtn').onclick=async()=>{try{await mutate(a=>{a.splice(a.findIndex(x=>x.id===e.id),1)});closeModals();showToast('تم حذف الموظف');draw()}catch(x){showToast(x.message,'error')}};$('delModal').classList.add('show')}
 /* ===== واتساب: رسالة ريكو REQO مباشرة لرقم الموظف ===== */
 const waNum=p=>{let d=String(p||'').replace(/[٠-٩]/g,x=>'٠١٢٣٤٥٦٧٨٩'.indexOf(x)).replace(/\D/g,'');if(d.startsWith('00'))d=d.slice(2);else if(d.startsWith('0'))d='20'+d.slice(1);else if(d.length===10&&d[0]==='1')d='20'+d;return d.length>=11&&d.length<=14?d:''};

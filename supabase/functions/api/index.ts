@@ -3964,13 +3964,40 @@ function hrMainTx(fn, by, how) {
 }
 // بعد أي حفظ للموظفين: الاسم/التليفون الجديد بيتطبّق على طول على جهات إدارة طلبات وسجلات الاستقطاب المربوطة بيهم
 // v40: ولو موظف اتنقل بين النظامين (كوده ممكن يتغير) الربط وحساب الموظف بيتنقلوا معاه
-async function hrSyncLinks(moves) {
-  var people = await hrPeople(sql, true), by = {}, mv = {};
-  people.forEach(function (p) { by[p.hid] = p; });
+async function hrSyncLinks(moves, gone, who) {
+  var people = await hrPeople(sql, true), by = {}, mv = {}, ids = {};
+  people.forEach(function (p) { by[p.hid] = p; ids[p.hid.slice(2)] = 1; });
   (moves || []).forEach(function (m) { if (m && m.from && m.to && m.from !== m.to) mv[m.from] = m.to; });
+  // v42: اللي اتمسح من الموارد البشرية (ومش موجود في النظام التاني ولا اتنقل) بيتشال من كل الأنظمة
+  var del = {};
+  (gone || []).forEach(function (k) { if (!mv[k] && !ids[k.slice(2)] && /^[ab]:/.test(k)) del[k] = 1; });
   return hrMainTx(async function () {
     AUDIT_HOW = 'تعديل بيانات موظف في الموارد البشرية';
     var n = 0, units = colRead(ORG_NAME);
+    if (Object.keys(del).length) {
+      AUDIT_HOW = 'حذف موظف من الموارد البشرية (اتشال من كل الأنظمة)';
+      var lu = colRead(ORG_NAME), du = (Array.isArray(lu) ? lu : []).filter(function (u) { return isPlain(u) && u.hrId && del[u.hrId]; });
+      var st0 = rcStaffList(), ds = st0.filter(function (x) { return x.hrId && del[x.hrId]; });
+      var us0 = readUsers(), uch = false, dropIds = {};
+      us0.forEach(function (u) {
+        if (u.role === 'admin') return;
+        if (u.role === 'emp' && del[u.scopeType + ':' + u.scopeName]) dropIds[u.id] = 1;
+        if (u.role === 'viewer' && du.length) {
+          var mine = du.filter(function (x) { return x.type === u.scopeType; }).map(function (x) { return nkey(x.name); });
+          if (mine.length && u.scopeName && u.scopeName !== ALL_SCOPE) {
+            var nm = splitScope(u.scopeName), left = nm.filter(function (x) { return mine.indexOf(nkey(x)) < 0; });
+            if (left.length !== nm.length) { if (left.length) { u.scopeName = left.join(' | '); uch = true; } else dropIds[u.id] = 1; }
+          }
+        }
+        if (u.role === 'recruit' && ds.some(function (g) { return RC_SUB[u.scopeType] === g.type && nkey(u.scopeName) === nkey(g.name); })) dropIds[u.id] = 1;
+        if (u.hrLink && del[u.hrLink]) { u.hrLink = ''; uch = true; }
+      });
+      if (uch || Object.keys(dropIds).length) { writeUsers(us0.filter(function (u) { return !dropIds[u.id]; })); n++; }
+      if (du.length) { writeCollection(ORG_NAME, lu.filter(function (u) { return !(isPlain(u) && u.hrId && del[u.hrId]); })); bump(ORG_NAME); n++; }
+      if (ds.length) { await rcStaffSave({ list: st0.filter(function (x) { return !(x.hrId && del[x.hrId]); }) }); n++; }
+      units = colRead(ORG_NAME);
+      AUDIT_HOW = 'تعديل بيانات موظف في الموارد البشرية';
+    }
     if (Object.keys(mv).length) {
       var l1 = colRead(ORG_NAME), c1 = false;
       (Array.isArray(l1) ? l1 : []).forEach(function (u) { if (isPlain(u) && u.hrId && mv[u.hrId]) { u.hrId = mv[u.hrId]; c1 = true; } });
@@ -4007,7 +4034,7 @@ async function hrSyncLinks(moves) {
     us2.forEach(function (u) { var p = u.role === 'emp' && by[u.scopeType + ':' + u.scopeName]; if (p && p.name && p.name !== u.fullName) { u.fullName = p.name; c4 = true; } });
     if (c4) { writeUsers(us2); n++; }
     return n;
-  });
+  }, who ? who + ' (من الموارد البشرية)' : undefined);
 }
 
 /* ---------- v40: حساب الموظف (مشاهد لنفسه بس) ---------- */
@@ -4206,16 +4233,21 @@ HR_ROUTES['POST /api/hr/put'] = async function (u, P, ws, d) {
   var name = String(d.name || '');
   if (!HR_NAME_RE.test(name)) fail('اسم مجموعة بيانات غير صالح');
   if (!hrCanWrite(P, ws, name)) fail('صلاحيتك في القسم ده عرض بس — اطلب من المدير يزوّد صلاحيتك');
-  var by = (u.fullName ? u.fullName + ' — ' : '') + u.username, moved = 0, moves = [];
+  var by = (u.fullName ? u.fullName + ' — ' : '') + u.username, moved = 0, moves = [], gone = [];
   var out = await sql.begin(async function (tx) {
     await tx`select pg_advisory_xact_lock(${HR_LOCK})`;
     var o0 = await tx`select value from apache.hr_kv where ws = ${ws} and name = ${name}`, before = o0.length ? JSON.parse(o0[0].value) : undefined;
     var ver = await hrWrite(tx, ws, name, d.value === undefined ? null : d.value, by);
     if (JSON.stringify(before) !== JSON.stringify(d.value === undefined ? null : d.value)) await hrOpLog(tx, ws, 'تعديل: ' + colLbl(name) + (ws === 'b' ? ' (النظام الثاني)' : ''), colDiff(before, d.value), by);
+    if (name === 'employees' && ws !== 'f') {   // v42: الموظفين اللي اتمسحوا من القايمة (بنتأكد بعدين إنهم مش موجودين في أي نظام)
+      var nv = Array.isArray(d.value) ? d.value : [], keep = {};
+      nv.forEach(function (e) { if (isPlain(e) && e.id != null) keep[String(e.id)] = 1; });
+      (Array.isArray(before) ? before : []).forEach(function (e) { if (isPlain(e) && e.id != null && !keep[String(e.id)]) gone.push(ws + ':' + String(e.id)); });
+    }
     if (name === 'employees' && ws !== 'f' && !d.noReconcile) moved = await hrReconcile(tx, by, moves);
     return { success: true, ver: moved ? (await hrVers(tx, ws))[name] || ver : ver, moved: moved };
   });
-  if (name === 'employees' && ws !== 'f') later(hrSyncLinks(moves));
+  if (name === 'employees' && ws !== 'f') later(hrSyncLinks(moves, gone, by));
   return out;
 };
 HR_ROUTES['POST /api/hr/upload'] = async function (u, P, ws, d) {
