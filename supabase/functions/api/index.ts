@@ -80,7 +80,7 @@ end $$;
 `;
 var schemaReady = null;
 function ensureSchema() {
-  if (!schemaReady) schemaReady = sql.unsafe(SCHEMA_SQL + CHAT_SQL + RC_SQL).then(function () { return true; }, function (e) { schemaReady = null; throw e; });
+  if (!schemaReady) schemaReady = sql.unsafe(SCHEMA_SQL + CHAT_SQL + RC_SQL + HR_SQL).then(function () { return true; }, function (e) { schemaReady = null; throw e; });
   return schemaReady;
 }
 
@@ -361,7 +361,7 @@ async function auditRead(d) {
 }
 
 var RESET_WORD = 'امسح كل حاجة';
-var SERVER_VER = 38;   // الصفحات بتتأكد إن السيرفر متحدّث قبل العمليات المهمة
+var SERVER_VER = 39;   // الصفحات بتتأكد إن السيرفر متحدّث قبل العمليات المهمة
 async function systemReset(me, d) {
   var nw = function (s) { return String(s || '').replace(/[ةه]/g, 'ه').replace(/[أإآ]/g, 'ا').replace(/\s+/g, ' ').trim(); };   // «حاجه» = «حاجة»
   if (nw(d.confirm) !== nw(RESET_WORD)) fail('اكتب «' + RESET_WORD + '» عشان تأكد');
@@ -386,7 +386,16 @@ function publicUser(u) {
   if (u.role === 'viewer') { o.scopeType = u.scopeType; o.scopeName = u.scopeName; }
   if (u.role === 'custom') o.perms = permsOf(u);
   if (u.role === 'recruit') { o.scopeType = u.scopeType; o.scopeName = u.scopeName; o.sub = RC_SUB[u.scopeType] || ''; }
+  o.systems = userSystems(u);
   return o;
+}
+// v39: الأنظمة اللي الحساب يقدر يدخلها (صفحة الترحيب بتعرضها بس): ops = إدارة تشغيل طلبات ، rc = إدارة مرشحين طلبات ، hr = الموارد البشرية
+function userSystems(u) {
+  var s = [], p = u.role === 'custom' ? permsOf(u) : {};
+  if (u.role === 'admin' || u.role === 'user' || u.role === 'viewer' || OPS_SECTIONS.some(function (k) { return p[k]; })) s.push('ops');
+  if (u.role === 'admin' || u.role === 'recruit' || (u.role === 'viewer' && ['supervisor', 'office', 'areaManager'].indexOf(u.scopeType) >= 0)) s.push('rc');
+  if (u.role === 'admin' || HR_SECS.some(function (k) { return p[k]; })) s.push('hr');
+  return s;
 }
 function nextUserId(users) {
   var p = props(), n = Number(p.getProperty('nextId')) || 0;
@@ -406,7 +415,8 @@ function requireEditor(me) {
 /* ---------- v37: الصلاحيات المخصصة (custom) ----------
    المدير بيختار لكل قسم: مش مسموح / عرض / تعديل. بتتخزن في scope_name زي «custody:e,wallets:e,bookings:v».
    السيرفر هو اللي بيحكم: أي طلب كتابة لازم القسم بتاعه يبقى «تعديل»، والقراية لازم القسم «عرض» على الأقل. */
-var PERM_SECTIONS = ['dashboard', 'couriers', 'shifts', 'performance', 'targets', 'bookings', 'custody', 'wallets'];
+var PERM_SECTIONS = ['dashboard', 'couriers', 'shifts', 'performance', 'targets', 'bookings', 'custody', 'wallets', 'hrEmp', 'hrPay', 'hrExp', 'hrDoc', 'hrPol', 'hrB'];   // v39: hr* = أقسام نظام الموارد البشرية (hrB = النظام الثاني)
+var OPS_SECTIONS = ['dashboard', 'couriers', 'shifts', 'performance', 'targets', 'bookings', 'custody', 'wallets'];
 var LEGACY_SECTIONS = ['dashboard', 'couriers', 'shifts', 'performance', 'targets'];
 var CUR_KEY = '', CUR_PATH = '';
 function permsOf(u) {
@@ -3217,6 +3227,7 @@ async function rcStaffSave(d) {
     var nm = rcT(x.name, 120); if (!nm) fail('الاسم فاضي (' + RC_STAFF_T[t] + ')');
     var k = t + '|' + nkey(nm); if (used[k]) fail('الاسم «' + nm + '» متكرر في ' + RC_STAFF_T[t]); used[k] = 1;
     var o = { id: String(x.id || '') || ('s' + Date.now().toString(36) + i + Math.random().toString(36).slice(2, 5)), type: t, name: nm, phone: rcPhone(x.phone) };
+    if (x.hrId && /^[ab]:[\w.-]{1,60}$/.test(String(x.hrId))) o.hrId = String(x.hrId);   // v39: مربوط بموظف في الموارد البشرية
     if (o.phone && !/^01[0125]\d{8}$/.test(o.phone)) fail('رقم تليفون «' + nm + '» مش صحيح');
     if (t === 'mk') o.shift = rcT(x.shift) === 'ليلي' ? 'ليلي' : 'نهاري';
     if (t === 'prep') {
@@ -3345,6 +3356,384 @@ async function rcOrgRename(d) {
   return n;
 }
 
+
+/* ================= v39: نظام الموارد البشرية (HR) =================
+   نفس صفحات الموارد البشرية القديمة بالظبط، بس التخزين بقى هنا في Supabase بدل ملف data/apache-data.json على الجهاز.
+   - نظامين منفصلين: a = الرسمي (المؤمَّن عليهم) ، b = النظام الثاني (غير المؤمَّن عليهم). كل واحد ليه بياناته لوحده.
+   - مين يدخل: المدير (كله) + حساب «مخصص» اختارله المدير أقسام الموارد البشرية (والنظام الثاني لو مسموحله).
+   - الصور (الصورة الشخصية والبطاقة) في Supabase Storage باكت خاص apache-hr، والمتصفح بياخد روابط مؤقتة بس.
+   - كل حفظ بيحتفظ بآخر 15 نسخة قديمة (apache.hr_hist) للأمان.
+   - الموظف المؤمَّن عليه مكانه النظام الرسمي، وغير المؤمَّن عليه مكانه النظام الثاني (بيتنقل لوحده زي الأول).
+   - موظفين الموارد البشرية هم المصدر لفريق المتابعة وفريق التسويق: الاسم والتليفون بيتحدّثوا لوحدهم في إدارة طلبات ونظام الاستقطاب. */
+var HR_SQL = `
+create table if not exists apache.hr_kv (ws text not null, name text not null, value text not null, ver text not null, size integer not null default 0,
+  updated_at timestamptz not null default now(), updated_by text not null default '', primary key (ws, name));
+create table if not exists apache.hr_hist (n bigserial primary key, ws text not null, name text not null, value text not null,
+  at timestamptz not null default now(), by text not null default '');
+create index if not exists hr_hist_idx on apache.hr_hist (ws, name, n);
+alter table apache.hr_kv enable row level security;
+alter table apache.hr_hist enable row level security;
+do $$ begin
+  if exists (select 1 from pg_roles where rolname = 'anon') then
+    execute 'revoke all on apache.hr_kv, apache.hr_hist from anon, authenticated';
+  end if;
+end $$;
+`;
+var HR_SECS = ['hrEmp', 'hrPay', 'hrExp', 'hrDoc', 'hrPol'];
+var HR_BUCKET = 'apache-hr', HR_MAX_FILE = 10 * 1024 * 1024, HR_KEEP = 15, HR_LOCK = 84211039;
+var HR_NAME_RE = /^[\w.-]{1,80}$/;
+var HR_FILE_RE = /^[\w.-]{1,150}$/;
+var HR_IMG_RE = /\.(jpe?g|png|webp|gif)$/i;
+// كل مجموعة بيانات بتتكتب من أنهي قسم
+var HR_COL = { employees: ['hrEmp', 'hrPay', 'hrDoc'], payrollCfg: ['hrPay', 'hrEmp'], reportRecipients: ['hrEmp'], empLists: ['hrEmp'],
+  payMonths: ['hrPay'], hrxTpl: ['hrPay'], penCfg: ['hrPol'], rewCfg: ['hrPol'], companyInfo: ['hrPol', 'hrDoc'],
+  expCfg: ['hrExp'], expOverrides: ['hrExp'], expTemplates: ['hrExp'], expenses: ['hrExp'],
+  contracts: ['hrDoc'], extContracts: ['hrDoc'], contractsTexts: ['hrDoc'] };
+function hrSecsOf(name) {
+  if (HR_COL[name]) return HR_COL[name];
+  if (/^pay_\d{4}-\d{2}$/.test(name)) return ['hrPay'];
+  if (/^tpl\./.test(name)) return ['hrDoc'];
+  return HR_SECS;
+}
+function hrPermsOf(u) {
+  var o = {};
+  if (!u) return o;
+  if (u.role === 'admin') { HR_SECS.forEach(function (k) { o[k] = 'e'; }); o.hrB = 'e'; o.admin = true; return o; }
+  if (u.role !== 'custom') return o;
+  var p = permsOf(u);
+  HR_SECS.concat(['hrB']).forEach(function (k) { if (p[k]) o[k] = p[k]; });
+  return o;
+}
+function hrHas(P) { return HR_SECS.some(function (k) { return !!P[k]; }); }
+function hrLvl(P, ws, sec) {
+  var p = P[sec] || '';
+  if (ws === 'b') { if (!P.hrB) return ''; if (P.hrB === 'v' && p === 'e') p = 'v'; }
+  return p;
+}
+function hrCanRead(P, ws) { return HR_SECS.some(function (k) { return !!hrLvl(P, ws, k); }); }
+function hrCanWrite(P, ws, name) { return hrSecsOf(name).some(function (k) { return hrLvl(P, ws, k) === 'e'; }); }
+function hrAnyWrite(P, ws) { return HR_SECS.some(function (k) { return hrLvl(P, ws, k) === 'e'; }); }
+
+async function hrAuth(token) {
+  if (!token) fail(NOT_LOGGED);
+  var r = await sql`select u.id, u.username, u.full_name, u.role, u.scope_type, u.scope_name from apache.sessions s join apache.users u on u.id = s.user_id
+    where s.token_hash = ${sha(token)} and s.expires_at > now()`;
+  if (!r.length) fail(NOT_LOGGED);
+  var x = r[0];
+  return { id: Number(x.id), username: x.username, fullName: x.full_name || '', role: x.role, scopeType: x.scope_type || '', scopeName: x.scope_name || '' };
+}
+async function hrVers(db, ws) {
+  var o = {};
+  (await db`select name, ver from apache.hr_kv where ws = ${ws}`).forEach(function (r) { o[r.name] = r.ver; });
+  return o;
+}
+async function hrRead(db, ws, name) {
+  var r = await db`select value from apache.hr_kv where ws = ${ws} and name = ${name}`;
+  return r.length ? JSON.parse(r[0].value) : undefined;
+}
+// بيكتب مجموعة (ويحتفظ بالنسخة القديمة في السجل)
+async function hrWrite(db, ws, name, value, by) {
+  var old = await db`select value from apache.hr_kv where ws = ${ws} and name = ${name}`;
+  if (value === null || value === undefined) {
+    if (old.length) { await db`insert into apache.hr_hist (ws, name, value, by) values (${ws}, ${name}, ${old[0].value}, ${by})`; await db`delete from apache.hr_kv where ws = ${ws} and name = ${name}`; }
+    return '';
+  }
+  var txt = JSON.stringify(value), ver = newVer();
+  if (txt.length > 20 * 1024 * 1024) fail('البيانات كبيرة جداً (' + name + ')');
+  if (old.length && old[0].value === txt) { var v0 = await db`select ver from apache.hr_kv where ws = ${ws} and name = ${name}`; return v0[0].ver; }
+  if (old.length) {
+    await db`insert into apache.hr_hist (ws, name, value, by) values (${ws}, ${name}, ${old[0].value}, ${by})`;
+    await db`delete from apache.hr_hist where ws = ${ws} and name = ${name} and n < (select n from apache.hr_hist where ws = ${ws} and name = ${name} order by n desc offset ${HR_KEEP - 1} limit 1)`;
+  }
+  await db`insert into apache.hr_kv (ws, name, value, ver, size, updated_at, updated_by) values (${ws}, ${name}, ${txt}, ${ver}, ${txt.length}, now(), ${by})
+    on conflict (ws, name) do update set value = excluded.value, ver = excluded.ver, size = excluded.size, updated_at = now(), updated_by = excluded.updated_by`;
+  return ver;
+}
+
+/* ---------- فصل الموظفين بين النظامين (نفس منطق storage.js القديم بالظبط) ---------- */
+function hrNoIns(e) { return !!e && (e.insured === false || e.insured === 'غير مؤمن عليه'); }
+function hrHomeOf(e) { return hrNoIns(e) ? 'b' : 'a'; }
+function hrEmpsOf(db) { db.kv = db.kv || {}; if (!Array.isArray(db.kv.employees)) db.kv.employees = []; return db.kv.employees; }
+function hrFreeId(list, id) {
+  var m = /^(.*?)(\d+)$/.exec(String(id));
+  var p = m ? m[1] : String(id) + '-', w = m ? m[2].length : 4;
+  var n = list.reduce(function (mx, x) { var s = String(x.id); return s.indexOf(p) === 0 ? Math.max(mx, parseInt(s.slice(p.length), 10) || 0) : mx; }, 0) + 1;
+  return p + String(n).padStart(w, '0');
+}
+function hrMovePay(src, dst, oldId, newId, emp) {
+  var sc = src.kv.payrollCfg;
+  var prof = sc && sc.prof && sc.prof[oldId];
+  if (prof || (sc && Array.isArray(sc.shifts))) {
+    var dc = (dst.kv.payrollCfg = dst.kv.payrollCfg || {});
+    dc.prof = dc.prof || {};
+    var np = Object.assign({}, prof || {});
+    var sh = sc && Array.isArray(sc.shifts) && sc.shifts.find(function (x) { return x.n === emp.schedule; });
+    var known = (dc.shifts || [{ id: 's1' }, { id: 's2' }, { id: 's3' }, { id: 's4' }, { id: 's5' }, { id: 's6' }]).some(function (x) { return sh && x.id === sh.id; });
+    if (sh && known) np.shift = sh.id;
+    if (Object.keys(np).length) dc.prof[newId] = np;
+    if (prof) delete sc.prof[oldId];
+  }
+  Object.keys(src.kv).forEach(function (k) {
+    if (!/^pay_\d{4}-\d{2}$/.test(k)) return;
+    var M = src.kv[k];
+    if (!M || M.closed) return;
+    var att = M.att && M.att[oldId];
+    var mine = (M.tx || []).filter(function (t) { return String(t.emp) === oldId; });
+    if (!att && !mine.length) return;
+    var D = (dst.kv[k] = dst.kv[k] || { att: {}, tx: [], closed: null });
+    D.att = D.att || {}; D.tx = D.tx || [];
+    if (att) { D.att[newId] = att; delete M.att[oldId]; }
+    M.tx = (M.tx || []).filter(function (t) { return String(t.emp) !== oldId; });
+    mine.forEach(function (t) { t.emp = newId; D.tx.push(t); });
+    var ix = (dst.kv.payMonths = Array.isArray(dst.kv.payMonths) ? dst.kv.payMonths : []);
+    var mo = k.slice(4);
+    if (ix.indexOf(mo) < 0) { ix.push(mo); ix.sort(); }
+  });
+}
+function hrMoveMisplaced(src, dst, srcWs) {
+  var sl = hrEmpsOf(src), dl = hrEmpsOf(dst);
+  var go = sl.filter(function (e) { return e && hrHomeOf(e) !== srcWs; });
+  if (!go.length) return 0;
+  go.forEach(function (e) {
+    var oldId = String(e.id);
+    var twin = e.nationalId && dl.find(function (x) { return x && x.nationalId === e.nationalId; });
+    if (twin) { e.id = twin.id; dl[dl.indexOf(twin)] = e; }
+    else {
+      if (dl.some(function (x) { return x && String(x.id) === oldId; })) e.id = hrFreeId(dl, oldId);
+      dl.push(e);
+    }
+    hrMovePay(src, dst, oldId, String(e.id), e);
+  });
+  src.kv.employees = sl.filter(function (e) { return !(e && hrHomeOf(e) !== srcWs); });
+  return go.length;
+}
+function hrDedupe(a, b) {
+  var A = hrEmpsOf(a), B = hrEmpsOf(b), byN = new Map(), n = 0;
+  B.forEach(function (e) { if (e && e.nationalId) byN.set(e.nationalId, e); });
+  A.slice().forEach(function (x) {
+    var y = x && x.nationalId && byN.get(x.nationalId);
+    if (!y) return;
+    if (String(x.updatedAt || '') >= String(y.updatedAt || '')) b.kv.employees = hrEmpsOf(b).filter(function (e) { return e !== y; });
+    else a.kv.employees = hrEmpsOf(a).filter(function (e) { return e !== x; });
+    n++;
+  });
+  return n;
+}
+async function hrLoadPaySet(db, ws) {
+  var kv = {};
+  (await db`select name, value from apache.hr_kv where ws = ${ws} and (name in ('employees', 'payrollCfg', 'payMonths') or starts_with(name, 'pay_'))`).forEach(function (r) {
+    if (r.name === 'employees' || r.name === 'payrollCfg' || r.name === 'payMonths' || /^pay_\d{4}-\d{2}$/.test(r.name)) kv[r.name] = JSON.parse(r.value);
+  });
+  return { kv: kv };
+}
+// بيظبط النظامين مع بعض ويكتب اللي اتغير بس. بيرجع عدد الموظفين اللي اتنقلوا/اتشالوا
+async function hrReconcile(db, by) {
+  var A = await hrLoadPaySet(db, 'a'), B = await hrLoadPaySet(db, 'b');
+  var before = { a: {}, b: {} };
+  Object.keys(A.kv).forEach(function (k) { before.a[k] = JSON.stringify(A.kv[k]); });
+  Object.keys(B.kv).forEach(function (k) { before.b[k] = JSON.stringify(B.kv[k]); });
+  var n = hrDedupe(A, B) + hrMoveMisplaced(A, B, 'a') + hrMoveMisplaced(B, A, 'b');
+  if (!n) return 0;
+  var sets = [['a', A], ['b', B]];
+  for (var i = 0; i < sets.length; i++) {
+    var w = sets[i][0], X = sets[i][1];
+    var keys = Object.keys(X.kv);
+    for (var j = 0; j < keys.length; j++) if (JSON.stringify(X.kv[keys[j]]) !== before[w][keys[j]]) await hrWrite(db, w, keys[j], X.kv[keys[j]], by + ' (نقل تلقائي حسب التأمين)');
+  }
+  return n;
+}
+
+/* ---------- الصور (Supabase Storage) ---------- */
+async function hrBucket() {
+  if (CH.hrBucket) return;
+  try { await chStorage('POST', '/bucket', { id: HR_BUCKET, name: HR_BUCKET, public: false, file_size_limit: HR_MAX_FILE }); }
+  catch (e) { if (!(e.status === 400 || e.status === 409) || !/exist|Duplicate/i.test(String(e.message))) throw e; }
+  CH.hrBucket = true;
+}
+function hrOkFile(n) { n = String(n || ''); return HR_FILE_RE.test(n) && n.indexOf('..') < 0 && HR_IMG_RE.test(n); }
+async function hrSign(ws, names) {
+  names = (Array.isArray(names) ? names : []).map(String).filter(hrOkFile).slice(0, 500);
+  if (!names.length) return {};
+  var k = chKeys(), out = {}, paths = names.map(function (n) { return ws + '/' + n; });
+  for (var i = 0; i < paths.length; i += 100) {
+    var r = await chStorage('POST', '/object/sign/' + HR_BUCKET, { expiresIn: 24 * 3600, paths: paths.slice(i, i + 100) });
+    (Array.isArray(r) ? r : []).forEach(function (x) {
+      if (x && x.signedURL && x.path && !x.error) out[String(x.path).slice(2)] = k.url + '/storage/v1' + (x.signedURL.charAt(0) === '/' ? '' : '/') + x.signedURL;
+    });
+  }
+  return out;
+}
+
+/* ---------- موظفين الموارد البشرية = المصدر لفريق المتابعة وفريق التسويق ---------- */
+function hrLeft(e) { return !!(e && (e.endDate || /استقال|منته|resign|ترك|فصل/i.test(String(e.status || '')))); }
+function hrKind(e) {
+  var t = String((e && e.title) || '') + ' ' + String((e && e.department) || '');
+  if (/follow|فلو|متابع/i.test(t)) return 'fu';
+  if (/recruit|تسويق|استقطاب|مسوق|مسوّق|تحضير|تواصل/i.test(t)) return 'mk';
+  return '';
+}
+function hrPerson(ws, e) {
+  return { hid: ws + ':' + String(e.id), name: String(e.nameAr || e.name || '').trim(), phone: String(e.phone || '').trim(), title: String(e.title || ''),
+    department: String(e.department || ''), company: String(e.company || ''), kind: hrKind(e), left: hrLeft(e) };
+}
+async function hrPeople(db, withB) {
+  var out = [], wss = withB ? ['a', 'b'] : ['a'];
+  for (var i = 0; i < wss.length; i++) {
+    var l = await hrRead(db, wss[i], 'employees');
+    (Array.isArray(l) ? l : []).forEach(function (e) { if (isPlain(e) && e.id != null && String(e.nameAr || e.name || '').trim()) out.push(hrPerson(wss[i], e)); });
+  }
+  return out;
+}
+// بعد أي حفظ للموظفين: الاسم/التليفون الجديد بيتطبّق على طول على جهات إدارة طلبات وسجلات الاستقطاب المربوطة بيهم
+async function hrSyncLinks() {
+  var people = await hrPeople(sql, true), by = {};
+  people.forEach(function (p) { by[p.hid] = p; });
+  return serial(async function () {
+    try {
+      var res = await sql.begin(async function (tx) {
+        await tx`select pg_advisory_xact_lock(84211022)`;
+        await loadSnap(tx);
+        AUDIT_BY = 'الموارد البشرية (تحديث تلقائي)'; AUDIT_HOW = 'تعديل بيانات موظف في الموارد البشرية';
+        var n = 0, units = colRead(ORG_NAME);
+        (Array.isArray(units) ? units : []).slice().forEach(function (u) {
+          if (!isPlain(u) || !u.hrId || !by[u.hrId]) return;
+          var p = by[u.hrId];
+          if (p.name && p.name !== u.name) {
+            if (ORG_FIELD[u.type]) orgRename({ type: u.type, from: u.name, to: p.name, id: u.id });
+            else { var l0 = colRead(ORG_NAME); l0.forEach(function (x) { if (String(x.id) === String(u.id)) x.name = p.name; }); writeCollection(ORG_NAME, l0); bump(ORG_NAME); }
+            n++;
+          }
+        });
+        var l2 = colRead(ORG_NAME), ch2 = false;
+        (Array.isArray(l2) ? l2 : []).forEach(function (u) { if (isPlain(u) && u.hrId && by[u.hrId] && by[u.hrId].phone && by[u.hrId].phone !== u.phone) { u.phone = by[u.hrId].phone; ch2 = true; n++; } });
+        if (ch2) { writeCollection(ORG_NAME, l2); bump(ORG_NAME); }
+        var st = rcStaffList(), sch = false;
+        st.forEach(function (s) {
+          var p = s.hrId && by[s.hrId]; if (!p) return;
+          if (p.name && p.name !== s.name) { s.name = p.name; sch = true; }
+          var ph = rcPhone(p.phone); if (ph && /^01[0125]\d{8}$/.test(ph) && ph !== s.phone) { s.phone = ph; sch = true; }
+        });
+        if (sch) { await rcStaffSave({ list: st }); n++; }
+        await flush(tx);
+        return n;
+      });
+      afterCommit();
+      return res;
+    } finally { S = null; }
+  });
+}
+
+var HR_ROUTES = {};
+HR_ROUTES['GET /api/hr/boot'] = async function (u, P, ws, d) {
+  return { user: { id: u.id, username: u.username, name: u.fullName || u.username, role: P.admin ? 'admin' : 'user' },
+    perms: P, ws: ws, canB: !!P.hrB, vers: await hrVers(sql, ws), ver: SERVER_VER };
+};
+HR_ROUTES['GET /api/hr/vers'] = async function (u, P, ws) { return { vers: await hrVers(sql, ws) }; };
+HR_ROUTES['POST /api/hr/get'] = async function (u, P, ws, d) {
+  var names = (Array.isArray(d.names) ? d.names : []).map(String).filter(function (n) { return HR_NAME_RE.test(n); }).slice(0, 300);
+  var have = isPlain(d.have) ? d.have : {}, items = {};
+  var rows = d.prefix && /^[\w.-]{1,20}$/.test(String(d.prefix))
+    ? await sql`select name, ver, value from apache.hr_kv where ws = ${ws} and (name = any(${names}) or starts_with(name, ${String(d.prefix)}))`
+    : await sql`select name, ver, value from apache.hr_kv where ws = ${ws} and name = any(${names})`;
+  rows.forEach(function (r) { items[r.name] = have[r.name] === r.ver ? { ver: r.ver, same: true } : { ver: r.ver, value: JSON.parse(r.value) }; });
+  names.forEach(function (n) { if (!items[n]) items[n] = { ver: '0', value: null }; });
+  return { items: items };
+};
+HR_ROUTES['POST /api/hr/put'] = async function (u, P, ws, d) {
+  var name = String(d.name || '');
+  if (!HR_NAME_RE.test(name)) fail('اسم مجموعة بيانات غير صالح');
+  if (!hrCanWrite(P, ws, name)) fail('صلاحيتك في القسم ده عرض بس — اطلب من المدير يزوّد صلاحيتك');
+  var by = (u.fullName ? u.fullName + ' — ' : '') + u.username, moved = 0;
+  var out = await sql.begin(async function (tx) {
+    await tx`select pg_advisory_xact_lock(${HR_LOCK})`;
+    var ver = await hrWrite(tx, ws, name, d.value === undefined ? null : d.value, by);
+    if (name === 'employees' && !d.noReconcile) moved = await hrReconcile(tx, by);
+    return { success: true, ver: moved ? (await hrVers(tx, ws))[name] || ver : ver, moved: moved };
+  });
+  if (name === 'employees') later(hrSyncLinks());
+  return out;
+};
+HR_ROUTES['POST /api/hr/upload'] = async function (u, P, ws, d) {
+  if (!hrAnyWrite(P, ws)) fail('صلاحيتك عرض بس');
+  var name = String(d.name || ''), z = Number(d.size) || 0;
+  if (!hrOkFile(name)) fail('اسم ملف غير صالح');
+  if (z <= 0 || z > HR_MAX_FILE) fail('أقصى حجم للصورة 10 ميجا');
+  await hrBucket();
+  var k = chKeys(), path = ws + '/' + name;
+  var r = await fetch(k.url + '/storage/v1/object/upload/sign/' + HR_BUCKET + '/' + path, { method: 'POST', headers: Object.assign(svcHeaders(k, true), { 'x-upsert': 'true' }), body: '{}' });
+  var t = await r.text(), j = null; try { j = JSON.parse(t); } catch (e) {}
+  if (!r.ok) fail('مقدرناش نجهز رفع الصورة: ' + t.slice(0, 150));
+  var url = String((j && (j.url || j.signedURL)) || '');
+  if (!url) fail('مقدرناش نجهز رفع الصورة');
+  return { url: k.url + '/storage/v1' + (url.charAt(0) === '/' ? '' : '/') + url };
+};
+HR_ROUTES['POST /api/hr/sign'] = async function (u, P, ws, d) { return { urls: await hrSign(ws, d.names) }; };
+HR_ROUTES['POST /api/hr/delfile'] = async function (u, P, ws, d) {
+  if (!hrAnyWrite(P, ws)) fail('صلاحيتك عرض بس');
+  if (!hrOkFile(d.name)) return { success: true };
+  await chStorage('DELETE', '/object/' + HR_BUCKET, { prefixes: [ws + '/' + String(d.name)] }).catch(function () {});
+  return { success: true };
+};
+// للمدير: كل البيانات (للنسخة الاحتياطية)
+HR_ROUTES['GET /api/hr/all'] = async function (u, P, ws) {
+  if (!P.admin) fail('صلاحية المدير فقط');
+  var kv = {};
+  (await sql`select name, value from apache.hr_kv where ws = ${ws}`).forEach(function (r) { kv[r.name] = JSON.parse(r.value); });
+  return { kv: kv, by: u.fullName || u.username };
+};
+// للمدير: نقل البيانات القديمة / الاستعادة — أجزاء صغيرة ورا بعض
+HR_ROUTES['POST /api/hr/import'] = async function (u, P, ws, d) {
+  if (!P.admin) fail('صلاحية المدير فقط');
+  var items = isPlain(d.items) ? d.items : {}, names = Object.keys(items);
+  if (!names.every(function (n) { return HR_NAME_RE.test(n); })) fail('أسماء المجموعات غير صالحة');
+  var by = (u.fullName || u.username) + ' (نقل البيانات)';
+  return sql.begin(async function (tx) {
+    await tx`select pg_advisory_xact_lock(${HR_LOCK})`;
+    if (d.wipe) {
+      var all = await tx`select name, value from apache.hr_kv where ws = ${ws}`;
+      for (var i = 0; i < all.length; i++) await tx`insert into apache.hr_hist (ws, name, value, by) values (${ws}, ${all[i].name}, ${all[i].value}, ${by + ' — قبل الاستبدال'})`;
+      await tx`delete from apache.hr_kv where ws = ${ws}`;
+    }
+    for (var j = 0; j < names.length; j++) await hrWrite(tx, ws, names[j], items[names[j]], by);
+    return { success: true, n: names.length };
+  });
+};
+HR_ROUTES['POST /api/hr/reconcile'] = async function (u, P, ws) {
+  if (!P.admin) fail('صلاحية المدير فقط');
+  var n = await sql.begin(async function (tx) { await tx`select pg_advisory_xact_lock(${HR_LOCK})`; return hrReconcile(tx, u.fullName || u.username); });
+  later(hrSyncLinks());
+  return { moved: n };
+};
+HR_ROUTES['GET /api/hr/stats'] = async function (u, P, ws) {
+  var r = await sql`select count(*)::int as n, coalesce(sum(size), 0)::bigint as z from apache.hr_kv where ws = ${ws}`;
+  var e = await hrRead(sql, ws, 'employees');
+  return { collections: r[0].n, size: Number(r[0].z), employees: Array.isArray(e) ? e.length : 0 };
+};
+
+// موظفين الموارد البشرية للاختيار منهم في «فريق المتابعة» و«سجلات الاستقطاب» (اسم وتليفون ووظيفة بس — من غير مرتبات)
+async function hrPeopleRoute(req) {
+  var u = await hrAuth(req.token);
+  var ok = u.role === 'admin' || u.role === 'user' || (u.role === 'custom' && /couriers:e/.test(u.scopeName)) || (u.role === 'recruit' && u.scopeType === 'rcMgr');
+  if (!ok) fail('مش مسموحلك');
+  var P = hrPermsOf(u);
+  return { people: await hrPeople(sql, u.role === 'admin' || u.role === 'user' || u.role === 'recruit' || !!P.hrB) };
+}
+
+async function hrHandle(req) {
+  await ensureSchema();
+  var method = String(req.method || '').toUpperCase(), path = String(req.path || '').split('?')[0], key = method + ' ' + path, d = req.data || {};
+  if (key === 'GET /api/hr/people' || key === 'POST /api/hr/people') return hrPeopleRoute(req);
+  var fn = HR_ROUTES[key];
+  if (!fn) fail('غير موجود');
+  var u = await hrAuth(req.token), P = hrPermsOf(u);
+  if (!hrHas(P)) fail('حسابك مش ليه صلاحية على نظام الموارد البشرية — اطلب من المدير');
+  var ws = d.ws === 'b' ? 'b' : 'a';
+  if (ws === 'b' && !P.hrB) { if (key === 'GET /api/hr/boot') ws = 'a'; else fail('مش مسموحلك بالنظام ده'); }
+  if (!hrCanRead(P, ws)) fail('مش مسموحلك بالنظام ده');
+  rcTickMaybe();
+  return fn(u, P, ws, d);
+}
+
 /* ================= نقطة الدخول ================= */
 var CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type', 'Access-Control-Allow-Methods': 'POST, GET, OPTIONS' };
 var QUEUE = Promise.resolve();
@@ -3388,7 +3777,7 @@ Deno.serve(async function (request) {
     // v29: الشات بيشتغل لوحده (مش ورا طابور باقي السيستم) عشان يبقى لحظي
     // v38: المراجعة اليومية للاستقطاب من Supabase Cron (كل 15 دقيقة) — من غير تسجيل دخول، وبتبعت بس الرسايل اللي ميعادها جه
     if (bp === '/api/cron' || bp === '/api/rc/cron') { var ran = []; if (Date.now() - RC_CRON > 60000) { RC_CRON = Date.now(); await ensureSchema(); ran = await cronRun(); } return new Response(JSON.stringify({ ok: true, result: { ran: ran } }), { headers: Object.assign({ 'Content-Type': 'application/json; charset=utf-8' }, CORS) }); }
-    out = { ok: true, result: /^\/api\/chat\//.test(bp) && bp !== '/api/chat/sysreport' ? await chatHandle(body) : await handle(body) };
+    out = { ok: true, result: /^\/api\/hr\//.test(bp) ? await hrHandle(body) : /^\/api\/chat\//.test(bp) && bp !== '/api/chat/sysreport' ? await chatHandle(body) : await handle(body) };
   } catch (err) {
     out = { ok: false, error: errText(err) };
   }
