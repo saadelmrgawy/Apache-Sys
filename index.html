@@ -596,7 +596,7 @@ document.getElementById('forgotModal').addEventListener('click', function(e) {
 let countdownTimer = null;
 function startRedirect() {
   const lu = AuthModule.lastUser();
-  if (lu && lu.role === 'viewer') { goTo(AuthModule.homeFor(lu)); return; }
+  if (lu && (lu.role === 'viewer' || lu.role === 'custom' || lu.role === 'recruit')) { goTo(AuthModule.homeFor(lu)); return; }
   const overlay = document.getElementById('redirectScreen');
   const ring = document.getElementById('cdRing');
   const num = document.getElementById('cdNum');
@@ -628,7 +628,7 @@ function goTo(url) {
   if(countdownTimer) clearInterval(countdownTimer);
   // المشاهد (مشرف/مكتب/مقر/متابعة) بيروح على صفحة التارجت بتاعه بس
   const u = AuthModule.lastUser();
-  if (u && u.role === 'viewer' && /dashboard\.html$/.test(url)) url = AuthModule.homeFor(u);
+  if (u && (u.role === 'viewer' || u.role === 'custom' || u.role === 'recruit') && /dashboard\.html$/.test(url)) url = AuthModule.homeFor(u);
   window.location.href = url;
 }
 </script>
