@@ -336,9 +336,8 @@ html.is-viewer .nav-item:not(.v-ok),html.is-viewer .nav-label{display:none}
   <a href="./supervisors.html" class="nav-item v-ok"><i class="fas fa-ranking-star"></i><span>الأداء</span></a>
   <a href="./month-targets.html" class="nav-item"><i class="fas fa-bullseye"></i><span>التارجت الشهري</span></a>
 
-  <div class="nav-label">الحجوزات والعهدة</div>
+  <div class="nav-label">الحجوزات والمحافظ</div>
   <a href="./bookings.html" class="nav-item v-ok"><i class="fas fa-calendar-check"></i><span>إدارة الحجوزات</span></a>
-  <a href="./custody.html" class="nav-item v-ok"><i class="fas fa-boxes-stacked"></i><span>العهدة والمخزن</span></a>
   <a href="./wallets.html" class="nav-item v-ok"><i class="fas fa-wallet"></i><span>المحافظ الإلكترونية</span></a>
   <div class="nav-label">النظام</div>
   <a href="./settings.html" class="nav-item active v-ok"><i class="fas fa-gear"></i><span>الإعدادات</span></a>
@@ -412,16 +411,16 @@ html.is-viewer .nav-item:not(.v-ok),html.is-viewer .nav-label{display:none}
       <details class="perm-box st-box" open>
         <summary><i class="fas fa-sitemap"></i> هيكلة الصلاحيات (مين يشوف إيه ويعدّل في إيه)</summary>
         <div class="st-wrap"><table class="st-t">
-          <thead><tr><th>نوع الحساب</th><th>تشغيل طلبات</th><th>مرشحين طلبات</th><th>الموارد البشرية</th><th>الحسابات</th><th>المستخدمين والصلاحيات وقاعدة البيانات</th></tr></thead>
+          <thead><tr><th>نوع الحساب</th><th>مرشحين طلبات</th><th>تشغيل طلبات</th><th>الموارد البشرية</th><th>المخازن</th><th>الحسابات</th><th>المستخدمين والصلاحيات وقاعدة البيانات</th></tr></thead>
           <tbody>
-            <tr><td><b><i class="fas fa-user-shield"></i> مدير النظام</b><small>واحد أو أكتر — هو بس اللي بيتحكم</small></td><td class="e">تعديل</td><td class="e">تعديل</td><td class="e">تعديل + الإعدادات</td><td class="e">تعديل</td><td class="e">✔ كله (الحسابات، الصلاحيات، السجل، النسخ الاحتياطي، إعادة الضبط)</td></tr>
-            <tr><td><b><i class="fas fa-pen-to-square"></i> محرر النظام</b><small>رئيس الشركة، نائب رئيس مجلس الإدارة، ومين تختاره</small></td><td class="e">تعديل</td><td class="e">تعديل</td><td class="e">تعديل</td><td class="e">تعديل</td><td class="n">✘ ممنوع</td></tr>
-            <tr><td><b><i class="fas fa-sliders"></i> مخصص</b><small>بمسمى وظيفي (مدير مخازن، محاسب...)</small></td><td class="c" colspan="2">إنت بتختار لكل قسم: مش مسموح / عرض / تعديل</td><td class="n">✘ (صفحته بس لو مربوط بموظف)</td><td class="c">حسب اختيارك</td><td class="n">✘ ممنوع</td></tr>
-            <tr><td><b><i class="fas fa-eye"></i> مشرف / مدير مقر / مكتب 4PL</b><small>حساب جهة</small></td><td class="v">عرض (جهته بس)</td><td class="v">عرض (تعييناته بس)</td><td class="n">✘</td><td class="n">✘</td><td class="n">✘</td></tr>
-            <tr><td><b><i class="fas fa-eye"></i> المتابعة / مسؤول تشغيل / أداء</b><small>حساب جهة</small></td><td class="v">عرض (جهته بس)</td><td class="n">✘</td><td class="v">صفحته بس (حضوره وأداءه)</td><td class="n">✘</td><td class="n">✘</td></tr>
-            <tr><td><b><i class="fas fa-bullhorn"></i> مسؤول التسويق / المسوّق</b><small>حساب استقطاب</small></td><td class="n">✘</td><td class="e">حسب دوره</td><td class="v">صفحته بس</td><td class="n">✘</td><td class="n">✘</td></tr>
-            <tr><td><b><i class="fas fa-clipboard-check"></i> مسؤول التحضير / التواصل</b><small>حساب استقطاب</small></td><td class="n">✘</td><td class="e">حسب دوره</td><td class="n">✘</td><td class="n">✘</td><td class="n">✘</td></tr>
-            <tr><td><b><i class="fas fa-id-card"></i> موظف</b><small>من الموارد البشرية</small></td><td class="n">✘</td><td class="n">✘</td><td class="v">صفحته بس</td><td class="n">✘</td><td class="n">✘</td></tr>
+            <tr><td><b><i class="fas fa-user-shield"></i> مدير النظام</b><small>هو بس اللي بيتحكم</small></td><td class="e">تعديل</td><td class="e">تعديل</td><td class="e">تعديل + الإعدادات</td><td class="e">تعديل</td><td class="e">تعديل</td><td class="e">✔ كله (الحسابات، الصلاحيات، السجل، النسخ الاحتياطي، إعادة الضبط)</td></tr>
+            <tr><td><b><i class="fas fa-pen-to-square"></i> محرر النظام</b><small>رئيس الشركة ونائب رئيس مجلس الإدارة</small></td><td class="e">تعديل</td><td class="e">تعديل</td><td class="e">تعديل</td><td class="e">تعديل</td><td class="e">تعديل</td><td class="n">✘ ممنوع</td></tr>
+            <tr><td><b><i class="fas fa-sliders"></i> مخصص</b><small>بمسمى وظيفي (مدير مخازن، محاسب...)</small></td><td class="c">حسب اختيارك</td><td class="c">حسب اختيارك</td><td class="v">صفحته بس (مشاهدة)</td><td class="c">حسب اختيارك</td><td class="c">حسب اختيارك</td><td class="n">✘ ممنوع</td></tr>
+            <tr><td><b><i class="fas fa-eye"></i> مشرف / مدير مقر / مكتب 4PL</b><small>حساب جهة</small></td><td class="v">عرض (تعييناته بس)</td><td class="v">عرض (جهته بس)</td><td class="v">صفحته بس لو موظف</td><td class="n">✘ (تقدر تفتحه يدوي)</td><td class="n">✘</td><td class="n">✘</td></tr>
+            <tr><td><b><i class="fas fa-eye"></i> المتابعة / مسؤول تشغيل / أداء</b><small>حساب جهة</small></td><td class="n">✘</td><td class="v">عرض (جهته بس)</td><td class="v">صفحته بس (مشاهدة)</td><td class="n">✘</td><td class="n">✘</td><td class="n">✘</td></tr>
+            <tr><td><b><i class="fas fa-bullhorn"></i> مسؤول التسويق / المسوّق</b><small>حساب استقطاب</small></td><td class="e">حسب دوره</td><td class="n">✘</td><td class="v">صفحته بس (مشاهدة)</td><td class="n">✘</td><td class="n">✘</td><td class="n">✘</td></tr>
+            <tr><td><b><i class="fas fa-clipboard-check"></i> مسؤول التحضير / التواصل</b><small>حساب استقطاب</small></td><td class="e">حسب دوره</td><td class="n">✘</td><td class="n">✘</td><td class="n">✘</td><td class="n">✘</td><td class="n">✘</td></tr>
+            <tr><td><b><i class="fas fa-id-card"></i> أي موظف في الموارد البشرية</b><small>حساب موظف</small></td><td class="n">✘</td><td class="n">✘</td><td class="v">صفحته بس: بياناته، حضوره، مرتباته، خصوماته، أداءه (مشاهدة)</td><td class="n">✘</td><td class="n">✘</td><td class="n">✘</td></tr>
           </tbody></table></div>
         <div class="hint" style="margin-top:8px"><i class="fas fa-circle-info"></i> «صفحته بس» = حضوره وانصرافه وأداءه، ومحتاج الحساب يكون مربوط بموظف في الموارد البشرية (بيتربط لوحده لو المتابعة/المسوّق مربوطين بموظف، أو اختاره من تعديل الحساب).
           وتقدر تقفل أي نظام لأي حساب من «الأنظمة اللي تظهرله» في تعديل الحساب. كل ده متأمّن من السيرفر نفسه. والكل بيشوف الشات و«فريق العمل».</div>
@@ -490,7 +489,7 @@ html.is-viewer .nav-item:not(.v-ok),html.is-viewer .nav-label{display:none}
         <button class="btn btn-ghost" onclick="loadAudit()"><i class="fas fa-rotate"></i> تحديث</button></div>
       <div class="filter-row" style="gap:8px;align-items:center">
         <input class="input-field" id="auQ" placeholder="بحث باسم المستخدم أو الحساب..." style="max-width:260px;padding:8px 12px" oninput="renderAudit()">
-        <span class="fb on" data-y="">كل الأنظمة</span><span class="fb" data-y="acc">الحسابات والصلاحيات</span><span class="fb" data-y="ops">تشغيل طلبات</span><span class="fb" data-y="rc">مرشحين طلبات</span><span class="fb" data-y="hr">الموارد البشرية</span><span class="fb" data-y="fin">الحسابات</span><span class="fb" data-y="login">الدخول</span>
+        <span class="fb on" data-y="">كل الأنظمة</span><span class="fb" data-y="acc">الحسابات والصلاحيات</span><span class="fb" data-y="ops">تشغيل طلبات</span><span class="fb" data-y="rc">مرشحين طلبات</span><span class="fb" data-y="hr">الموارد البشرية</span><span class="fb" data-y="wh">المخازن</span><span class="fb" data-y="fin">الحسابات</span><span class="fb" data-y="login">الدخول</span>
       </div>
       <div class="filter-row" style="gap:8px;align-items:center;margin-top:4px">
         <span class="fb on" data-a="">الكل</span><span class="fb" data-a="إضافة">إضافة</span><span class="fb" data-a="تعديل">تعديل</span><span class="fb" data-a="كلمة">كلمة المرور</span><span class="fb" data-a="حذف">حذف</span><span class="fb" data-a="ضبط">إعادة ضبط</span>
@@ -751,7 +750,7 @@ function drawChatAdmin() {
 document.addEventListener('DOMContentLoaded', () => { if (window.ApacheChat) ApacheChat.on(ev => { if (ev.e === 'pres' && CHA && document.getElementById('pane-chat').classList.contains('on')) drawChatAdmin(); }); });
 /* ---------- v14: سجل الحسابات ---------- */
 let AUDIT = null, AUF = '', AUY = '';
-const AU_SYS = { acc: ['الحسابات', 'fa-user-shield', '#FFC72C'], ops: ['تشغيل طلبات', 'fa-motorcycle', '#FFC72C'], rc: ['مرشحين طلبات', 'fa-user-plus', '#34d399'], hr: ['الموارد البشرية', 'fa-people-group', '#c4a5ff'], fin: ['الحسابات', 'fa-scale-balanced', '#93c5fd'], login: ['دخول', 'fa-right-to-bracket', '#888'], sys: ['النظام', 'fa-gear', '#aaa'] };
+const AU_SYS = { acc: ['الحسابات', 'fa-user-shield', '#FFC72C'], ops: ['تشغيل طلبات', 'fa-motorcycle', '#FFC72C'], rc: ['مرشحين طلبات', 'fa-user-plus', '#34d399'], hr: ['الموارد البشرية', 'fa-people-group', '#c4a5ff'], wh: ['المخازن', 'fa-boxes-stacked', '#fb923c'], fin: ['الحسابات', 'fa-scale-balanced', '#93c5fd'], login: ['دخول', 'fa-right-to-bracket', '#888'], sys: ['النظام', 'fa-gear', '#aaa'] };
 document.querySelectorAll('[data-y]').forEach(b => b.onclick = () => { AUY = b.dataset.y; document.querySelectorAll('[data-y]').forEach(x => x.classList.toggle('on', x === b)); renderAudit(); });
 async function loadAudit() {
   $('auditList').innerHTML = '<div class="hint">جاري التحميل...</div>';
@@ -995,18 +994,20 @@ const RC_SUB_L = { rcMgr: 'مسؤول التسويق', rcMk: 'مسوّق', rcPre
 /* v37: صلاحيات مخصصة لكل قسم */
 const PERM_LIST = [['dashboard', 'لوحة التحكم', 'fa-gauge-high'], ['couriers', 'إدارة طلبات', 'fa-motorcycle'], ['shifts', 'سحبة طلبات', 'fa-file-arrow-up'],
   ['performance', 'الأداء', 'fa-chart-line'], ['targets', 'التارجت الشهري', 'fa-bullseye'], ['bookings', 'إدارة الحجوزات', 'fa-calendar-check'],
-  ['custody', 'العهدة والمخزن', 'fa-boxes-stacked'], ['wallets', 'المحافظ الإلكترونية', 'fa-wallet'],
+  ['wallets', 'المحافظ الإلكترونية', 'fa-wallet'],
   // v41: نظام إدارة مرشحين طلبات (الاستقطاب)
   ['rcCand', 'الترشيح: المرشحين والمراحل', 'fa-user-plus'], ['rcPerf', 'الترشيح: الأداء والتارجت', 'fa-ranking-star'], ['rcCfg', 'الترشيح: السجلات والإعدادات', 'fa-address-book'],
   // v41.1: الموارد البشرية للمدير ومحرري النظام بس — مش بتتدي لحساب مخصص
+  // v41.1: إدارة المخازن (نظام مستقل)
+  ['custody', 'المخزن والعهدة والأصناف', 'fa-boxes-stacked'],
   // v40: نظام الحسابات (المصروفات + الإيرادات والعمولات + الخسائر + الأرباح والخسائر)
   ['fin', 'الحسابات: المصروفات والإيرادات والأرباح', 'fa-scale-balanced']];
 const HR_KEYS = ['hrEmp', 'hrPay', 'hrDoc', 'hrPol'];
 const PERM_LV = { v: 'عرض', e: 'تعديل' };
 // v41: الأقسام متقسمة على الأنظمة الأربعة، ولكل نظام زرار سريع (مش مسموح / عرض / تعديل للنظام كله)
-const PERM_SYS = { ops: ['إدارة تشغيل طلبات', '#FFC72C', ['dashboard', 'couriers', 'shifts', 'performance', 'targets', 'bookings', 'custody', 'wallets']], rc: ['إدارة مرشحين طلبات', '#34d399', ['rcCand', 'rcPerf', 'rcCfg']],
-  fin: ['الحسابات', '#93c5fd', ['fin']] };
-const SEC_HEAD = { dashboard: 'ops', rcCand: 'rc', fin: 'fin' };
+const PERM_SYS = { ops: ['إدارة تشغيل طلبات', '#FFC72C', ['dashboard', 'couriers', 'shifts', 'performance', 'targets', 'bookings', 'wallets']], rc: ['إدارة مرشحين طلبات', '#34d399', ['rcCand', 'rcPerf', 'rcCfg']],
+  wh: ['إدارة المخازن', '#fb923c', ['custody']], fin: ['إدارة الحسابات', '#93c5fd', ['fin']] };
+const SEC_HEAD = { dashboard: 'ops', rcCand: 'rc', custody: 'wh', fin: 'fin' };
 function permSys(sys, lv) { const cur = readPerms(); PERM_SYS[sys][2].forEach(k => { if (lv) cur[k] = lv; else delete cur[k]; }); buildPermsGrid(cur); sysDraw(); }
 function buildPermsGrid(p) {
   p = p || {};
@@ -1018,9 +1019,9 @@ function buildPermsGrid(p) {
 function readPerms() { const o = {}; PERM_LIST.forEach(([k]) => { const r = document.querySelector(`input[name=pm_${k}]:checked`); if (r && r.value) o[k] = r.value; }); return o; }
 // v41: وظايف جاهزة: بتحط المسمى والصلاحيات مرة واحدة (وتقدر تعدّل بعدها)
 const POS_PRESETS = [
-  ['مدير مخازن', 'fa-boxes-stacked', { custody: 'e', wallets: 'v' }], ['أمين مخزن', 'fa-box', { custody: 'e' }],
+  ['مدير مخازن', 'fa-boxes-stacked', { custody: 'e' }], ['أمين مخزن', 'fa-box', { custody: 'e' }],
   ['محاسب', 'fa-scale-balanced', { fin: 'e' }],
-  ['مراجع الاستقطاب', 'fa-user-check', { rcCand: 'v', rcPerf: 'v' }], ['مدير تشغيل (عرض)', 'fa-eye', { dashboard: 'v', couriers: 'v', shifts: 'v', performance: 'v', targets: 'v', bookings: 'v', custody: 'v', wallets: 'v' }],
+  ['مراجع الاستقطاب', 'fa-user-check', { rcCand: 'v', rcPerf: 'v' }], ['مدير تشغيل (عرض)', 'fa-eye', { dashboard: 'v', couriers: 'v', shifts: 'v', performance: 'v', targets: 'v', bookings: 'v', wallets: 'v' }],
   ['مسؤول السحبة', 'fa-file-arrow-up', { dashboard: 'v', shifts: 'e', couriers: 'v', performance: 'v' }]];
 const POS_SUGGEST = ['رئيس الشركة', 'نائب رئيس مجلس الإدارة', 'مدير عام', 'مدير تشغيل', 'مسؤول التسويق', 'مسوّق', 'مسؤول التحضير', 'مسؤول التواصل', 'موظف متابعة', 'مسؤول تشغيل', 'مسؤول أداء', 'مشرف', 'مدير مقر', 'مكتب 4PL'].concat(POS_PRESETS.map(x => x[0]));
 function drawPresets() {
@@ -1029,7 +1030,7 @@ function drawPresets() {
 }
 function usePreset(i) { const x = POS_PRESETS[i]; buildPermsGrid(x[2]); if (!$('newPos').value.trim()) $('newPos').value = x[0]; sysDraw(); }
 function permPreset(t) { buildPermsGrid(t === 'store' ? { custody: 'e', wallets: 'e' } : t === 'viewall' ? Object.fromEntries(PERM_LIST.filter(([k]) => !/^hr|^fin$/.test(k)).map(([k]) => [k, 'v'])) : t === 'hr' ? Object.fromEntries(HR_KEYS.map(k => [k, 'e'])) : t === 'hrall' ? Object.fromEntries(HR_KEYS.concat(['hrB']).map(k => [k, 'e'])) : t === 'fin' ? { fin: 'e' } : {}); }
-const SYS_L = { ops: 'تشغيل طلبات', rc: 'مرشحين طلبات', hr: 'الموارد البشرية', fin: 'الحسابات' }, SYS_K = ['ops', 'rc', 'hr', 'fin'];
+const SYS_L = { ops: 'تشغيل طلبات', rc: 'مرشحين طلبات', hr: 'الموارد البشرية', wh: 'المخازن', fin: 'الحسابات' }, SYS_K = ['ops', 'rc', 'hr', 'wh', 'fin'];
 const permsText = u => PERM_LIST.filter(([k]) => u.perms && u.perms[k]).map(([k, n]) => `${esc(n)}: <b>${PERM_LV[u.perms[k]]}</b>`).join(' · ') || 'مفيش أقسام';
 async function loadUsers() {
   try {
@@ -1126,8 +1127,8 @@ async function fillScopeNames() {
 let EDIT_U = null, PEOPLE = null, SYS_SEL = null;
 const RC_ENT_T = ['supervisor', 'office', 'areaManager'];
 const ROLE_HINT = {
-  admin: '<b>مدير النظام:</b> كل الأنظمة الأربعة + الحاجات اللي محدش غيره يلمسها: المستخدمين والصلاحيات، سجل العمليات، النسخ الاحتياطي والاستعادة، إعادة الضبط، وإعدادات الموارد البشرية.',
-  user: '<b>محرر النظام:</b> يشوف ويعدّل في الأنظمة الأربعة كلها بكل صفحاتها (تشغيل، ترشيح، موارد بشرية، حسابات) — <b>من غير</b> المستخدمين والصلاحيات وقاعدة البيانات والنسخ الاحتياطي وإعادة الضبط. مناسب لرئيس الشركة ونائب رئيس مجلس الإدارة. وهو مشرف إجباري في كل جروبات الشات ويقدر يكتب في الإعلام العام.',
+  admin: '<b>مدير النظام:</b> كل الأنظمة الخمسة + الحاجات اللي محدش غيره يلمسها: المستخدمين والصلاحيات، سجل العمليات، النسخ الاحتياطي والاستعادة، إعادة الضبط، وإعدادات الموارد البشرية.',
+  user: '<b>محرر النظام:</b> يشوف ويعدّل في الأنظمة الخمسة كلها بكل صفحاتها (ترشيح، تشغيل، موارد بشرية، مخازن، حسابات) — <b>من غير</b> المستخدمين والصلاحيات وقاعدة البيانات والنسخ الاحتياطي وإعادة الضبط. مناسب لرئيس الشركة ونائب رئيس مجلس الإدارة. وهو مشرف إجباري في كل جروبات الشات ويقدر يكتب في الإعلام العام.',
   viewer: '<b>حساب جهة:</b> مربوط بجهة واحدة وبيشوف بياناتها بس (من غير تعديل). المشرف / مدير المقر / المكتب 4PL ⇐ تشغيل + ترشيح (تعييناته). المتابعة / التشغيل / الأداء ⇐ تشغيل + صفحته في الموارد البشرية.',
   custom: '<b>مخصص:</b> إنت بتحدد لكل قسم في كل نظام: مش مسموح / عرض / تعديل. اكتب المسمى الوظيفي (زي مدير مخازن) واختار الأقسام اللي تخصه بس. مالوش أي علاقة بالمستخدمين أو قاعدة البيانات.',
   recruit: '<b>حساب استقطاب:</b> نوعه واسمه بيتحددوا من «نظام الاستقطاب ← السجلات والحسابات». هنا تقدر تغيّر المسمى والأنظمة والربط بموظف.' };
@@ -1138,16 +1139,16 @@ function sysPossibleJS(role, p, st, sn, link) {
   const s = [];
   if (role === 'custom') {
     if (PERM_SYS.ops[2].some(k => p[k])) s.push('ops'); if (PERM_SYS.rc[2].some(k => p[k])) s.push('rc');
-    if (link) s.push('hr'); if (p.fin) s.push('fin'); return s;
+    if (link) s.push('hr'); if (p.custody) s.push('wh'); if (p.fin) s.push('fin'); return s;
   }
-  if (role === 'viewer') { s.push('ops'); if (RC_ENT_T.includes(st) && sn && sn !== '*') s.push('rc'); if (link) s.push('hr'); return s; }
+  if (role === 'viewer') { s.push('ops'); if (RC_ENT_T.includes(st) && sn && sn !== '*') s.push('rc'); if (link) s.push('hr'); s.push('wh'); return s; }
   if (role === 'recruit') { s.push('rc'); if (link) s.push('hr'); return s; }
   return s;
 }
 function sysDefaultJS(role, p, st, sn, link) {
   const s = sysPossibleJS(role, p, st, sn, link);
   const noHr = (role === 'recruit' && (st === 'rcPrep' || st === 'rcComm')) || (role === 'viewer' && (RC_ENT_T.includes(st) || ['hub', 'zone', 'governorate'].includes(st)));
-  return noHr ? s.filter(k => k !== 'hr') : s;
+  return s.filter(k => !(noHr && k === 'hr') && !(role === 'viewer' && k === 'wh'));
 }
 function sysArgs() {
   const role = curRole();
@@ -1204,7 +1205,7 @@ function openEdit(id) {
   $('uModalTitle').textContent = 'تعديل المستخدم والصلاحية'; $('uModalIc').className = 'fas fa-user-pen';
   $('pwLbl').textContent = 'كلمة مرور جديدة (سيبها فاضية لو مش عايز تغيّرها)'; $('nidOpt').textContent = '(سيبه فاضي بدون تغيير)';
   $('uSaveBtn').innerHTML = '<i class="fas fa-floppy-disk"></i> حفظ';
-  if (u.sys) { $('sm1').checked = true; SYS_SEL = new Set(u.sys === '-' ? [] : u.sys.split(',')); } else { $('sm0').checked = true; SYS_SEL = null; }
+  if (u.sys) { $('sm1').checked = true; SYS_SEL = new Set(u.sys === '-' ? [] : (u.systems || u.sys.split(','))); } else { $('sm0').checked = true; SYS_SEL = null; }
   if (u.role === 'recruit') { $('scopeBox').style.display = 'none'; $('permsBox').style.display = 'none'; $('roleHint').innerHTML = ROLE_HINT.recruit; }
   loadPeople(); sysDraw();
   $('addModal').classList.add('show');

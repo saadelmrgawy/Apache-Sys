@@ -11,57 +11,97 @@
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 <style>
-:root{--y:#FFC72C;--r:#D22630;--bg:#000;--card:#0f0f0f;--bd:#2a2a2a;--mut:#8a8a8a;--tx:#fff}
+/* v41.1: صفحة اختيار النظام — 5 إدارات، تصميم احترافي ومتناسق على كل الشاشات */
+:root{--y:#FFC72C;--r:#D22630;--bg:#050505;--card:#0d0d0d;--card2:#121212;--bd:#232323;--mut:#8f8f8f;--tx:#fff}
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{min-height:100%}
-body{background:var(--bg);color:var(--tx);font-family:Cairo,Tahoma,sans-serif;display:flex;flex-direction:column;align-items:center;padding:28px 16px calc(24px + env(safe-area-inset-bottom));
-  background-image:radial-gradient(circle at 85% -10%,rgba(255,199,44,.13),transparent 45%),radial-gradient(circle at 0% 110%,rgba(210,38,48,.12),transparent 45%)}
-.wrap{width:100%;max-width:760px;flex:1;display:flex;flex-direction:column}
-.top{display:flex;align-items:center;gap:12px;margin-bottom:26px}
-.logo{width:48px;height:48px;border-radius:14px;background:#111;border:1px solid var(--bd);display:grid;place-items:center;overflow:hidden;flex:none}
+body{background:var(--bg);color:var(--tx);font-family:Cairo,Tahoma,sans-serif;display:flex;flex-direction:column;align-items:center;padding:calc(22px + env(safe-area-inset-top)) 16px calc(22px + env(safe-area-inset-bottom));
+  background-image:radial-gradient(1100px 500px at 90% -12%,rgba(255,199,44,.12),transparent 60%),radial-gradient(900px 480px at -5% 112%,rgba(210,38,48,.12),transparent 60%)}
+.wrap{width:100%;max-width:1120px;flex:1;display:flex;flex-direction:column}
+.top{display:flex;align-items:center;gap:12px;margin-bottom:22px}
+.logo{width:46px;height:46px;border-radius:14px;background:#111;border:1px solid rgba(255,199,44,.35);display:grid;place-items:center;overflow:hidden;flex:none;box-shadow:0 0 0 3px rgba(255,199,44,.06)}
 .logo img{width:100%;height:100%;object-fit:cover}
-.brand b{display:block;font-size:1.05rem;font-weight:900;letter-spacing:1px}
-.brand small{color:var(--mut);font-size:.72rem;font-weight:700}
+.brand b{display:block;font-size:1rem;font-weight:900;letter-spacing:2px}
+.brand small{color:var(--r);font-size:.68rem;font-weight:800}
 .sp{flex:1}
-.out{background:transparent;border:1px solid var(--bd);color:#ccc;border-radius:12px;padding:8px 14px;font:inherit;font-size:.78rem;font-weight:800;cursor:pointer;display:flex;gap:7px;align-items:center}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:.72rem;font-weight:800;color:#cfcfcf;background:#0c0c0c;border:1px solid var(--bd);border-radius:999px;padding:6px 12px;white-space:nowrap}
+.chip i{color:var(--y)}
+.out{background:transparent;border:1px solid var(--bd);color:#ccc;border-radius:12px;padding:8px 14px;font:inherit;font-size:.76rem;font-weight:800;cursor:pointer;display:flex;gap:7px;align-items:center;transition:border-color .15s,color .15s}
 .out:hover{border-color:var(--r);color:#fff}
-.hello{margin-bottom:22px}
-.hello h1{font-size:clamp(1.35rem,4.6vw,1.9rem);font-weight:900;line-height:1.5}
+.hello{margin-bottom:18px;display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap}
+.hello h1{font-size:clamp(1.3rem,3.2vw,1.85rem);font-weight:900;line-height:1.45}
 .hello h1 span{color:var(--y)}
-.hello p{color:#b5b5b5;font-size:.95rem;font-weight:700;margin-top:4px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}
-.sys{position:relative;display:flex;flex-direction:column;gap:12px;text-decoration:none;color:inherit;background:var(--card);border:1px solid var(--bd);border-radius:20px;padding:22px 20px;
-  transition:transform .15s,border-color .15s,background .15s;overflow:hidden;cursor:pointer;min-height:170px}
+.hello p{color:#a9a9a9;font-size:.9rem;font-weight:700;margin-top:2px}
+.hello .sp{min-width:10px}
+.grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px}
+.grid>.sys{grid-column:span 2}
+.grid.n5>.sys:nth-child(4),.grid.n5>.sys:nth-child(5){grid-column:span 3}
+.grid.n4>.sys,.grid.n2>.sys{grid-column:span 3}
+.grid.n1>.sys{grid-column:2 / span 4}
+.sys{position:relative;display:flex;flex-direction:column;gap:10px;text-decoration:none;color:inherit;background:linear-gradient(165deg,var(--card2),var(--card));border:1px solid var(--bd);border-radius:18px;padding:18px 18px 16px;
+  transition:transform .15s,border-color .15s,box-shadow .15s;overflow:hidden;cursor:pointer;min-height:178px;contain:layout paint}
 .sys::before{content:'';position:absolute;inset:0 0 auto 0;height:3px;background:var(--c)}
-.sys:hover,.sys:focus-visible{border-color:var(--c);transform:translateY(-2px);background:#141414;outline:none}
-.sys .ic{width:52px;height:52px;border-radius:15px;display:grid;place-items:center;font-size:1.35rem;color:var(--c);background:color-mix(in srgb,var(--c) 13%,transparent);border:1px solid color-mix(in srgb,var(--c) 35%,transparent)}
-.sys h2{font-size:1.06rem;font-weight:900}
-.sys p{color:var(--mut);font-size:.78rem;font-weight:600;line-height:1.75}
-.sys .go{margin-top:auto;display:flex;align-items:center;gap:6px;font-size:.78rem;font-weight:800;color:var(--c)}
-.sys .last{position:absolute;top:14px;left:14px;font-size:.62rem;font-weight:800;color:#000;background:var(--c);border-radius:20px;padding:2px 9px}
-.extra{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
-.extra a{display:flex;align-items:center;gap:8px;text-decoration:none;color:#ddd;background:#0b0b0b;border:1px solid var(--bd);border-radius:12px;padding:9px 14px;font-size:.8rem;font-weight:800}
+.sys::after{content:'';position:absolute;width:200px;height:200px;left:-70px;bottom:-110px;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--c) 22%,transparent),transparent 70%);pointer-events:none}
+.sys:hover,.sys:focus-visible{border-color:color-mix(in srgb,var(--c) 70%,transparent);transform:translateY(-2px);box-shadow:0 14px 34px rgba(0,0,0,.5);outline:none}
+.sys:active{transform:scale(.985)}
+.hd{display:flex;align-items:center;gap:12px}
+.sys .ic{width:46px;height:46px;border-radius:13px;display:grid;place-items:center;font-size:1.2rem;color:var(--c);background:color-mix(in srgb,var(--c) 13%,transparent);border:1px solid color-mix(in srgb,var(--c) 35%,transparent);flex:none}
+.sys .num{font-size:.62rem;font-weight:900;color:var(--mut);letter-spacing:1px}
+.sys h2{font-size:1.02rem;font-weight:900;line-height:1.35}
+.sys p{color:var(--mut);font-size:.76rem;font-weight:600;line-height:1.7}
+.tags{display:flex;flex-wrap:wrap;gap:5px}
+.tags span{font-size:.64rem;font-weight:800;color:#c9c9c9;background:rgba(255,255,255,.04);border:1px solid #262626;border-radius:8px;padding:2px 8px}
+.sys .go{margin-top:auto;display:flex;align-items:center;gap:6px;font-size:.76rem;font-weight:900;color:var(--c)}
+.sys .go i{transition:transform .15s}.sys:hover .go i{transform:translateX(-4px)}
+.sys .last{position:absolute;top:12px;left:12px;font-size:.6rem;font-weight:900;color:#000;background:var(--c);border-radius:20px;padding:2px 9px;z-index:1}
+.extra{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.extra a{display:flex;align-items:center;gap:8px;text-decoration:none;color:#ddd;background:#0b0b0b;border:1px solid var(--bd);border-radius:12px;padding:9px 14px;font-size:.78rem;font-weight:800;transition:border-color .15s}
+.extra a i{color:var(--y)}
 .extra a:hover{border-color:var(--y);color:#fff}
 .none{background:var(--card);border:1px dashed #444;border-radius:18px;padding:24px;color:#ccc;font-weight:700;line-height:1.9;text-align:center}
-.foot{margin-top:28px;text-align:center;color:#666;font-size:.7rem;font-weight:700}
-.foot b{color:#999}.foot a{color:#999;text-decoration:none}
-.loading{color:var(--mut);font-weight:700;text-align:center;padding:40px 0}
-@media (max-width:480px){.sys{min-height:0;flex-direction:row;align-items:center;padding:16px}.sys .txt{flex:1;min-width:0}.sys .go{display:none}.sys .ic{flex:none}.sys p{font-size:.74rem}.top{margin-bottom:18px}}
+.foot{margin-top:24px;text-align:center;color:#666;font-size:.68rem;font-weight:700}
+.foot b{color:#999}.foot a{color:#c9a227;text-decoration:none}
+.sk{height:178px;border-radius:18px;background:linear-gradient(90deg,#0d0d0d,#151515,#0d0d0d);background-size:200% 100%;animation:sk 1.2s infinite linear;border:1px solid var(--bd)}
+@keyframes sk{to{background-position:-200% 0}}
+@media (max-width:900px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.grid>.sys,.grid.n5>.sys:nth-child(4),.grid.n4>.sys,.grid.n2>.sys{grid-column:span 1}.grid.n5>.sys:nth-child(5),.grid.n1>.sys{grid-column:1 / span 2}}
+@media (max-width:560px){
+  body{padding:calc(14px + env(safe-area-inset-top)) 12px calc(16px + env(safe-area-inset-bottom))}
+  .top{margin-bottom:14px}.top .chip{display:none}
+  .hello{margin-bottom:12px}.hello p{font-size:.8rem}
+  .grid{grid-template-columns:1fr;gap:9px}
+  .grid>.sys,.grid.n5>.sys:nth-child(4),.grid.n5>.sys:nth-child(5),.grid.n1>.sys{grid-column:span 1}
+  .sys{min-height:0;flex-direction:row;align-items:center;padding:12px 14px;gap:12px;border-radius:15px}
+  .sys::before{inset:0 0 0 auto;width:3px;height:auto}
+  .sys .hd{flex:none}.sys .hd .t{display:none}
+  .sys .ic{width:42px;height:42px;font-size:1.05rem}
+  .sys .txt{flex:1;min-width:0}
+  .sys h2{font-size:.92rem}.sys p{font-size:.7rem;line-height:1.55;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+  .tags{display:none}
+  .sys .go{margin:0;font-size:0}.sys .go i{font-size:.9rem}
+  .sys .last{top:6px;left:34px}
+  .extra{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+  .extra a{justify-content:center;padding:9px 6px;font-size:.72rem}
+  .sk{height:66px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
 <div class="wrap">
   <div class="top">
-    <div class="logo"><img src="./icons/icon-192.png" alt="Apache"></div>
-    <div class="brand"><b>APACHE</b><small>شركة أباتشي</small></div>
+    <div class="logo"><img src="./icons/icon-192.png" alt="Apache" onerror="this.remove()"></div>
+    <div class="brand"><b>APACHE</b><small>شركة أباتشي — إدارة شركة طلبات</small></div>
     <div class="sp"></div>
+    <span class="chip" id="roleChip" style="display:none"><i class="fas fa-user-shield"></i><span></span></span>
     <button class="out" id="out"><i class="fas fa-right-from-bracket"></i> خروج</button>
   </div>
   <div class="hello">
-    <h1 id="hi">أهلاً بيك</h1>
-    <p>حدد السيستم اللي حابب تدخل عليه</p>
+    <div><h1 id="hi">أهلاً بيك</h1>
+    <p>اختار الإدارة اللي حابب تدخل عليها</p></div>
+    <div class="sp"></div>
+    <span class="chip" id="today"><i class="fas fa-calendar-day"></i><span></span></span>
   </div>
-  <div id="list"><div class="loading"><i class="fas fa-spinner fa-spin"></i> جاري التحميل...</div></div>
+  <div id="list"><div class="grid n5"><div class="sk" style="grid-column:span 2"></div><div class="sk" style="grid-column:span 2"></div><div class="sk" style="grid-column:span 2"></div></div></div>
   <div class="extra">
     <a href="./chat.html"><i class="fas fa-comments"></i> الشات</a>
     <a href="./team.html"><i class="fas fa-address-card"></i> فريق العمل</a>
@@ -74,16 +114,17 @@ body{background:var(--bg);color:var(--tx);font-family:Cairo,Tahoma,sans-serif;di
 <script>
 // v39: صفحة الترحيب — بتعرض بس الأنظمة المسموحة للحساب، ولو نظام واحد بيدخل عليه على طول
 const SYS = {
-  hr: { t: 'الموارد البشرية', d: 'الموظفين، المرتبات والحضور، المصروفات، العقود واللوائح', ic: 'fa-people-group', c: '#a855f7', href: './hr/dashboard.html' },
-  rc: { t: 'إدارة مرشحين طلبات', d: 'المرشحين ومراحل التعيين، التارجت والأداء الشهري للتسويق', ic: 'fa-user-plus', c: '#10b981', href: './recruit/home.html' },
-  fin: { t: 'الحسابات', d: 'المصروفات، الإيرادات والعمولات، الخسائر، والأرباح والخسائر الشهرية', ic: 'fa-scale-balanced', c: '#3b82f6', href: './fin/dashboard.html' },
-  ops: { t: 'إدارة تشغيل طلبات', d: 'المناديب، السحبة، الأداء والتارجت، الحجوزات والعهدة والمحافظ', ic: 'fa-motorcycle', c: '#FFC72C', href: '' },
+  rc: { t: 'إدارة مرشحين طلبات', d: 'المرشحين ومراحل التعيين، والتارجت والأداء الشهري للتسويق', tags: ['المرشحين', 'الأداء', 'التارجت'], ic: 'fa-user-plus', c: '#10b981', href: './recruit/home.html' },
+  ops: { t: 'إدارة تشغيل طلبات', d: 'المناديب والسحبة، الأداء والتارجت، الحجوزات والمحافظ', tags: ['المناديب', 'السحبة', 'الأداء', 'الحجوزات'], ic: 'fa-motorcycle', c: '#FFC72C', href: '' },
+  hr: { t: 'إدارة الموارد البشرية', d: 'الموظفين، المرتبات والحضور، الأداء، العقود واللوائح', tags: ['الموظفين', 'المرتبات', 'العقود'], ic: 'fa-people-group', c: '#a855f7', href: './hr/dashboard.html' },
+  wh: { t: 'إدارة المخازن', d: 'المخزن والأصناف، العهدة مع المشرفين والمناديب، والمرتجعات', tags: ['المخزن', 'العهدة', 'المرتجعات'], ic: 'fa-boxes-stacked', c: '#f97316', href: './custody.html' },
+  fin: { t: 'إدارة الحسابات', d: 'الإيرادات والعمولات، المصروفات، الخسائر، والأرباح والخسائر الشهرية', tags: ['الأرباح', 'الإيرادات', 'المصروفات'], ic: 'fa-scale-balanced', c: '#3b82f6', href: './fin/dashboard.html' },
 };
-const ORDER = ['hr', 'rc', 'ops', 'fin'];
+const ORDER = ['rc', 'ops', 'hr', 'wh', 'fin'];
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 function greet() { const h = new Date().getHours(); return h < 12 ? 'صباح الخير' : 'مساء الخير'; }
 function hrefOf(k, u) {
-  if (k === 'ops') { const h = AuthModule.homeFor(Object.assign({}, u, { _ops: 1 })); return /systems\.html$/.test(h) ? './dashboard.html' : h; }
+  if (k === 'ops') { const p = Object.assign({}, u.perms || {}); delete p.custody; const h = AuthModule.homeFor(Object.assign({}, u, { perms: p, _ops: 1 })); return /systems\.html$|custody\.html$/.test(h) ? './dashboard.html' : h; }
   if (k === 'rc' && u.role === 'viewer') return './recruit/perf.html';
   if (k === 'hr' && (u.role === 'emp' || u.hrSelf)) return './hr/me.html';   // v40/v41: صفحة الموظف (حضوره وأداءه)
   return SYS[k].href;
@@ -94,6 +135,7 @@ function go(k, u) { try { localStorage.setItem('apache_last_sys', k); } catch (e
   const u = await AuthModule.me();
   if (!u) { location.replace('./index.html'); return; }
   try { sessionStorage.setItem('apache_hr_session', JSON.stringify({ success: true, user: u })); } catch (e) {}
+  try { document.querySelector('#today span').textContent = new Date().toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long' }); } catch (e) {}
   const nm = String(u.name || u.username || '').trim().split(/\s+/)[0];
   document.getElementById('hi').innerHTML = `${greet()} يا <span>${esc(nm)}</span> 👋`;
   const list = ORDER.filter(k => (u.systems || ['ops']).includes(k));
@@ -102,11 +144,13 @@ function go(k, u) { try { localStorage.setItem('apache_last_sys', k); } catch (e
   let last = ''; try { last = localStorage.getItem('apache_last_sys') || ''; } catch (e) {}
   const box = document.getElementById('list');
   if (!list.length) { box.innerHTML = '<div class="none"><i class="fas fa-lock" style="color:var(--y)"></i><br>حسابك لسه مش مربوط بأي نظام.<br>كلّم مدير النظام يحدد صلاحياتك.</div>'; return; }
-  if (u.hrSelf) SYS.hr = Object.assign({}, SYS.hr, { t: 'صفحتي في الموارد البشرية', d: 'حضورك وانصرافك وأداءك الشهري' });
-  box.innerHTML = '<div class="grid">' + list.map(k => { const s = SYS[k]; return `<a class="sys" href="${esc(hrefOf(k, u))}" data-k="${k}" style="--c:${s.c}">
+  if (u.hrSelf) SYS.hr = Object.assign({}, SYS.hr, { t: 'صفحتي في الموارد البشرية', d: 'حضورك وانصرافك وأداءك الشهري', tags: ['حضوري', 'أدائي'] });
+  const rc = document.getElementById('roleChip'); rc.querySelector('span').textContent = (u.position ? u.position + ' · ' : '') + AuthModule.roleLabel(u.role); rc.style.display = '';
+  box.innerHTML = `<div class="grid n${list.length}">` + list.map(k => { const s = SYS[k]; return `<a class="sys" href="${esc(hrefOf(k, u))}" data-k="${k}" style="--c:${s.c}">
       ${last === k && list.length > 1 ? '<span class="last">آخر مرة</span>' : ''}
-      <div class="ic"><i class="fas ${s.ic}"></i></div>
+      <div class="hd"><div class="ic"><i class="fas ${s.ic}"></i></div></div>
       <div class="txt"><h2>${s.t}</h2><p>${s.d}</p></div>
+      <div class="tags">${(s.tags || []).map(t => `<span>${t}</span>`).join('')}</div>
       <div class="go">ادخل <i class="fas fa-arrow-left"></i></div></a>`; }).join('') + '</div>';
   box.querySelectorAll('.sys').forEach(a => a.addEventListener('click', e => { e.preventDefault(); go(a.dataset.k, u); }));
 })();

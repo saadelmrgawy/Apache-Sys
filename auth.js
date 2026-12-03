@@ -44,7 +44,7 @@ const AuthModule = (() => {
         if (u && u.role === 'emp') return inRc() ? '../hr/me.html' : './hr/me.html';   // v40: حساب الموظف
         if (u && u.role === 'recruit') return inRc() ? './home.html' : './recruit/home.html';
         if (u && u.role === 'viewer') return VIEWER_HOME;
-        if (u && u.role === 'custom') { const s = SEC_ORDER.find(k => (u.perms || {})[k]); return s ? './' + secPage(s) : (inRc() ? '../systems.html' : './systems.html'); }   // v39: حساب الموارد البشرية بس => صفحة الأنظمة
+        if (u && u.role === 'custom') { const s = SEC_ORDER.find(k => (u.perms || {})[k] && (k !== 'custody' || (u.systems || ['wh']).includes('wh')) && (k === 'custody' || !u.systems || u.systems.includes('ops'))); return s ? './' + secPage(s) : (inRc() ? '../systems.html' : './systems.html'); }   // v39: حساب الموارد البشرية بس => صفحة الأنظمة
         return './dashboard.html';
     }
     // القسم ده مسموح للمستخدم؟ 'v' عرض أو 'e' تعديل (المدير والمحرر كله مسموح)
@@ -81,7 +81,9 @@ const AuthModule = (() => {
         const freePg = /(chat|team|systems)\.html$/.test(location.pathname);   // v41: الشات وفريق العمل للكل
         if (u.role === 'emp' && !freePg) { window.location.replace(homeFor(u)); return null; }   // v40: الموظف بيشوف صفحته بس
         // v41: المدير قفل نظام التشغيل للحساب ده => صفحة الأنظمة
-        if (u.role !== 'admin' && !(u.systems || []).includes('ops') && !freePg && !/settings\.html$/.test(location.pathname) && !inRc()) { window.location.replace('./systems.html'); return null; }
+        const whPg = /custody\.html$/.test(location.pathname);   // v41.1: «إدارة المخازن» نظام مستقل
+        if (u.role !== 'admin' && whPg && !(u.systems || []).includes('wh')) { window.location.replace('./systems.html'); return null; }
+        if (u.role !== 'admin' && !whPg && !(u.systems || []).includes('ops') && !freePg && !/settings\.html$/.test(location.pathname) && !inRc()) { window.location.replace('./systems.html'); return null; }
         // v38: حساب الاستقطاب ميفتحش صفحات نظام المتابعة (غير الشات)
         if (u.role === 'recruit' && !inRc() && !freePg) { window.location.replace('./recruit/home.html'); return null; }
         if (u.role === 'viewer' && !VIEWER_PAGES.test(location.pathname) && !freePg) { window.location.replace(VIEWER_HOME); return null; }

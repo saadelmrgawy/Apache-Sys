@@ -85,7 +85,7 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&a
 const COLORS = ['#FFC72C', '#ff8a65', '#4fc3f7', '#81c784', '#ba68c8', '#f06292', '#4db6ac', '#ffd54f', '#7986cb', '#a1887f'];
 const colOf = id => COLORS[Math.abs(Number(id) || 0) % COLORS.length];
 const ini = n => { const p = String(n || '').trim().split(/\s+/); return (p[0] ? p[0][0] : '') + (p[1] ? p[1][0] : ''); };
-const SYS = { ops: 'تشغيل', rc: 'ترشيح', hr: 'موارد بشرية', fin: 'حسابات' };
+const SYS = { ops: 'تشغيل', rc: 'ترشيح', hr: 'موارد بشرية', wh: 'مخازن', fin: 'حسابات' };
 let T = null, F = '', ME = null, TARGET = 0;
 function toast(m, bad) { const t = $('toast'); t.textContent = m; t.className = 'toast show' + (bad ? ' err' : ''); clearTimeout(t._t); t._t = setTimeout(() => t.className = 'toast', 2600); }
 function ph(u, cls) { return u.thumb ? `<div class="ph ${cls || ''}" data-pgid="${u.id}"></div>` : `<div class="ph ini ${cls || ''}" style="background:${colOf(u.id)}">${esc(ini(u.name))}</div>`; }

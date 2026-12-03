@@ -17,6 +17,8 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 <link rel="stylesheet" href="ops.css">
 <link rel="stylesheet" href="compact.css">
+<script>window.APP_NO_TOUR=1;window.APP_HOME='./custody.html';   // v41.1: «إدارة المخازن» نظام مستقل
+window.APP_NAV_ITEMS=[['custody.html#dash','fa-hand-holding-dollar','العهدة'],['custody.html#stock','fa-warehouse','المخزن'],['custody.html#moves','fa-right-left','الحركات'],['chat.html','fa-comments','الشات']];</script>
 <script src="compact.js" defer></script>
 </head>
 <body>
@@ -26,22 +28,15 @@
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-brand">
     <div class="brand-mark"><img src="./assets/apache.png" alt="APACHE" onerror="this.style.display='none'"></div>
-    <div><h1>APACHE</h1><small>إدارة شركة طلبات - شركة أباتشي</small></div>
+    <div><h1>APACHE</h1><small>إدارة المخازن — شركة أباتشي</small></div>
   </div>
-  <div class="nav-label">القائمة الرئيسية</div>
-  <a href="./dashboard.html" class="nav-item"><i class="fas fa-chart-pie"></i><span>لوحة التحكم</span></a>
-  <div class="nav-label">طلبات</div>
-  <a href="./couriers.html" class="nav-item"><i class="fas fa-sitemap"></i><span>إدارة طلبات</span></a>
-  <a href="./shifts.html" class="nav-item"><i class="fas fa-file-lines"></i><span>سحبة طلبات</span></a>
-  <div class="nav-label">الأهداف والأداء</div>
-  <a href="./supervisors.html" class="nav-item v-ok"><i class="fas fa-ranking-star"></i><span>الأداء</span></a>
-  <a href="./month-targets.html" class="nav-item"><i class="fas fa-bullseye"></i><span>التارجت الشهري</span></a>
-  <div class="nav-label">الحجوزات والعهدة</div>
-  <a href="./bookings.html" class="nav-item v-ok"><i class="fas fa-calendar-check"></i><span>إدارة الحجوزات</span></a>
-  <a href="./custody.html" class="nav-item active v-ok"><i class="fas fa-boxes-stacked"></i><span>العهدة والمخزن</span></a>
-  <a href="./wallets.html" class="nav-item v-ok"><i class="fas fa-wallet"></i><span>المحافظ الإلكترونية</span></a>
+  <div class="nav-label">إدارة المخازن</div>
+  <a href="./custody.html#dash" class="nav-item v-ok wh-t" data-wt="dash"><i class="fas fa-hand-holding-dollar"></i><span>لوحة العهدة</span></a>
+  <a href="./custody.html#stock" class="nav-item v-ok wh-t" data-wt="stock"><i class="fas fa-warehouse"></i><span>المخزن</span></a>
+  <a href="./custody.html#moves" class="nav-item v-ok wh-t" data-wt="moves"><i class="fas fa-right-left"></i><span>الحركات</span></a>
+  <a href="./custody.html#items" class="nav-item v-ok wh-t ed-only" data-wt="items"><i class="fas fa-tags"></i><span>الأصناف والأسعار</span></a>
   <div class="nav-label">النظام</div>
-  <a href="./settings.html" class="nav-item v-ok"><i class="fas fa-gear"></i><span>الإعدادات</span></a>
+  <a href="./settings.html" class="nav-item v-ok"><i class="fas fa-gear"></i><span>حسابي والإعدادات</span></a>
   <a href="./index.html" class="nav-item v-ok" onclick="logout(event)"><i class="fas fa-right-from-bracket"></i><span>تسجيل الخروج</span></a>
   <div class="sidebar-foot">
     <div class="user-chip">
@@ -54,7 +49,7 @@
 <div class="main">
   <header class="topbar">
     <button class="burger" onclick="toggleSidebar()"><i class="fas fa-bars"></i></button>
-    <div class="page-title"><h2>العهدة والمخزن</h2><p id="subTitle">عهدة المشرفين والمناديب بالقطعة والفلوس + رصيد المخزن وحركته</p></div>
+    <div class="page-title"><h2>إدارة المخازن</h2><p id="subTitle">عهدة المشرفين والمناديب بالقطعة والفلوس + رصيد المخزن وحركته</p></div>
     <div class="topbar-spacer"></div>
     <div class="toolbar"><button class="btn btn-primary btn-sm ed-only" onclick="openMove()" data-s="حركة"><i class="fas fa-plus"></i> حركة جديدة</button>
 <button class="btn btn-ghost btn-sm ed-only" onclick="openImport()" data-s="استيراد"><i class="fas fa-file-import"></i> استيراد من إكسيل</button>
@@ -202,6 +197,10 @@ let ITEMS = DEF_ITEMS, MOVES = [], C = null, TAB = 'dash';
   try { const g = localStorage.getItem('apache_cu_gap'); if (g) $('fGap').value = g; } catch (e) { }
   $('fGap').addEventListener('change', () => { try { localStorage.setItem('apache_cu_gap', $('fGap').value); } catch (e) { } });
   document.querySelectorAll('#tabs .tab').forEach(t => t.onclick = () => setTab(t.dataset.t));
+  // v41.1: القائمة الجانبية وشريط التنقل بيفتحوا التاب على طول (custody.html#stock)
+  const hashTab = () => { const h = (location.hash || '').slice(1); if (h && document.querySelector('#tabs .tab[data-t="' + h + '"]')) setTab(h); document.querySelectorAll('.wh-t').forEach(a => a.classList.toggle('active', a.dataset.wt === (TAB || 'dash'))); };
+  window.addEventListener('hashchange', () => { hashTab(); const sb = document.getElementById('sidebar'); if (sb && sb.classList.contains('open') && window.toggleSidebar) toggleSidebar(); });
+  hashTab();
   $('fType').innerHTML += Object.entries(TLBL).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
   $('fType').onchange = renderMoves;
   $('impFile').addEventListener('change', e => pickImport(e.target.files[0]));

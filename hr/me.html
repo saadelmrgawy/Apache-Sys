@@ -46,10 +46,22 @@ a.btn{text-decoration:none}
 .msg{min-height:20px;font-size:.8rem;font-weight:700;margin-top:6px}
 .foot{margin-top:24px;text-align:center;color:#666;font-size:.7rem;font-weight:700}.foot b,.foot a{color:#999;text-decoration:none}
 .hide{display:none}
+/* v41.1: بياناتي ومرتباتي */
+.tabs{overflow-x:auto;flex-wrap:nowrap!important;scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}.tabs .tab{flex:0 0 auto;white-space:nowrap}
+.card h3{font-size:.86rem;font-weight:900;color:#FFC72C;margin-bottom:8px;display:flex;gap:8px;align-items:center}
+.ig{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:0 18px}
+.iv{display:flex;justify-content:space-between;gap:10px;padding:7px 2px;border-bottom:1px solid #1d1d1d;font-size:.8rem}
+.iv span{color:#8a8a8a;font-weight:700;flex:none}.iv b{font-weight:800;text-align:left;overflow-wrap:anywhere}
+.iv.tot{border-top:1px solid #FFC72C55;border-bottom:none;margin-top:4px}.iv.tot b{color:#FFC72C;font-size:.95rem}
+.mchips{display:flex;gap:6px;overflow-x:auto;margin-bottom:10px;scrollbar-width:none}
+.mc{flex:0 0 auto;display:flex;flex-direction:column;gap:2px;align-items:flex-start;background:#0d0d0d;border:1px solid #262626;border-radius:11px;padding:7px 12px;color:#ccc;font:700 .72rem Cairo,sans-serif;cursor:pointer}
+.mc b{color:#fff;font-size:.8rem}.mc.on{border-color:#FFC72C;background:rgba(255,199,44,.08)}
+.pl{margin-top:8px}
 </style>
 <!-- v41.1: نفس تصميم وريسبونسيف باقي الأنظمة -->
 <link rel="stylesheet" href="../compact.css">
 <link rel="stylesheet" href="../hr/hrx.css">
+<style>.wrap .top>div.logo{flex:0 0 40px!important;width:40px!important;max-width:40px!important;height:40px!important}.top .brand{flex:1;min-width:0}.top .brand small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}@media(max-width:640px){.top{flex-wrap:nowrap!important;gap:6px!important}.top .btn{padding:6px 9px!important;min-height:34px}.top #out{font-size:0!important}.top #out i{font-size:.9rem}}</style>
 <script>window.APP_BASE='../';window.APP_HOME='./dashboard.html';window.APP_NO_TOUR=1;
 window.APP_NAV_ITEMS=[['dashboard.html','fa-chart-pie','الرئيسية'],['employees.html','fa-users','الموظفين'],['payroll.html','fa-money-check-dollar','المرتبات'],['performance.html','fa-ranking-star','الأداء'],['../chat.html','fa-comments','الشات']];</script>
 <script src="../compact.js" defer></script>
@@ -67,16 +79,22 @@ window.APP_NAV_ITEMS=[['dashboard.html','fa-chart-pie','الرئيسية'],['emp
   </div>
   <div class="prof"><div class="ph" id="ph"><i class="fas fa-user"></i></div><div><h1 id="nm">...</h1><p id="sub"></p></div></div>
   <div class="tabs">
-    <button class="tab on" data-t="att"><i class="fas fa-calendar-check"></i> حضوري وانصرافي</button>
+    <button class="tab" data-t="info"><i class="fas fa-id-card"></i> بياناتي</button>
+    <button class="tab on" data-t="att"><i class="fas fa-calendar-check"></i> حضوري</button>
+    <button class="tab" data-t="pay"><i class="fas fa-money-check-dollar"></i> مرتباتي</button>
+    <button class="tab" data-t="tx"><i class="fas fa-receipt"></i> خصوماتي وسلفي</button>
     <button class="tab" data-t="perf"><i class="fas fa-chart-line"></i> أدائي</button>
     <button class="tab" data-t="acc"><i class="fas fa-key"></i> حسابي</button>
   </div>
   <div class="mo" id="moBar"><button class="btn" id="prev"><i class="fas fa-chevron-right"></i></button><b id="moL"></b><button class="btn" id="next"><i class="fas fa-chevron-left"></i></button></div>
   <div id="p_att"><div class="empty"><i class="fas fa-spinner fa-spin"></i> جاري التحميل...</div></div>
   <div id="p_perf" class="hide"></div>
+  <div id="p_info" class="hide"></div>
+  <div id="p_pay" class="hide"></div>
+  <div id="p_tx" class="hide"></div>
   <div id="p_acc" class="hide">
     <div class="card">
-      <div class="note" style="margin-bottom:12px">الحساب ده للمشاهدة بس: بتشوف حضورك وانصرافك وأداءك. لو عايز تغيّر كلمة المرور اكتب الجديدة مرتين.</div>
+      <div class="note" style="margin-bottom:12px">الحساب ده للمشاهدة بس: بتشوف بياناتك وحضورك ومرتباتك وخصوماتك وأداءك. أي تعديل في بياناتك بيكون من الموارد البشرية. لو عايز تغيّر كلمة المرور اكتب الجديدة مرتين.</div>
       <div class="f"><label>كلمة المرور الجديدة</label><input id="np1" type="password" autocomplete="new-password"></div>
       <div class="f"><label>اكتبها تاني</label><input id="np2" type="password" autocomplete="new-password"></div>
       <button class="btn p" id="savePw"><i class="fas fa-check"></i> حفظ كلمة المرور</button>
@@ -145,13 +163,59 @@ function rAtt() {
     <div class="note">${note}${d.closed ? ' — الشهر ده اتقفل واتعتمد.' : ''}</div>
     ${rows.length ? `<div class="days">${rows.join('')}</div>` : ''}`;
 }
+/* v41.1: كل حاجة تخص الموظف (مشاهدة بس) */
+const money = v => (Math.round((+v || 0) * 100) / 100).toLocaleString('en-US', { maximumFractionDigits: 2 }) + ' ج.م';
+const fdx = v => /^\d{4}-\d{2}-\d{2}/.test(String(v || '')) ? String(v).slice(0, 10).split('-').reverse().join('/') : String(v == null ? '' : v);
+const INFO = [['البيانات الشخصية', [['nameAr', 'الاسم بالعربي'], ['nameEn', 'الاسم بالإنجليزي'], ['nationalId', 'الرقم القومي'], ['birthDate', 'تاريخ الميلاد'], ['gender', 'النوع'], ['nationality', 'الجنسية'], ['marital', 'الحالة الاجتماعية'], ['children', 'عدد الأبناء'], ['phone', 'الهاتف'], ['phone2', 'هاتف بديل'], ['email', 'البريد الإلكتروني'], ['address', 'العنوان'], ['emName', 'جهة الطوارئ'], ['emRel', 'صلة القرابة'], ['emPhone', 'هاتف الطوارئ']]],
+  ['البيانات الوظيفية', [['id', 'الرقم الوظيفي'], ['company', 'الشركة'], ['department', 'الإدارة'], ['title', 'المسمى الوظيفي'], ['manager', 'المدير المباشر'], ['location', 'مقر العمل'], ['empType', 'نوع التوظيف'], ['status', 'حالة الخدمة'], ['hireDate', 'تاريخ التعيين'], ['probationEnd', 'نهاية فترة الاختبار'], ['schedule', 'نظام ومواعيد العمل']]],
+  ['المرتب والتأمينات والعقد', [['salary', 'إجمالي الراتب', 'm'], ['payType', 'نظام الأجر'], ['payMethod', 'طريقة الصرف'], ['bank', 'البنك'], ['account', 'رقم الحساب / المحفظة'], ['insStatus', 'حالة التأمين'], ['insNo', 'الرقم التأميني'], ['insDate', 'تاريخ بدء التأمين'], ['contractNo', 'رقم العقد'], ['contractStart', 'بداية العقد'], ['contractEnd', 'نهاية العقد']]],
+  ['المؤهلات', [['education', 'المؤهل'], ['university', 'الجامعة / المؤسسة'], ['gradYear', 'سنة التخرج']]]];
+function rInfo() {
+  const e = D.emp, v = (k, t) => { const x = e[k]; if (x == null || x === '') return ''; return t === 'm' ? money(x) : /Date$|Start$|End$/.test(k) ? fdx(x) : esc(x); };
+  let h = INFO.map(([t, fs]) => { const rows = fs.map(([k, l, ty]) => { const x = v(k, ty); return x ? `<div class="iv"><span>${l}</span><b>${x}</b></div>` : ''; }).join(''); return rows ? `<div class="card"><h3>${t}</h3><div class="ig">${rows}</div></div>` : ''; }).join('');
+  const dc = e.docs || { n: 0, ok: 0, miss: [] };
+  if (dc.n) h += `<div class="card"><h3>مصوغات التعيين <small style="color:${dc.ok >= dc.n ? '#4ade80' : '#fbbf24'}">${dc.ok} من ${dc.n}</small></h3>${dc.miss.length ? '<div class="note" style="margin:0 0 8px">ناقصك المصوغات دي — سلّمها للموارد البشرية:</div>' + dc.miss.map(m => `<div class="iv"><span><i class="fas fa-circle-exclamation" style="color:#fbbf24"></i></span><b>${esc(m)}</b></div>`).join('') : '<div class="note" style="margin:0">مصوغاتك كاملة 👏</div>'}</div>`;
+  $('p_info').innerHTML = h + '<div class="note">البيانات دي للمشاهدة بس. لو فيه حاجة غلط كلّم الموارد البشرية.</div>';
+}
+const PAYL = [['base', 'المستحق عن أيام العمل', '+'], ['ot', 'الإضافي', '+'], ['bon', 'المكافآت', '+'], ['absAmt', 'خصم الغياب', '-'], ['lateAmt', 'خصم التأخير', '-'], ['earlyAmt', 'خصم الانصراف البدري', '-'], ['viol', 'خصومات المخالفات', '-'], ['adv', 'السلف', '-'], ['insEmp', 'التأمينات (حصتك)', '-']];
+function rPay() {
+  const ps = D.pays || [];
+  if (!ps.length) { $('p_pay').innerHTML = '<div class="empty">لسه مفيش شهور مرتبات اتقفلت واتعتمدت ليك.</div>'; return; }
+  const sel = ps.find(x => x.mo === MO) || ps[0];
+  $('p_pay').innerHTML = `<div class="mchips">${ps.map(x => `<button class="mc${x === sel ? ' on' : ''}" data-mo="${x.mo}">${mlabel(x.mo)}<b>${money(x.r.net)}</b></button>`).join('')}</div>` + (() => {
+    const r = sel.r;
+    return `<div class="card"><h3>مرتب ${mlabel(sel.mo)}</h3>
+      <div class="ks">${`<div class="k pos"><span>صافي المرتب</span><b>${money(r.net)}</b></div><div class="k"><span>المرتب الثابت</span><b>${money(r.gross)}</b></div>`}${r.wd ? `<div class="k"><span>أيام الشهر</span><b>${r.wd}</b></div>` : ''}${r.daily ? `<div class="k"><span>قيمة اليوم</span><b>${money(r.daily)}</b></div>` : ''}</div>
+      <div class="pl">${PAYL.filter(([k]) => +r[k]).map(([k, l, sg]) => `<div class="iv"><span>${l}</span><b style="color:${sg === '+' ? '#4ade80' : '#f87171'}">${sg === '+' ? '+' : '−'} ${money(r[k])}</b></div>`).join('')}
+      <div class="iv tot"><span>الصافي</span><b>${money(r.net)}</b></div></div>
+      ${(r.allow || []).length ? `<div class="note" style="margin-top:8px">المرتب الثابت = أجر الاشتراك ${money(r.insW)}${r.allow.map(a => ' + ' + esc(a.n) + ' ' + money(a.v)).join('')}</div>` : ''}</div>`;
+  })();
+  $('p_pay').querySelectorAll('.mc').forEach(b => b.onclick = () => { MO = b.dataset.mo; $('moL').textContent = mlabel(MO); rPay(); });
+}
+const TXL = { ded: ['خصم مخالفة', '-'], adv: ['سلفة', '-'], bon: ['مكافأة', '+'], otd: ['إضافي (نهاري)', '+'], otn: ['إضافي (ليلي)', '+'] };
+function rTx() {
+  const l = (D.tx || []).slice().sort((a, b) => a.date < b.date ? 1 : -1);
+  const sum = t => l.filter(x => x.type === t).reduce((a, x) => a + x.amt, 0);
+  $('p_tx').innerHTML = `<div class="ks"><div class="k warn"><span>خصومات</span><b>${money(sum('ded'))}</b></div><div class="k warn"><span>سلف</span><b>${money(sum('adv'))}</b></div><div class="k pos"><span>مكافآت</span><b>${money(sum('bon'))}</b></div><div class="k pos"><span>ساعات إضافي</span><b>${l.filter(x => /^ot/.test(x.type)).reduce((a, x) => a + x.hours, 0)}</b></div></div>`
+    + (l.length ? '<div class="days">' + l.map(t => { const k = TXL[t.type] || [t.type, '-']; return `<div class="d"><div class="dt"><b>${fdx(t.date).slice(0, 5)}</b><small>${k[0]}</small></div><div class="tm" style="font-size:.78rem">${esc(t.reason || '—')}</div><span class="sx" style="background:${k[1] === '+' ? '#22c55e22' : '#ef444422'};color:${k[1] === '+' ? '#4ade80' : '#f87171'}">${/^ot/.test(t.type) ? t.hours + ' ساعة' : (k[1] === '+' ? '+' : '−') + ' ' + money(t.amt)}</span></div>`; }).join('') + '</div>' : `<div class="empty">مفيش خصومات ولا سلف ولا مكافآت مسجّلة ليك في ${mlabel(MO)}.</div>`);
+}
+let DMO = '';
+async function getD() {
+  if (D && DMO === MO) return D;
+  D = await Store.api('GET', '/api/hr/me', { month: MO }); DMO = MO;
+  $('nm').textContent = D.emp.nameAr || D.emp.name || '';
+  $('sub').textContent = [D.emp.title, D.emp.department, D.emp.company].filter(Boolean).join(' — ') + (D.emp.hireDate ? ' · من ' + D.emp.hireDate.split('-').reverse().join('/') : '');
+  if (D.photo) $('ph').innerHTML = `<img src="${esc(D.photo)}" alt="">`;
+  return D;
+}
+async function loadTab(k, fn) {
+  $('p_' + k).innerHTML = '<div class="empty"><i class="fas fa-spinner fa-spin"></i> جاري التحميل...</div>';
+  try { await getD(); fn(); } catch (e) { if (/غير مسجل/.test(e.message)) return location.replace('../index.html'); $('p_' + k).innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
+}
 async function loadAtt() {
   $('p_att').innerHTML = '<div class="empty"><i class="fas fa-spinner fa-spin"></i> جاري التحميل...</div>';
   try {
-    D = await Store.api('GET', '/api/hr/me', { month: MO });
-    $('nm').textContent = D.emp.nameAr || D.emp.name || '';
-    $('sub').textContent = [D.emp.title, D.emp.department, D.emp.company].filter(Boolean).join(' — ') + (D.emp.hireDate ? ' · من ' + D.emp.hireDate.split('-').reverse().join('/') : '');
-    if (D.photo) $('ph').innerHTML = `<img src="${esc(D.photo)}" alt="">`;
+    await getD();
     rAtt();
   } catch (e) { if (/غير مسجل/.test(e.message)) return location.replace('../index.html'); $('p_att').innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
 }
@@ -165,10 +229,10 @@ async function loadPerf() {
 }
 function show() {
   document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.dataset.t === TAB));
-  ['att', 'perf', 'acc'].forEach(k => $('p_' + k).classList.toggle('hide', k !== TAB));
-  $('moBar').classList.toggle('hide', TAB === 'acc');
+  ['att', 'perf', 'acc', 'info', 'pay', 'tx'].forEach(k => $('p_' + k).classList.toggle('hide', k !== TAB));
+  $('moBar').classList.toggle('hide', TAB === 'acc' || TAB === 'info' || TAB === 'pay');
   $('moL').textContent = mlabel(MO);
-  if (TAB === 'att') loadAtt(); else if (TAB === 'perf') loadPerf();
+  if (TAB === 'att') loadAtt(); else if (TAB === 'perf') loadPerf(); else if (TAB === 'info') loadTab('info', rInfo); else if (TAB === 'pay') loadTab('pay', rPay); else if (TAB === 'tx') loadTab('tx', rTx);
 }
 document.querySelectorAll('.tab').forEach(t => t.onclick = () => { TAB = t.dataset.t; show(); });
 $('prev').onclick = () => { MO = shiftM(MO, -1); show(); };
