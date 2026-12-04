@@ -498,7 +498,7 @@ async function teamRoute(me, key, d) {
 }
 
 var RESET_WORD = 'امسح كل حاجة';
-var SERVER_VER = 45;   // الصفحات بتتأكد إن السيرفر متحدّث قبل العمليات المهمة
+var SERVER_VER = 45;   // v45.2   // الصفحات بتتأكد إن السيرفر متحدّث قبل العمليات المهمة
 async function systemReset(me, d) {
   var nw = function (s) { return String(s || '').replace(/[ةه]/g, 'ه').replace(/[أإآ]/g, 'ا').replace(/\s+/g, ' ').trim(); };   // «حاجه» = «حاجة»
   if (nw(d.confirm) !== nw(RESET_WORD)) fail('اكتب «' + RESET_WORD + '» عشان تأكد');
@@ -1286,12 +1286,34 @@ function accPerson(u, E, idx) {
   if (u.role === 'admin' && !u.nationalId && !u.phone) return null;
   var nid = /^\d{14}$/.test(String(u.nationalId || '')) ? String(u.nationalId) : '';
   if (nid && idx.nid[nid] && idx.nid[nid].length === 1) return { hid: idx.nid[nid][0], by: 'nid', strong: true };
-  var nk = pkey(u.fullName), ph = cleanPhone(u.phone);
-  if (ph.length >= 12 && idx.ph[ph] && idx.ph[ph].length === 1 && nk && pkey(E[idx.ph[ph][0]].name) === nk) return { hid: idx.ph[ph][0], by: 'phone', strong: true };
+  var nk = pkey(u.fullName), ph = cleanPhone(u.phone), ut = ntoks(u.fullName);
+  if (ph.length >= 12 && idx.ph[ph] && idx.ph[ph].length === 1 && nk) {   // نفس الموبايل + نفس الاسم (أو اسم ثلاثي جزء من الرباعي)
+    var pe = E[idx.ph[ph][0]], et = ntoks(pe.name);
+    if (pkey(pe.name) === nk || tokPrefix(ut, et) || (ut.length >= 2 && et.length >= 2 && ut[0] === et[0] && ut[1] === et[1])) return { hid: idx.ph[ph][0], by: 'phone', strong: true };
+  }
   if (nk && nk.length >= 6 && idx.nm[nk] && idx.nm[nk].length === 1) return { hid: idx.nm[nk][0], by: 'name', strong: false };
+  // v45.2: الاسم الثلاثي في التشغيل = أول 3 أسامي من الرباعي/الخماسي في الموارد البشرية (لازم يطابق موظف واحد بس)
+  if (ut.length >= 3) {
+    var hits = Object.keys(E).filter(function (h) { return tokPrefix(ut, ntoks(E[h].name)); });
+    if (hits.length === 1) {
+      var he = E[hits[0]];
+      if (nid && he.nid && he.nid !== nid) return null;               // رقم قومي مختلف = شخص تاني
+      if (ph.length >= 12 && he.phone.length >= 12 && he.phone !== ph) return null;   // موبايل مختلف = غالباً شخص تاني
+      return { hid: hits[0], by: 'prefix', strong: false };
+    }
+  }
   return null;
 }
-var ACC_BY_LBL = { link: 'مربوط بنفس الموظف', nid: 'نفس الرقم القومي', phone: 'نفس الموبايل والاسم', name: 'نفس الاسم بس (اتأكد بنفسك)' };
+var ACC_BY_LBL = { link: 'مربوط بنفس الموظف', nid: 'نفس الرقم القومي', phone: 'نفس الموبايل والاسم', name: 'نفس الاسم بس (اتأكد بنفسك)', prefix: 'الاسم الثلاثي جزء من اسمه الكامل (اتأكد بنفسك)' };
+// أسامي متقسمة كلمات (عبد الله = عبدالله، أبو بكر = ابوبكر)
+function ntoks(s) { return String(s == null ? '' : s).replace(/(^|\s)(عبد|أبو|ابو|ابو|أبي|ابي)\s+(?=\S)/g, '$1$2').split(/\s+/).map(pkey).filter(Boolean); }
+function tokPrefix(a, b) {   // الأقصر (3 أسامي على الأقل) = أول الأطول
+  if (!a.length || !b.length) return false;
+  var x = a.length <= b.length ? a : b, y = a.length <= b.length ? b : a;
+  if (x.length < 3) return false;
+  for (var i = 0; i < x.length; i++) if (x[i] !== y[i]) return false;
+  return true;
+}
 function accIndex(E) {
   var idx = { nid: {}, ph: {}, nm: {} }, add = function (m, k, v) { if (!k) return; (m[k] = m[k] || []).push(v); };
   Object.keys(E).forEach(function (h) { var e = E[h]; add(idx.nid, e.nid, h); if (e.phone.length >= 12) add(idx.ph, e.phone, h); add(idx.nm, pkey(e.name), h); });

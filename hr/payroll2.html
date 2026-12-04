@@ -1698,7 +1698,7 @@ function impPrev(){
   const chip=(t,c)=>`<span class="chip"${c?` style="color:${c};border-color:${c}"`:''}>${t}</span>`;
   let h='<div style="margin-bottom:10px">'+chip('هيتسجل: <b>'+ok.length+'</b> يوم','var(--green)')+chip('حضور '+cnt('p'))+chip('غياب بخصم '+(cnt('ad')+cnt('ac')))+chip('غياب بعذر '+cnt('ae'))+chip('إجازات '+ok.filter(x=>x.rec.st!=='p'&&x.rec.st!=='ad'&&x.rec.st!=='ac'&&x.rec.st!=='ae').length)
     +(rep?chip('هيستبدل '+rep+' سجل موجود','var(--y)'):'')+(nTx?chip('حركات مالية '+nTx):'')+(nW?chip('تنبيهات '+nW,'var(--y)'):'')+(sk.length?chip('متخطي '+sk.length,'var(--rl)'):'')+(IMP.skipEmpty?chip('صفوف بدون حالة '+IMP.skipEmpty+' (اتجاهلت)'):'')+'</div>'
-    +(IMP.dev?`<div class="banner w" style="margin-bottom:10px">ملف جهاز البصمة: كل بصمة اترجعت ليومها الحقيقي حسب ميعاد حضور وانصراف كل موظف الفعلي${IMP.dev.fixed?' — واتصلحت ساعة الجهاز في '+IMP.dev.fixed+' بصمة':''}. الأيام اللي مفيهاش بصمة: أول يوم في الأسبوع «إجازة أسبوعية» والباقي «غياب بعذر» — <b>راجع الغياب وغيّره لو بخصم</b>.</div>`:'');
+    +(IMP.dev?`<div class="banner w" style="margin-bottom:10px">ملف جهاز البصمة: الحضور والانصراف زي الجهاز بالظبط (كل يوم ببصماته)${IMP.dev.fixed?' — واتصلحت ساعة الجهاز في '+IMP.dev.fixed+' بصمة':''}. الأيام اللي مفيهاش بصمة: أول يوم في الأسبوع «إجازة أسبوعية» والباقي «غياب بعذر» — <b>راجع الغياب وغيّره لو بخصم</b>.</div>`:'');
   /* خيارات */
   h+=`<div class="card"><h3>الخيارات</h3><div class="row">
     <div class="f"><label>«إجازة» في الجدول تتسجل</label><select id="impLeave">${Object.entries(ST).filter(([k])=>k!=='p'&&k!=='ad'&&k!=='ac').map(([k,v])=>`<option value="${k}"${IMP.o.leave===k?' selected':''}>${esc(v)}</option>`).join('')}</select></div>

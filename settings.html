@@ -1466,7 +1466,8 @@ function accTab(p) {
 }
 function accInit() {
   document.querySelectorAll('.tab[data-p=account],.tab[data-p=storage]').forEach(t => { t.style.display = 'none'; t.classList.remove('on'); });
-  const go = () => { let h = (location.hash || '#users').slice(1) || 'users'; if (h === 'dupes') h = 'users'; accTab(h); };
+  const go = () => accTab((location.hash || '#users').slice(1) || 'users');
+  dupLoad(true);   // v45.2: تابة «الحسابات المكررة» بتظهر بس لو فيه حسابات محتاجة مراجعة
   window.addEventListener('hashchange', go); go();
   document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => {
     const p = t.dataset.p; if (('#' + p) !== location.hash) history.replaceState(null, '', '#' + p);
@@ -1529,6 +1530,9 @@ async function dupLoad(quiet) {
 const dupAuto = g => g.strong && g.keep.role !== 'emp' && g.drop.length;
 function dupRender() {
   const G = DUP.groups || [], sure = G.filter(dupAuto);
+  $('tabDupes').style.display = G.length ? 'flex' : 'none';
+  let bn = $('dupBanner'); if (!bn) { bn = document.createElement('div'); bn.id = 'dupBanner'; $('pane-users').prepend(bn); }
+  bn.innerHTML = G.length ? `<a class="card acc-moved" href="#dupes" onclick="accTab('dupes')" style="border-color:rgba(245,158,11,.5)"><i class="fas fa-people-arrows" style="color:#f59e0b"></i><div><b>فيه ${G.length} شخص ليهم أكتر من حساب</b><small>غالباً الاسم ثلاثي في نظام ورباعي في الموارد البشرية — راجعهم وادمجهم (الباسوردات مبتتغيرش)</small></div><span class="btn btn-primary">راجع <i class="fas fa-arrow-left"></i></span></a>` : '';
   $('dupN').textContent = G.length; $('dupAllBtn').disabled = !sure.length;
   $('dupAllBtn').innerHTML = `<i class="fas fa-people-arrows"></i> ادمج كل المؤكد (${sure.length})`;
   $('dupAuto').innerHTML = DUP.auto ? '<span style="color:#34d399"><i class="fas fa-circle-check"></i> الدمج التلقائي شغال: أي تكرار جديد بيتصلّح لوحده.</span>' : '<span style="color:#fbbf24"><i class="fas fa-circle-info"></i> الدمج التلقائي هيشتغل بعد ما تدوس «ادمج كل المؤكد» أول مرة.</span>';
