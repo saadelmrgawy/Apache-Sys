@@ -673,6 +673,12 @@ const Store = (() => {
             await setOwner(out.user && out.user.username);
             return { success: true, user: out.user };
         }
+        if (route === 'POST /api/passkey/login') {   // v45: الدخول بالبصمة / الوش
+            const out = await rpc('POST', '/api/passkey/login', data);
+            setToken(out.token);
+            await setOwner(out.user && out.user.username);
+            return { success: true, user: out.user };
+        }
         if (route === 'POST /api/logout') {
             try { await rpc('POST', '/api/logout'); } catch (e) {}
             clearToken();

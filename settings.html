@@ -7,7 +7,7 @@
 <script>/* v44: «إدارة الحسابات والصلاحيات» نظام لوحده لمدير النظام (settings.html?sys=acc) */
 window.ACC_SYS = /[?&]sys=acc\b/.test(location.search);
 if (window.ACC_SYS) { document.documentElement.classList.add('acc-sys'); document.title = 'إدارة الحسابات والصلاحيات — أباتشي';
-  window.APP_NAV_ITEMS = [['settings.html?sys=acc#users', 'fa-users-gear', 'اليوزرز'], ['settings.html?sys=acc#dupes', 'fa-people-arrows', 'المكرر'], ['settings.html?sys=acc#sess', 'fa-mobile-screen', 'الأجهزة'], ['settings.html?sys=acc#audit', 'fa-clock-rotate-left', 'السجل'], ['chat.html', 'fa-comments', 'الشات']]; }</script>
+  window.APP_NAV_ITEMS = [['settings.html?sys=acc#users', 'fa-users-gear', 'اليوزرز'], ['settings.html?sys=acc#sess', 'fa-mobile-screen', 'الأجهزة'], ['settings.html?sys=acc#audit', 'fa-clock-rotate-left', 'السجل'], ['chat.html', 'fa-comments', 'الشات']]; }</script>
 <!-- v21: أبلكيشن على الموبايل (PWA) -->
 <link rel="manifest" href="./manifest.json">
 <meta name="theme-color" content="#000000">
@@ -394,11 +394,11 @@ if (window.ACC_SYS) (function () {
   [].slice.call(sb.children).forEach(function (el) { if (el.matches('.nav-label,a.nav-item')) el.remove(); });
   var it = function (h, ic, t, ex) { return '<a href="' + h + '" class="nav-item v-ok' + (ex || '') + '"><i class="fas ' + ic + '"></i><span>' + t + '</span></a>'; };
   foot.insertAdjacentHTML('beforebegin', '<div class="nav-label">إدارة الحسابات والصلاحيات</div>'
-    + it('./settings.html?sys=acc#users', 'fa-users-gear', 'اليوزرز والصلاحيات', ' acc-nav') + it('./settings.html?sys=acc#dupes', 'fa-people-arrows', 'الحسابات المكررة', ' acc-nav')
+    + it('./settings.html?sys=acc#users', 'fa-users-gear', 'اليوزرز والصلاحيات', ' acc-nav')
     + it('./settings.html?sys=acc#sess', 'fa-mobile-screen', 'الأجهزة والدخول', ' acc-nav') + it('./settings.html?sys=acc#audit', 'fa-clock-rotate-left', 'سجل التغييرات', ' acc-nav')
     + it('./settings.html?sys=acc#chat', 'fa-comments', 'صلاحيات الشات', ' acc-nav') + it('./settings.html?sys=acc#backup', 'fa-cloud-arrow-down', 'النسخ الاحتياطي', ' acc-nav')
     + it('./settings.html?sys=acc#reset', 'fa-triangle-exclamation', 'إعادة الضبط', ' acc-nav')
-    + '<div class="nav-label">النظام</div>' + it('./chat.html', 'fa-comments', 'المحادثات') + it('./settings.html', 'fa-user-gear', 'حسابي')
+    + '<div class="nav-label">النظام</div>'
     + '<a href="./index.html" class="nav-item v-ok" onclick="logout(event)"><i class="fas fa-right-from-bracket"></i><span>تسجيل الخروج</span></a>');
   document.addEventListener('DOMContentLoaded', function () { var h2 = document.querySelector('.page-title h2'), p = document.querySelector('.page-title p');
     if (h2) h2.textContent = 'إدارة الحسابات والصلاحيات'; if (p) p.textContent = 'كل اليوزرز وصلاحياتهم، سجل التغييرات، الأجهزة، والدمج والحذف — لمدير النظام بس'; });
@@ -455,6 +455,7 @@ if (window.ACC_SYS) (function () {
           <div class="input-wrap"><input type="password" id="setPassword" class="input-field ltr pw" placeholder="اتركها فارغة بدون تغيير" autocomplete="new-password" oninput="strength(this.value)"><i class="fas fa-lock input-icon"></i><i class="fas fa-eye eye" onclick="toggleEye(this)"></i></div>
           <div class="meter" id="meter"><i></i><i></i><i></i><i></i></div><div class="hint" id="pwHint"></div></div>
       </div>
+      <div id="bioBox"></div>
       <div class="actions"><button type="submit" class="btn btn-primary"><i class="fas fa-floppy-disk"></i> حفظ التعديلات</button></div>
     </form></section>
 
@@ -931,12 +932,13 @@ window.addEventListener('DOMContentLoaded', async () => {
   try {
     const acc = await AuthModule.call('GET', '/api/account');
     $('setFullName').value = acc.fullName || ''; $('setUsername').value = acc.username; $('setNid').value = acc.nationalId || '';
+    (function bio(n) { if (window.ApacheAccount && ApacheAccount.bioRow) ApacheAccount.bioRow($('bioBox'), acc.username, (t, g) => showToast(t, g ? 'success' : 'error')); else if (n < 20) setTimeout(() => bio(n + 1), 300); })(0);
     $('setPhone').value = showPhone(acc.phone); $('nidWarn').style.display = /^\d{14}$/.test(acc.nationalId || '') ? 'none' : 'flex';
     renderUser(ME, acc);
   } catch (err) { showToast(err.message, 'error'); }
   // v44: إدارة المستخدمين والصلاحيات والسجل والنسخ الاحتياطي بقوا نظام لوحده للمدير بس (settings.html?sys=acc)
   if (window.ACC_SYS && ME.role !== 'admin') { location.replace('./systems.html'); return; }
-  if (ME.role === 'admin' && window.ACC_SYS) { ['tabUsers', 'tabDupes', 'tabSess', 'tabBackup', 'tabAudit', 'tabChat', 'tabReset'].forEach(id => $(id).style.display = 'flex'); loadUsers(); accInit(); }
+  if (ME.role === 'admin' && window.ACC_SYS) { ['tabUsers', 'tabSess', 'tabBackup', 'tabAudit', 'tabChat', 'tabReset'].forEach(id => $(id).style.display = 'flex'); loadUsers(); accInit(); }
   else if (ME.role === 'admin') $('accMoved').style.display = 'flex';
 });
 
@@ -1464,7 +1466,7 @@ function accTab(p) {
 }
 function accInit() {
   document.querySelectorAll('.tab[data-p=account],.tab[data-p=storage]').forEach(t => { t.style.display = 'none'; t.classList.remove('on'); });
-  const go = () => accTab((location.hash || '#users').slice(1) || 'users');
+  const go = () => { let h = (location.hash || '#users').slice(1) || 'users'; if (h === 'dupes') h = 'users'; accTab(h); };
   window.addEventListener('hashchange', go); go();
   document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => {
     const p = t.dataset.p; if (('#' + p) !== location.hash) history.replaceState(null, '', '#' + p);
@@ -1472,7 +1474,6 @@ function accInit() {
     if (p === 'dupes' && !DUP) dupLoad(); if (p === 'sess') sessLoad();
   }));
   document.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { SESSF = b.dataset.s; document.querySelectorAll('[data-s]').forEach(x => x.classList.toggle('on', x === b)); sessRender(); });
-  dupLoad(true);
 }
 // شريط إضافي في كارت كل يوزر: الأجهزة + أسماء الدخول القديمة + السجل + خروج من كل الأجهزة
 function accBar(u, nm) {

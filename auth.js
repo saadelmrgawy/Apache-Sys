@@ -105,7 +105,7 @@ const AuthModule = (() => {
             const put = (href, ic, t, cls) => { if ([...sb.querySelectorAll('a.nav-item')].some(x => (x.getAttribute('href') || '').endsWith(href.replace('./', '')))) return; const a = document.createElement('a'); a.href = href; a.className = 'nav-item v-ok ' + cls; a.innerHTML = `<i class="fas ${ic}"></i><span>${t}</span>`; if (out) out.parentNode.insertBefore(a, out); else (sb.querySelector('nav') || sb).appendChild(a); };
             put('./team.html', 'fa-address-card', 'فريق العمل', 'team-link');   // v41: فريق العمل (الكل)
             if ((u.systems || []).length >= 2 || u.hrSelf) put('./systems.html?pick=1', 'fa-table-cells-large', 'تبديل النظام', 'sys-link');
-            if (u.role === 'admin' && !window.ACC_SYS) put('./settings.html?sys=acc#users', 'fa-user-shield', 'إدارة الحسابات والصلاحيات', 'acc-link');   // v44: نظام المدير
+            // v45: «إدارة الحسابات والصلاحيات» بتتفتح من «تبديل النظام» (من غير لينك مكرر في كل قايمة)
         };
         if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', add); else add();
     }

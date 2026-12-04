@@ -278,7 +278,7 @@
 
   }
   // v43: «حسابي» + تغيير الباسورد الإجباري أول دخول (ملف واحد لكل الأنظمة)
-  function acct() { if (window.ApacheAccount || document.getElementById('acctJs')) return; const s = document.createElement('script'); s.id = 'acctJs'; s.src = (window.APP_BASE || './') + 'acct.js?v=43'; document.head.appendChild(s); }
+  function acct() { if (window.ApacheAccount || document.getElementById('acctJs')) return; const s = document.createElement('script'); s.id = 'acctJs'; s.src = (window.APP_BASE || './') + 'acct.js?v=45'; document.head.appendChild(s); }
   // v43: رابط المحادثات بيفضل جوه النظام اللي انت فيه (chat.html?sys=...)
   function curSys() { const p = location.pathname.toLowerCase(); if (window.APP_CHAT_SYS) return window.APP_CHAT_SYS; if (/\/hr\//.test(p)) return 'hr'; if (/\/fin\//.test(p)) return 'fin'; if (/\/recruit\//.test(p)) return 'rc'; if (/custody\.html$/.test(p)) return 'wh'; return 'ops'; }
   function chatLinks() { const sy = curSys(); document.querySelectorAll('a[href]').forEach(a => { const h = a.getAttribute('href'); if (/(^|\/)chat\.html(\?(?!sys=)[^#]*)?$/.test(h) && !/[?&]sys=/.test(h)) a.setAttribute('href', h + (h.indexOf('?') < 0 ? '?' : '&') + 'sys=' + sy); }); }
@@ -286,33 +286,93 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ready); else ready();
 })();
 
-/* v25 — جولة تعريفية أول مرة حد يفتح السيستم (بتظهر مرة واحدة على الجهاز، وتقدر تشوفها تاني من القايمة) */
+/* v45 — جولة تعريفية مفصلة لكل نظام لوحده (بتظهر أول مرة تدخل النظام على الجهاز، وتقدر تشوفها تاني من «جولة تعريفية» في القايمة) */
 (function () {
-  const KEY = 'apache_tour_v25';
-  const SLIDES = [
-    ['img', 'أهلاً بيك في أباتشي', 'السيستم ده بيجمع كل حاجة عن المناديب والمشرفين والسحبة والتارجت في مكان واحد. خلّينا نوريك أهم الحاجات في أقل من دقيقة.'],
-    ['fa-compass', 'التنقل بين الصفحات', 'من القايمة الجانبية على الكمبيوتر، أو الشريط اللي تحت على الموبايل، بتروح لـ: الرئيسية، طلبات، السحبة، الأداء، والتارجت.'],
-    ['fa-file-arrow-up', 'السحبة كل يوم', 'كل يوم أو يومين ارفع ملف أداء طلبات من صفحة «السحبة» ← «إضافة سحبة». السيستم بيعرف التاريخ لوحده، وبينبّهك على أي مندوب مش متسجل.'],
-    ['fa-bullseye', 'التارجت والأداء', 'في «التارجت» بتحط الساعات والبونص لكل جهة، وفي «الأداء» بتشوف مين محقق ومين متأخر. وتحت كل رسم فيه شرح بسيط.'],
-    ['fa-file-excel', 'تصدير وطباعة وتثبيت', 'أي جدول تقدر تصدّره إكسيل أو تطبعه. ولو لسه ما ثبّتش البرنامج، دوس «ثبّت البرنامج على جهازك» من القايمة.'],
-  ];
-  function open() {
-    if (document.querySelector('.tour')) return;
+  const T = {
+    ops: ['نظام تشغيل طلبات', [
+      ['img', 'أهلاً بيك في تشغيل طلبات', 'هنا كل حاجة عن المناديب والمشرفين والسحبة اليومية والتارجت والمحافظ في مكان واحد. الجولة دي بتعرّفك على كل صفحة في أقل من دقيقتين.'],
+      ['fa-chart-pie', 'لوحة التحكم', 'أول ما تدخل بتشوف ملخص اليوم: عدد المناديب الشغالين، الساعات والأوردرات، ومين محقق ومين متأخر. دوس على أي رقم يفتحلك تفاصيله.'],
+      ['fa-sitemap', 'إدارة طلبات', 'المناديب والمشرفين والمقرات وفريق المتابعة والمكاتب ومديرين المقرات. كل مندوب بكوده ومشرفه ومقره وحالته.'],
+      ['fa-file-lines', 'سحبة طلبات (كل يوم)', 'كل يوم ارفع ملف أداء طلبات من «إضافة سحبة». السيستم بيعرف التاريخ لوحده، وتقدر تختار أي يوم من الفلتر أو تمسح يوم غلط.'],
+      ['fa-ranking-star', 'الأداء والتارجت الشهري', 'في «الأداء» تشوف أداء كل جهة ومناديبها من السحبة مقابل التارجت. وفي «التارجت الشهري» تحط تارجت كل جهة شهر بشهر، والمحقق بيتحسب لوحده.'],
+      ['fa-calendar-check', 'إدارة الحجوزات', 'حجز المناديب لكل مشرف ومكتب من السحبة — بترجعله وانت بتحط التارجت.'],
+      ['fa-wallet', 'المحافظ الإلكترونية (كل يوم)', 'ارفع ملف المحافظ بيومه. من «يوم المحافظ» تختار أي يوم، و + تضيف يوم، وسلة المهملات تمسحه. الموجب = على المندوب.'],
+      ['fa-comments', 'المحادثات وفريق العمل', 'المحادثات للكلام مع أي حد في الشركة (مشفّرة)، و«فريق العمل» فيه كل الفريق وأرقامهم.'],
+      ['fa-file-excel', 'تصدير وتثبيت', 'أي جدول تقدر تصدّره إكسيل أو تطبعه. وثبّت البرنامج على موبايلك من «ثبّت البرنامج على جهازك» عشان يفتح أسرع وتجيلك الإشعارات.']]],
+    rc: ['نظام الاستقطاب', [
+      ['img', 'أهلاً بيك في الاستقطاب', 'هنا بتتابع المرشحين الجداد من أول ما يتسجلوا لحد ما يشتغلوا مناديب، وأداء كل مسوّق وتارجته.'],
+      ['fa-house', 'الرئيسية', 'ملخص سريع للمرشحين والتعيينات والمحقق من التارجت.'],
+      ['fa-user-plus', 'المرشحين والمراحل', 'كل مرشح من التسجيل لحد التعيين: الحضور ← البري سكريننج ← التسليم ← التعيين. حرّكه من مرحلة للتانية، ودوّر بالاسم أو الموبايل أو الرقم القومي.'],
+      ['fa-chart-line', 'الأداء الشهري', 'التعيينات مقابل التارجت لكل مسوّق ومشرف ومكتب ومدير مقر.'],
+      ['fa-bullseye', 'التارجت الشهري', 'عدد التعيينات المطلوبة من كل مسوّق ومشرف ومكتب ومدير مقر، والمحقق بيتحسب لوحده.'],
+      ['fa-users-gear', 'السجلات والحسابات', 'المسوقين ومسؤولين التحضير والتواصل والتسويق، وبونص كل زون.'],
+      ['fa-comments', 'المحادثات', 'كلّم أي حد من الفريق من غير ما تخرج من النظام.']]],
+    hr: ['نظام الموارد البشرية', [
+      ['img', 'أهلاً بيك في الموارد البشرية', 'هنا ملفات الموظفين والمرتبات والأداء والعقود واللوائح. الجولة دي بتوريك كل حاجة بالترتيب.'],
+      ['fa-chart-pie', 'لوحة التحكم', 'ملخص الموظفين والمرتبات والتنبيهات المهمة في مكان واحد.'],
+      ['fa-users', 'إدارة الموظفين', 'قاعدة بيانات الموظفين اللي كل صفحات النظام بتاخد منها: بيانات كل موظف ورقمه القومي ووظيفته ومرتبه.'],
+      ['fa-money-bill-wave', 'إدارة المرتبات', 'مرتبات كل شهر بالحركات المالية (خصومات وسلف وبدلات)، وأرصدة الإجازات حسب قانون العمل.'],
+      ['fa-star', 'إدارة الأداء', 'أداء فريق المتابعة من تشغيل طلبات، وفريق التسويق من الاستقطاب.'],
+      ['fa-file-contract', 'التقارير والعقود', 'عقود الموظفين جاهزة من قاعدة البيانات، وعقود المكاتب الخارجية، والتقارير للطباعة.'],
+      ['fa-scale-balanced', 'اللوائح والسياسات', 'مكتبة المواد واللوائح الداخلية للشركة.'],
+      ['fa-gear', 'الإعدادات', 'حسابات الموظفين والتخزين والنسخ الاحتياطي. أي موظف ليه حساب تاني في السيستم بيتربط بيه لوحده من غير تكرار.']]],
+    emp: ['صفحتي', [
+      ['img', 'أهلاً بيك', 'دي صفحتك الشخصية في الموارد البشرية.'],
+      ['fa-id-card', 'بياناتي وحضوري', 'بياناتك زي ما هي متسجلة في الشركة، وأيام حضورك.'],
+      ['fa-money-bill-wave', 'مرتباتي وخصوماتي وأدائي', 'مرتبك كل شهر بالتفاصيل، والخصومات والسلف، وتقييم أدائك.'],
+      ['fa-key', 'حسابي', 'من «حسابي» تغيّر اسم المستخدم والباسورد، وتسجّل رقمك القومي عشان لو نسيت الباسورد.']]],
+    wh: ['نظام المخازن', [
+      ['img', 'أهلاً بيك في المخازن', 'هنا العهدة اللي مع المناديب، ورصيد المخزن، وكل حركة دخول وخروج.'],
+      ['fa-box-open', 'لوحة العهدة', 'عهدة المشرفين والمناديب بالقطعة والفلوس: مين معاه إيه وقيمته.'],
+      ['fa-warehouse', 'المخزن', 'رصيد المخزن الحالي لكل صنف.'],
+      ['fa-right-left', 'الحركات', 'كل تسليم واستلام ومدفوعات بتاريخها واسم اللي عملها. تضيف حركة من «حركة جديدة».'],
+      ['fa-tags', 'الأصناف والأسعار', 'تضيف الأصناف وتحدد سعر كل صنف، والأسعار بتتحسب في العهدة لوحدها.']]],
+    fin: ['نظام الحسابات', [
+      ['img', 'أهلاً بيك في الحسابات', 'هنا الإيرادات والمصروفات والأرباح والخسائر لكل شهر.'],
+      ['fa-chart-line', 'الأرباح والخسائر', 'صافي الشهر، والمصروفات حسب البند، ومقارنة الشهور ببعض.'],
+      ['fa-sack-dollar', 'الإيرادات والعمولات والخسائر', 'تسجل الإيرادات والعمولات والخسائر كحركات بتاريخها.'],
+      ['fa-receipt', 'المصروفات', 'المصروفات حسب الموقع والنوع، والبنود الثابتة كل شهر، والمستحقات المتبقية.']]],
+    acc: ['إدارة الحسابات والصلاحيات', [
+      ['fa-user-shield', 'إدارة الحسابات والصلاحيات', 'ده نظام لمدير النظام بس: كل حسابات الشركة وصلاحياتها في مكان واحد.'],
+      ['fa-users-gear', 'اليوزرز والصلاحيات', 'تضيف حساب، تعدّل صلاحياته والأنظمة اللي يدخلها، تعمله باسورد جديد، أو تمسحه.'],
+      ['fa-people-arrows', 'حساب واحد لكل شخص', 'أي حد يتضاف في أكتر من نظام بيبقى ليه حساب واحد بس تلقائي، والباسوردات مبتتغيرش واليوزر القديم بيفضل شغال.'],
+      ['fa-mobile-screen', 'الأجهزة والدخول', 'مين داخل من كام جهاز وآخر مرة دخل إمتى، وتقدر تخرّج أي حد من كل أجهزته.'],
+      ['fa-clock-rotate-left', 'سجل التغييرات', 'كل تغيير حصل في أي حساب: مين عمله وإمتى وإيه اللي اتغير.'],
+      ['fa-cloud-arrow-down', 'النسخ الاحتياطي وإعادة الضبط', 'نزّل نسخة من كل البيانات في أي وقت. وإعادة الضبط بتمسح كل حاجة — استخدمها بحذر.']]]
+  };
+  function sysNow() {
+    const p = location.pathname.toLowerCase();
+    if (window.ACC_SYS) return 'acc';
+    if (/\/hr\/me\.html$/.test(p)) return 'emp';
+    if (/\/hr\//.test(p)) return 'hr';
+    if (/\/fin\//.test(p)) return 'fin';
+    if (/\/recruit\//.test(p)) return 'rc';
+    if (/custody\.html$/.test(p)) return 'wh';
+    if (/(chat|team|systems|index|install)\.html$|\/$/.test(p)) { const q = (location.search.match(/[?&]sys=(\w+)/) || [])[1]; return /chat\.html$/.test(p) && q && T[q] ? q : ''; }
+    return 'ops';
+  }
+  const KEY = k => 'apache_tour45_' + k;
+  const BASE = (document.currentScript && /compact\.js/.test(document.currentScript.src) ? document.currentScript.src.replace(/compact\.js.*$/, '') : '') || window.APP_BASE || './';
+  function open(sys) {
+    sys = sys || sysNow() || 'ops';
+    if (document.querySelector('.tour') || !T[sys]) return;
+    const SLIDES = T[sys][1];
     let i = 0;
     const el = document.createElement('div'); el.className = 'tour';
-    el.innerHTML = '<div class="tour-card" role="dialog" aria-modal="true"><button class="tour-x" aria-label="تخطي">تخطي</button><div class="tour-ic"></div><h3></h3><p></p><div class="tour-dots"></div><div class="tour-act"><button class="tour-prev">السابق</button><button class="tour-next"></button></div><div class="tour-dev">تصميم وتطوير <b dir="ltr">Eng_Saad_Elmrjawi</b></div></div>';
+    el.innerHTML = '<div class="tour-card" role="dialog" aria-modal="true"><button class="tour-x" aria-label="تخطي">تخطي</button><div class="tour-sys"></div><div class="tour-ic"></div><h3></h3><p></p><div class="tour-dots"></div><div class="tour-act"><button class="tour-prev">السابق</button><button class="tour-next"></button></div><div class="tour-dev">تصميم وتطوير <b dir="ltr">Eng_Saad_Elmrjawi</b></div></div>';
     document.body.appendChild(el);
     const $ = s => el.querySelector(s);
+    $('.tour-sys').textContent = T[sys][0];
     $('.tour-dots').innerHTML = SLIDES.map(() => '<i></i>').join('');
-    const done = () => { try { localStorage.setItem(KEY, '1'); } catch (e) { } el.classList.remove('on'); setTimeout(() => el.remove(), 250); };
+    const done = () => { try { localStorage.setItem(KEY(sys), '1'); } catch (e) { } el.classList.remove('on'); setTimeout(() => el.remove(), 250); };
     const draw = () => {
       const [ic, t, d] = SLIDES[i];
-      $('.tour-ic').innerHTML = ic === 'img' ? '<img src="' + (window.APP_BASE || './') + 'assets/apache.png" alt="Apache">' : `<i class="fas ${ic}"></i>`;
+      $('.tour-ic').innerHTML = ic === 'img' ? '<img src="' + BASE + 'assets/apache.png" alt="Apache">' : `<i class="fas ${ic}"></i>`;
       $('.tour-ic').classList.toggle('logo', ic === 'img');
       $('h3').textContent = t; $('p').textContent = d;
       el.querySelectorAll('.tour-dots i').forEach((x, k) => x.classList.toggle('on', k === i));
       $('.tour-prev').style.display = i ? '' : 'none';
-      $('.tour-next').textContent = i === SLIDES.length - 1 ? 'يلا نبدأ' : 'التالي';
+      $('.tour-next').textContent = i === SLIDES.length - 1 ? 'يلا نبدأ' : 'التالي (' + (i + 1) + '/' + SLIDES.length + ')';
     };
     $('.tour-next').onclick = () => { if (i < SLIDES.length - 1) { i++; draw(); } else done(); };
     $('.tour-prev').onclick = () => { if (i) { i--; draw(); } };
@@ -322,17 +382,19 @@
   }
   window.apacheTour = open;
   function init() {
-    const sb = document.getElementById('sidebar'); if (!sb || window.APP_NO_TOUR) return; // بس بعد تسجيل الدخول
+    const sb = document.querySelector('#sidebar, .sidebar'); if (!sb || document.getElementById('loginForm')) return;   // بس بعد تسجيل الدخول (v45: كل نظام ليه جولته)
+    const sys = sysNow(); if (!sys) return;
     if (!sb.querySelector('.app-tour')) {
-      const a = document.createElement('a'); a.href = '#'; a.className = 'nav-item v-ok app-tour';
+      const a = document.createElement('a'); a.href = '#';
+      a.className = (sb.querySelector('a.ni') && !sb.querySelector('a.nav-item') ? 'ni' : 'nav-item') + ' v-ok app-tour';
       a.innerHTML = '<i class="fas fa-circle-question"></i><span>جولة تعريفية</span>';
-      a.onclick = e => { e.preventDefault(); if (typeof window.toggleSidebar === 'function' && sb.classList.contains('open')) window.toggleSidebar(); open(); };
-      const out = sb.querySelector('a.nav-item[onclick*="logout"]'); out ? sb.insertBefore(a, out) : sb.appendChild(a);
+      a.onclick = e => { e.preventDefault(); if (typeof window.toggleSidebar === 'function' && sb.classList.contains('open')) window.toggleSidebar(); open(sys); };
+      const out = sb.querySelector('a[onclick*="logout"]'); out && out.parentNode ? out.parentNode.insertBefore(a, out) : (sb.querySelector('nav') || sb).appendChild(a);
     }
-    let seen = '1'; try { seen = localStorage.getItem(KEY); } catch (e) { }
-    if (!seen && /dashboard\.html$/i.test(location.pathname)) setTimeout(open, 900);
+    let seen = '1'; try { seen = localStorage.getItem(KEY(sys)); } catch (e) { }
+    if (!seen) setTimeout(() => { if (!document.querySelector('.acct-ov')) open(sys); }, 1200);
   }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(init, 300)); else setTimeout(init, 300);
 })();
 
 /* v28 — موبايل: شريط أيقونات فوق بدل القايمة، صف واحد لكل سطر في الجداول (عين/تعديل/حذف)، مراحل بأرقام، أزرار في صف واحد */

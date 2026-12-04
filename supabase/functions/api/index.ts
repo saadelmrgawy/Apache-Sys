@@ -85,6 +85,12 @@ create index if not exists user_alias_uid_idx on apache.user_alias (user_id);
 alter table apache.user_alias enable row level security;
 create table if not exists apache.wallet_day (date date primary key, at timestamptz not null default now(), by text not null default '', file text not null default '', rows jsonb not null default '[]'::jsonb);
 alter table apache.wallet_day enable row level security;
+create table if not exists apache.passkey (cred_id text primary key, user_id integer not null, pubkey text not null, alg integer not null, rp_id text not null,
+  sign_count bigint not null default 0, device text not null default '', created_at timestamptz not null default now(), last_used timestamptz);
+create index if not exists passkey_uid_idx on apache.passkey (user_id);
+alter table apache.passkey enable row level security;
+create table if not exists apache.passkey_chal (id text primary key, chal text not null, user_id integer not null default 0, exp timestamptz not null);
+alter table apache.passkey_chal enable row level security;
 do $$ begin
   if exists (select 1 from pg_roles where rolname = 'anon') then
     execute 'revoke all on all tables in schema apache from anon, authenticated';
@@ -492,7 +498,7 @@ async function teamRoute(me, key, d) {
 }
 
 var RESET_WORD = 'امسح كل حاجة';
-var SERVER_VER = 44;   // الصفحات بتتأكد إن السيرفر متحدّث قبل العمليات المهمة
+var SERVER_VER = 45;   // الصفحات بتتأكد إن السيرفر متحدّث قبل العمليات المهمة
 async function systemReset(me, d) {
   var nw = function (s) { return String(s || '').replace(/[ةه]/g, 'ه').replace(/[أإآ]/g, 'ا').replace(/\s+/g, ' ').trim(); };   // «حاجه» = «حاجة»
   if (nw(d.confirm) !== nw(RESET_WORD)) fail('اكتب «' + RESET_WORD + '» عشان تأكد');
@@ -679,6 +685,8 @@ async function route(req, meIn) {
   if (key === 'POST /api/login-salt') return loginSalt(data);
   if (key === 'POST /api/login') return login(data);
   if (key === 'POST /api/reset-password') { AUDIT_BY = String(data.username || '') + ' (نسي الباسورد — بالرقم القومي)'; AUDIT_HOW = 'استرجاع كلمة المرور'; return resetPassword(data); }
+  if (key === 'POST /api/passkey/start') return pkStart(0);
+  if (key === 'POST /api/passkey/login') return pkLogin(data);
   if (key === 'POST /api/logout') {
     if (req.token) await S.db`delete from apache.sessions where token_hash = ${sha(req.token)} or expires_at < now()`;
     return { success: true };
@@ -694,8 +702,12 @@ async function route(req, meIn) {
   // ---- لازم تسجيل دخول ----
   var me = meIn || await authUser(req.token);
   AUDIT_BY = (me.fullName ? me.fullName + ' — ' : '') + me.username; AUDIT_HOW = '';
+  // v45: الدخول بالبصمة / الوش / قفل الموبايل (Passkey) — تسجيله على الجهاز من حسابك
+  if (key === 'POST /api/passkey/reg-start') return pkStart(me.id);
+  if (key === 'POST /api/passkey/reg-finish') { AUDIT_HOW = 'تفعيل الدخول بالبصمة'; return pkRegFinish(me, data); }
+  if (key === 'POST /api/passkey/remove') { AUDIT_HOW = 'إلغاء الدخول بالبصمة'; return pkRemove(me, data); }
   // v43: أي حساب يقدر يغيّر اسم المستخدم والباسورد بتوعه (وبيتسجل في سجل العمليات)
-  if (key === 'GET /api/mystate') return { user: publicUser(me), username: me.username, mustChange: !!me.mustChange, phone: me.phone || '' };
+  if (key === 'GET /api/mystate') return myState(me);
   if (key === 'POST /api/mycred') { AUDIT_HOW = 'غيّر اسم المستخدم/الباسورد بنفسه'; return withLock(function () { return myCred(me, data); }); }
   if (me.role === 'viewer' && !VIEWER_ROUTES[key] && !/^\/api\/team(\/|$)/.test(path)) fail('الحساب ده للمشاهدة فقط: مسموح له يشوف التارجت والمحقق بتاعه بس');
   if (me.role === 'recruit' && !RC_BASIC[key] && !/^\/api\/(rc|team)\//.test(path) && path !== '/api/team') fail('الحساب ده لنظام الاستقطاب بس');
@@ -898,7 +910,9 @@ async function resetPassword(d) {
   if (!HASH_RE.test(String(d.passHash))) fail('كلمة مرور غير صالحة');
   var users = readUsers();
   var u = users.filter(function (x) { return same(x.username, username); })[0];
-  if (!u || !u.nationalId || u.nationalId !== String(d.nationalId || '').trim()) {   // حساب جهة من غير رقم قومي: الباسورد يتغير من المدير بس
+  if (!u) { var al = await aliasFind(S.db, username); if (al) u = users.filter(function (x) { return x.id === al.userId; })[0]; }   // v45: اليوزر القديم بعد الدمج
+  var realNid = u ? await hrNidOf(u) : '';   // v45: أو الرقم القومي من ملفه في الموارد البشرية
+  if (!u || !realNid || realNid !== String(d.nationalId || '').trim()) {   // حساب جهة من غير رقم قومي: الباسورد يتغير من المدير بس
     await regFail(k);
     fail('اسم المستخدم أو الرقم القومي غير صحيح');
   }
@@ -906,6 +920,97 @@ async function resetPassword(d) {
   writeUsers(users);
   await clearFail(k);
   return { success: true, user: publicUser(u), token: await newSession(u.id) };
+}
+
+/* ---------- v45: Passkeys (WebAuthn) — بصمة الصباع / الوش / قفل الموبايل ----------
+   - مفيش باسورد بيتخزن على الجهاز: الجهاز بيمضي على تحدّي عشوائي بمفتاح سري مابيخرجش منه، والسيرفر بيتأكد بالمفتاح العام */
+var b64u = {
+  enc: function (buf) { return Buffer.from(buf).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); },
+  dec: function (s) { s = String(s || '').replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return new Uint8Array(Buffer.from(s, 'base64')); }
+};
+async function pkStart(uid) {
+  var id = b64u.enc(crypto.getRandomValues(new Uint8Array(12))), chal = b64u.enc(crypto.getRandomValues(new Uint8Array(32)));
+  await S.db`delete from apache.passkey_chal where exp < now()`;
+  await S.db`insert into apache.passkey_chal (id, chal, user_id, exp) values (${id}, ${chal}, ${uid || 0}, now() + interval '3 minutes')`;
+  var out = { id: id, challenge: chal };
+  if (uid) {
+    var u = readUsers().find(function (x) { return x.id === uid; });
+    out.user = { id: b64u.enc(new TextEncoder().encode('apache-' + uid)), name: u ? u.username : String(uid), displayName: u ? (u.fullName || u.username) : String(uid) };
+    out.exclude = (await S.db`select cred_id from apache.passkey where user_id = ${uid}`).map(function (r) { return r.cred_id; });
+  }
+  return out;
+}
+async function pkTakeChal(id, uid) {
+  var r = await S.db`delete from apache.passkey_chal where id = ${String(id || '')} returning chal, user_id, exp > now() as ok`;
+  if (!r.length || !r[0].ok || (uid && Number(r[0].user_id) !== uid)) fail('انتهت مهلة البصمة — جرّب تاني');
+  return r[0].chal;
+}
+function pkClient(d, type, chal) {
+  var cj; try { cj = JSON.parse(new TextDecoder().decode(b64u.dec(d.clientDataJSON))); } catch (e) { fail('بيانات البصمة غلط'); }
+  if (cj.type !== type || cj.challenge !== chal) fail('بيانات البصمة غلط');
+  var host = ''; try { host = new URL(cj.origin).hostname; } catch (e) {}
+  if (!host || !/^https:\/\//.test(cj.origin) && host !== 'localhost') fail('الموقع ده مش مسموح له بالبصمة');
+  return host;
+}
+async function pkRegFinish(me, d) {
+  var chal = await pkTakeChal(d.id, me.id);
+  var host = pkClient(d, 'webauthn.create', chal);
+  var alg = Number(d.alg), credId = String(d.credId || '');
+  if (alg !== -7 && alg !== -257) fail('الجهاز ده مش بيدعم البصمة المطلوبة');
+  if (!/^[A-Za-z0-9_-]{16,700}$/.test(credId)) fail('بيانات البصمة غلط');
+  var spki = b64u.dec(d.publicKey); if (spki.length < 60 || spki.length > 1200) fail('بيانات البصمة غلط');
+  await pkKey(b64u.enc(spki), alg);   // نتأكد إن المفتاح سليم
+  var n = await S.db`select count(*)::int as n from apache.passkey where user_id = ${me.id}`;
+  if (n[0].n >= 10) fail('الحساب ده عليه 10 أجهزة بالبصمة — شيل جهاز قديم الأول');
+  await S.db`insert into apache.passkey (cred_id, user_id, pubkey, alg, rp_id, device) values (${credId}, ${me.id}, ${b64u.enc(spki)}, ${alg}, ${host}, ${String(d.device || '').slice(0, 80)})
+    on conflict (cred_id) do update set user_id = excluded.user_id, pubkey = excluded.pubkey, alg = excluded.alg, rp_id = excluded.rp_id, device = excluded.device, sign_count = 0`;
+  S.opNote = Object.assign(S.opNote || {}, { 'الجهاز': String(d.device || '').slice(0, 80) || '—' });
+  return { success: true, credId: credId };
+}
+async function pkKey(spkiB64, alg) {
+  try {
+    return await crypto.subtle.importKey('spki', b64u.dec(spkiB64), alg === -7 ? { name: 'ECDSA', namedCurve: 'P-256' } : { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
+  } catch (e) { fail('مفتاح البصمة مش سليم'); }
+}
+function derToRaw(der) {   // توقيع ECDSA من الجهاز (DER) ← r||s اللي WebCrypto بيفهمه
+  if (der[0] !== 0x30) return der;
+  var i = 2; if (der[1] & 0x80) i = 2 + (der[1] & 0x7f);
+  var part = function () { if (der[i] !== 0x02) throw new Error('sig'); var l = der[i + 1], v = der.slice(i + 2, i + 2 + l); i += 2 + l; while (v.length > 32 && v[0] === 0) v = v.slice(1); var o = new Uint8Array(32); o.set(v, 32 - v.length); return o; };
+  var r = part(), s2 = part(), out = new Uint8Array(64); out.set(r, 0); out.set(s2, 32); return out;
+}
+async function pkLogin(d) {
+  var credId = String(d.credId || ''), k = 'pk|' + credId.slice(0, 40);
+  await checkLock(k);
+  var chal = await pkTakeChal(d.id, 0);
+  var rows = await S.db`select user_id, pubkey, alg, rp_id, sign_count from apache.passkey where cred_id = ${credId}`;
+  var bad = async function (m) { await regFail(k); fail(m || 'البصمة دي مش متسجلة — ادخل بالباسورد وفعّلها تاني'); };
+  if (!rows.length) await bad();
+  var c = rows[0], u = readUsers().find(function (x) { return x.id === Number(c.user_id); });
+  if (!u) await bad();
+  var host = pkClient(d, 'webauthn.get', chal);
+  if (host !== c.rp_id) await bad('البصمة دي متسجلة على موقع تاني');
+  var ad = b64u.dec(d.authenticatorData);
+  if (ad.length < 37) await bad('بيانات البصمة غلط');
+  var rpHash = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(c.rp_id)));
+  for (var i = 0; i < 32; i++) if (ad[i] !== rpHash[i]) await bad('بيانات البصمة غلط');
+  if (!(ad[32] & 0x01) || !(ad[32] & 0x04)) await bad('لازم تأكيد بالبصمة أو قفل الموبايل');
+  var cnt = ((ad[33] << 24) >>> 0) + (ad[34] << 16) + (ad[35] << 8) + ad[36];
+  var cdHash = new Uint8Array(await crypto.subtle.digest('SHA-256', b64u.dec(d.clientDataJSON)));
+  var msg = new Uint8Array(ad.length + 32); msg.set(ad, 0); msg.set(cdHash, ad.length);
+  var key = await pkKey(c.pubkey, Number(c.alg)), sig = b64u.dec(d.signature), ok = false;
+  try { ok = Number(c.alg) === -7 ? await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, key, derToRaw(sig), msg) : await crypto.subtle.verify({ name: 'RSASSA-PKCS1-v1_5' }, key, sig, msg); } catch (e) { ok = false; }
+  if (!ok) await bad('البصمة مش مطابقة');
+  if (cnt && Number(c.sign_count) && cnt <= Number(c.sign_count)) await bad('البصمة دي اتنسخت — ادخل بالباسورد');
+  await S.db`update apache.passkey set sign_count = ${cnt}, last_used = now() where cred_id = ${credId}`;
+  await clearFail(k);
+  AUDIT_BY = (u.fullName ? u.fullName + ' — ' : '') + u.username; opLog('login', 'تسجيل دخول بالبصمة', {});
+  return { success: true, user: publicUser(u), token: await newSession(u.id) };
+}
+async function pkRemove(me, d) {
+  var credId = String(d.credId || '');
+  if (credId) await S.db`delete from apache.passkey where cred_id = ${credId} and user_id = ${me.id}`;
+  else await S.db`delete from apache.passkey where user_id = ${me.id}`;
+  return { success: true };
 }
 
 function updateAccount(me, d) {
@@ -1033,9 +1138,25 @@ function renewUsers(me, d) {
   if (n) writeUsers(users);
   return { success: true, done: n, skipped: skipped };
 }
+// v45: الرقم القومي بتاع الحساب — من الحساب نفسه، أو من ملفه في الموارد البشرية لو مربوط
+async function hrNidOf(u) {
+  if (/^\d{14}$/.test(String(u.nationalId || ''))) return String(u.nationalId);
+  var l = hrLinkSnap(u); if (!l) return '';
+  try { var E = await accEmps(); return (E[l] && E[l].nid) || ''; } catch (e) { return ''; }
+}
+async function myState(me) {
+  var nid = await hrNidOf(me);
+  return { user: publicUser(me), username: me.username, role: me.role, mustChange: !!me.mustChange, phone: me.phone || '', needNid: !nid, hasNid: !!nid, hrLinked: !!hrLinkSnap(me) };
+}
 function myCred(me, d) {
   var users = readUsers(), u = users.filter(function (x) { return x.id === me.id; })[0];
   if (!u) fail('الحساب مش موجود');
+  if (d.nationalId !== undefined && String(d.nationalId).trim()) {   // v45: تسجيل الرقم القومي (عشان استرجاع الباسورد)
+    var nid = String(d.nationalId).replace(/[٠-٩]/g, function (c) { return String('٠١٢٣٤٥٦٧٨٩'.indexOf(c)); }).replace(/\D/g, '');
+    if (!/^\d{14}$/.test(nid) || !/^[23]/.test(nid)) fail('الرقم القومي لازم يكون 14 رقم ويبدأ بـ 2 أو 3');
+    if (users.some(function (x) { return x.id !== u.id && x.nationalId === nid; })) fail('الرقم القومي ده متسجل على حساب تاني — كلّم مدير النظام');
+    u.nationalId = nid;
+  }
   if (d.username !== undefined && String(d.username).trim() !== u.username) {
     var un = String(d.username).trim();
     if (un.length < 3 || un.length > 60 || /\s/.test(un)) fail('اسم المستخدم لازم يكون من 3 لـ 60 حرف ومن غير مسافات');
@@ -1130,6 +1251,7 @@ async function delUser(me, id) {
   // v44: الحذف بيقفل كل الأجهزة المفتوحة بالحساب ده، وأسماء الدخول القديمة بتاعته، وإشعاراته
   await S.db`delete from apache.sessions where user_id = ${id}`;
   await S.db`delete from apache.user_alias where user_id = ${id}`;
+  await S.db`delete from apache.passkey where user_id = ${id}`;   // v45
   await S.db`delete from chat.push where user_id = ${id}`;
   return { success: true };
 }
@@ -2304,10 +2426,10 @@ async function opsData(me, d) {
     var snap = await readCollectionAsync('walletSnap');
     var wd = String(d.wday || ''), cur = snap;
     if (realDate(wd) && !(snap && snap.date === wd)) {
-      var wr = await S.db`select date::text as date, at, by, file, rows::text as rows from apache.wallet_day where date = ${wd}`;
+      var wr = await S.db`select date::text as date, at, by, file, (case when jsonb_typeof(rows) = 'string' then rows #>> '{}' else rows::text end) as rows from apache.wallet_day where date = ${wd}`;
       snap = wr.length ? { date: wr[0].date, at: wr[0].at, by: wr[0].by, file: wr[0].file, cols: ['id', 'bal', 'cod', 'pap', 'act'], rows: JSON.parse(wr[0].rows) } : null;
     }
-    out.walletDays = (await S.db`select date::text as date, by, at, jsonb_array_length(rows) as n from apache.wallet_day order by date desc limit 400`)
+    out.walletDays = (await S.db`select date::text as date, by, at, (case jsonb_typeof(rows) when 'array' then jsonb_array_length(rows) when 'string' then jsonb_array_length((rows #>> '{}')::jsonb) else 0 end) as n from apache.wallet_day order by date desc limit 400`)
       .map(function (r) { return { date: r.date, by: r.by, at: r.at, n: Number(r.n) || 0 }; });
     // آخر ملف قديم (قبل v44) لسه متسجلش بيومه
     if (cur && cur.date && !out.walletDays.some(function (x) { return x.date === cur.date; }))
@@ -2483,9 +2605,10 @@ async function opsWallet(me, d) {
     .sort(function (a, b) { return String(a.date).localeCompare(String(b.date)); }).slice(-90);
   writeCollection('walletHist', hist); bump('walletHist');
   // الملف الأقدم من الموجود بيتسجل في المقارنة بس، ومش بيحل مكان الأحدث
+  await S.db`update apache.wallet_day set rows = (rows #>> '{}')::jsonb where jsonb_typeof(rows) = 'string'`;   // v44.1: إصلاح أيام اتحفظت غلط
   await walletSeed(snap);
   var file = String(d.file || '').slice(0, 120), who = me.fullName || me.username;
-  await S.db`insert into apache.wallet_day (date, at, by, file, rows) values (${date}, now(), ${who}, ${file}, ${JSON.stringify(clean)}::jsonb)
+  await S.db`insert into apache.wallet_day (date, at, by, file, rows) values (${date}, now(), ${who}, ${file}, ${JSON.stringify(clean)}::text::jsonb)
     on conflict (date) do update set at = now(), by = excluded.by, file = excluded.file, rows = excluded.rows`;
   var older = snap && snap.date && date < snap.date && !d.force;
   if (!older) { writeCollection('walletSnap', { date: date, at: new Date().toISOString(), by: me.fullName || me.username, file: String(d.file || '').slice(0, 120), cols: ['id', 'bal', 'cod', 'pap', 'act'], rows: clean }); bump('walletSnap'); }
@@ -2496,7 +2619,7 @@ async function walletSeed(snap) {
   if (!snap || !realDate(String(snap.date || '')) || !Array.isArray(snap.rows)) return;
   var r = await S.db`select 1 from apache.wallet_day where date = ${snap.date}`;
   if (r.length) return;
-  await S.db`insert into apache.wallet_day (date, at, by, file, rows) values (${snap.date}, ${snap.at || new Date().toISOString()}, ${String(snap.by || '')}, ${String(snap.file || '')}, ${JSON.stringify(snap.rows)}::jsonb) on conflict (date) do nothing`;
+  await S.db`insert into apache.wallet_day (date, at, by, file, rows) values (${snap.date}, ${snap.at || new Date().toISOString()}, ${String(snap.by || '')}, ${String(snap.file || '')}, ${JSON.stringify(snap.rows)}::text::jsonb) on conflict (date) do nothing`;
 }
 // v44: مسح سحبة محافظ بيوم معيّن — لو كانت هي الأحدث، اللي قبلها بتبقى هي الحالية
 async function opsWalletDel(me, d) {
@@ -2510,7 +2633,7 @@ async function opsWalletDel(me, d) {
   if (!r.length && !inHist && !isCur) fail('مفيش سحبة محافظ بتاريخ ' + date);
   if (inHist) { writeCollection('walletHist', hist.filter(function (h) { return h && h.date !== date; })); bump('walletHist'); }
   if (isCur) {
-    var nx = await S.db`select date::text as date, at, by, file, rows::text as rows from apache.wallet_day order by date desc limit 1`;
+    var nx = await S.db`select date::text as date, at, by, file, (case when jsonb_typeof(rows) = 'string' then rows #>> '{}' else rows::text end) as rows from apache.wallet_day order by date desc limit 1`;
     if (nx.length) writeCollection('walletSnap', { date: nx[0].date, at: nx[0].at, by: nx[0].by, file: nx[0].file, cols: ['id', 'bal', 'cod', 'pap', 'act'], rows: JSON.parse(nx[0].rows) });
     else deleteCollection('walletSnap');
     bump('walletSnap');

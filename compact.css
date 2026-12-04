@@ -585,3 +585,6 @@ nav.tabs-wrap.tabs-wrap,.tabs-wrap.tabs-wrap{flex-wrap:wrap!important;overflow:v
 }
 /* الضغط على الموبايل من غير تأخير (المتصفح كان بيستنى يشوف هل دي دبل-كليك) */
 a, button, .btn, .nav-item, .tab, .fb, [onclick] { touch-action:manipulation; }
+
+/* v45: اسم النظام فوق الجولة */
+.tour-sys{display:inline-block;margin:0 auto 10px;padding:3px 12px;border-radius:20px;background:rgba(255,199,44,.12);border:1px solid rgba(255,199,44,.3);color:#FFC72C;font:800 .72rem 'Cairo',sans-serif}

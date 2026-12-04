@@ -300,6 +300,28 @@ button,input{font-family:inherit;outline:none;border:none;background:none;}
   .brand-side{padding:40px 20px;border-left:none;border-bottom:1px solid var(--apache-border);}
   .form-side{padding:40px 25px;}
 }
+/* v45: الحسابات المحفوظة + البصمة */
+.saved-box{display:none;margin-bottom:16px}
+.saved-box.on{display:block}
+.saved-h{font-size:.78rem;color:#aaa;font-weight:700;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center}
+.saved-h a{color:#888;font-size:.72rem;cursor:pointer;text-decoration:underline}
+.saved-list{display:flex;flex-direction:column;gap:8px}
+.sv{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);cursor:pointer;transition:.15s;text-align:right;width:100%;font:inherit;color:#eee}
+.sv:hover,.sv.on{border-color:var(--apache-yellow);background:rgba(255,199,44,.07)}
+.sv .av{width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,var(--apache-yellow),#f59e0b);color:#111;font-weight:900;display:flex;align-items:center;justify-content:center;flex:none}
+.sv .tx{flex:1;min-width:0}.sv .tx b{display:block;font-size:.86rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sv .tx small{display:block;color:#888;font-size:.7rem;direction:ltr;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sv .fp{color:#34d399;font-size:1.05rem;flex:none}
+.sv .x{flex:none;width:28px;height:28px;border-radius:8px;border:0;background:transparent;color:#777;cursor:pointer;font-size:.9rem}
+.sv .x:hover{color:#f87171;background:rgba(248,113,113,.1)}
+.saved-or{display:flex;align-items:center;gap:10px;color:#666;font-size:.72rem;margin:14px 0 2px}.saved-or::before,.saved-or::after{content:'';flex:1;height:1px;background:rgba(255,255,255,.08)}
+.btn-bio{display:none;width:100%;margin-top:10px;padding:13px;border-radius:14px;border:1px solid rgba(52,211,153,.45);background:rgba(52,211,153,.08);color:#34d399;font:800 .92rem 'Cairo',sans-serif;cursor:pointer;align-items:center;justify-content:center;gap:8px}
+.btn-bio.on{display:flex}
+.bio-ov{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.8);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:16px}
+.bio-card{width:100%;max-width:380px;background:#121212;border:1px solid #2a2a2a;border-radius:18px;padding:22px;text-align:center;color:#eee}
+.bio-card .ic{font-size:2.4rem;color:#34d399;margin-bottom:8px}.bio-card h3{margin:0 0 6px;font-size:1.05rem}.bio-card p{color:#999;font-size:.8rem;line-height:1.8;margin:0 0 16px}
+.bio-card .row{display:flex;gap:8px}.bio-card button{flex:1;border:0;border-radius:12px;padding:11px;font:800 .85rem 'Cairo',sans-serif;cursor:pointer}
+.bio-card .ok{background:#34d399;color:#062}.bio-card .no{background:#1f1f1f;color:#ccc;border:1px solid #333}
 </style>
 <link rel="stylesheet" href="compact.css">
 <script src="compact.js" defer></script>
@@ -351,11 +373,13 @@ button,input{font-family:inherit;outline:none;border:none;background:none;}
     </div>
 
     <form id="loginForm" onsubmit="handleLogin(event)">
-      
+      <!-- v45: الحسابات المحفوظة على الجهاز ده -->
+      <div class="saved-box" id="savedBox"><div class="saved-h"><span><i class="fas fa-user-check"></i> حسابات محفوظة على الجهاز ده</span><a onclick="otherAcct()">حساب تاني</a></div><div class="saved-list" id="savedList"></div><div class="saved-or">أو اكتب بياناتك</div></div>
+
       <div class="input-group">
         <label>اسم المستخدم</label>
         <div class="input-wrap">
-          <input type="text" id="username" class="input-field ltr" placeholder="username" autocomplete="off" required>
+          <input type="text" id="username" class="input-field ltr" placeholder="username" autocomplete="username" autocapitalize="none" spellcheck="false" required>
           <i class="fas fa-user input-icon"></i>
         </div>
       </div>
@@ -363,7 +387,7 @@ button,input{font-family:inherit;outline:none;border:none;background:none;}
       <div class="input-group">
         <label>كلمة المرور</label>
         <div class="input-wrap">
-          <input type="password" id="password" class="input-field ltr" placeholder="••••••••" required>
+          <input type="password" id="password" class="input-field ltr" placeholder="••••••••" autocomplete="current-password" required>
           <i class="fas fa-lock input-icon"></i>
           <div class="toggle-pass" onclick="togglePassword()">
             <i class="fas fa-eye" id="eyeIcon"></i>
@@ -384,6 +408,8 @@ button,input{font-family:inherit;outline:none;border:none;background:none;}
         <span>دخول آمن</span>
         <i class="fas fa-arrow-left"></i>
       </button>
+
+      <button type="button" class="btn-bio" id="bioBtn" onclick="bioLogin()"><i class="fas fa-fingerprint"></i><span>دخول بالبصمة / الوش</span></button>
 
       <div class="attempts-msg" id="attemptsMsg"></div>
     </form>
@@ -477,6 +503,7 @@ button,input{font-family:inherit;outline:none;border:none;background:none;}
 <!-- طبقة التخزين (فولدر data) + سكربت المصادقة -->
 <script src="storage.js"></script>
 <script src="auth.js"></script>
+<script src="passkey.js?v=45"></script>
 <script>
 // إخفاء شاشة التحميل بعد 1.5 ثانية (نفس مدة انتهاء شريط التقدم)
 window.addEventListener('load', () => {
@@ -530,6 +557,7 @@ async function handleLogin(e) {
     
     if (result.success) {
       msg.textContent = '';
+      await afterLogin(result.user, user);
       btn.style.background = '#10b981';
       btn.innerHTML = '<i class="fas fa-check"></i><span>تم بنجاح</span>';
       sessionStorage.setItem('apache_hr_session', JSON.stringify(result));
@@ -542,6 +570,84 @@ async function handleLogin(e) {
     btn.innerHTML = '<span>دخول آمن</span><i class="fas fa-arrow-left"></i>';
   }
 }
+
+/* ---------- v45: تذكرني + الحسابات المحفوظة + البصمة ---------- */
+const PK = window.ApachePK;
+const escH = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+let BIO_OK = false, PICK = '';
+function drawSaved() {
+  const l = PK ? PK.list() : [], box = document.getElementById('savedBox');
+  box.classList.toggle('on', l.length > 0);
+  document.getElementById('savedList').innerHTML = l.map(a => `<div class="sv${same(a.u, PICK) ? ' on' : ''}" role="button" tabindex="0" data-u="${escH(a.u)}">
+    <div class="av">${escH((a.n || a.u).trim().charAt(0) || '?')}</div>
+    <div class="tx"><b>${escH(a.n || a.u)}</b><small>${escH(a.u)}${a.r ? ' · ' + escH(a.r) : ''}</small></div>
+    ${a.cred && BIO_OK ? '<i class="fas fa-fingerprint fp" title="البصمة متفعلة"></i>' : ''}
+    <button type="button" class="x" title="شيله من الجهاز ده" data-x="${escH(a.u)}"><i class="fas fa-xmark"></i></button></div>`).join('');
+  document.querySelectorAll('#savedList .sv').forEach(el => {
+    el.onclick = e => { const x = e.target.closest('[data-x]'); if (x) { e.stopPropagation(); PK.forget(x.dataset.x); if (same(PICK, x.dataset.x)) PICK = ''; drawSaved(); bioBtn(); return; } pickAcct(el.dataset.u, true); };
+    el.onkeydown = e => { if (e.key === 'Enter') el.click(); };
+  });
+}
+const same = (a, b) => String(a || '').toLowerCase() === String(b || '').toLowerCase();
+function pickAcct(u, auto) {
+  PICK = u; document.getElementById('username').value = u; document.getElementById('remember').checked = true;
+  drawSaved(); bioBtn();
+  if (auto && BIO_OK && PK.credOf(u)) bioLogin(); else document.getElementById('password').focus();
+}
+function otherAcct() { PICK = ''; document.getElementById('username').value = ''; document.getElementById('password').value = ''; drawSaved(); bioBtn(); document.getElementById('username').focus(); }
+function bioBtn() {
+  const u = document.getElementById('username').value.trim();
+  document.getElementById('bioBtn').classList.toggle('on', !!(BIO_OK && u && PK && PK.credOf(u)));
+}
+async function bioLogin() {
+  const u = document.getElementById('username').value.trim(), btn = document.getElementById('bioBtn'), msg = document.getElementById('attemptsMsg');
+  if (!u || !PK) return;
+  btn.disabled = true;
+  try {
+    const r = await PK.login(u);
+    msg.textContent = '';
+    sessionStorage.setItem('apache_hr_session', JSON.stringify(r));
+    PK.save({ u, n: r.user && (r.user.fullName || r.user.name) || u, r: AuthModule.roleLabel(r.user && r.user.role) });
+    showToast('أهلاً بيك ✓'); setTimeout(startRedirect, 400);
+  } catch (e) { msg.textContent = e.message; showToast(e.message, 'error'); drawSaved(); bioBtn(); }
+  btn.disabled = false;
+}
+// بعد الدخول بالباسورد: لو «تذكرني» — نحفظ الحساب (من غير الباسورد) ونعرض تفعيل البصمة مرة واحدة
+async function afterLogin(user, typed) {
+  if (!PK) return;
+  const rem = document.getElementById('remember').checked;
+  try { localStorage.setItem('apache_remember', rem ? '1' : '0'); } catch (e) {}
+  if (!rem) { PK.forget(typed); return; }
+  const u = typed;
+  PK.save({ u, n: user && (user.fullName || user.name) || u, r: AuthModule.roleLabel(user && user.role) });
+  if (!BIO_OK || PK.credOf(u)) return;
+  let asked = {}; try { asked = JSON.parse(localStorage.getItem('apache_bio_asked') || '{}'); } catch (e) {}
+  if (asked[u.toLowerCase()]) return;
+  await new Promise(done => {
+    const ov = document.createElement('div'); ov.className = 'bio-ov';
+    ov.innerHTML = `<div class="bio-card"><div class="ic"><i class="fas fa-fingerprint"></i></div><h3>تدخل بالبصمة أو الوش المرة الجاية؟</h3>
+      <p>بدل ما تكتب الباسورد كل مرة، ادخل ببصمة صباعك أو وشك أو قفل الموبايل. الباسورد مش بيتحفظ على الجهاز خالص.</p>
+      <div class="row"><button class="ok">فعّل دلوقتي</button><button class="no">مش دلوقتي</button></div></div>`;
+    document.body.appendChild(ov);
+    PK.prep('reg').catch(() => {});
+    const end = () => { ov.remove(); done(); };
+    ov.querySelector('.no').onclick = () => { asked[u.toLowerCase()] = 1; try { localStorage.setItem('apache_bio_asked', JSON.stringify(asked)); } catch (e) {} end(); };
+    ov.querySelector('.ok').onclick = async () => {
+      try { await PK.register(u); showToast('اتفعّل الدخول بالبصمة ✓'); } catch (e) { showToast(e.message, 'error'); }
+      end();
+    };
+  });
+}
+(async function initSaved() {
+  if (!PK) return;
+  BIO_OK = await PK.supported();
+  let rem = null; try { rem = localStorage.getItem('apache_remember'); } catch (e) {}
+  document.getElementById('remember').checked = rem === null ? true : rem === '1';
+  document.getElementById('username').addEventListener('input', bioBtn);
+  drawSaved();
+  const l = PK.list(); if (l.length === 1) pickAcct(l[0].u, false);
+  if (BIO_OK && l.some(a => a.cred)) { const warm = () => PK.prep('login').catch(() => {}); warm(); setInterval(warm, 140000); }
+})();
 
 function openForgot() {
   document.getElementById('forgotUser').value = '';

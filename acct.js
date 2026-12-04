@@ -62,11 +62,12 @@
 .acct-box small{display:block;color:#777;font-size:.66rem;margin-top:4px}`;
     document.head.appendChild(s);
   }
-  async function open(force) {
+  async function open(force, nidOnly) {
     if (!tok() || document.querySelector('.acct-ov')) return;
     css();
     let st = {};
-    try { st = await call('GET', '/api/mystate'); } catch (e) { st = { username: '' }; }
+    try { st = await call('GET', '/api/mystate'); keep(st); } catch (e) { st = { username: '' }; }
+    if (nidOnly) return openNid(st);
     const ov = document.createElement('div'); ov.className = 'acct-ov';
     ov.innerHTML = `<div class="acct-box" role="dialog" aria-modal="true">
       <h3><i class="fas fa-user-shield"></i> ${force ? 'غيّر كلمة المرور الأول' : 'حسابي — اسم المستخدم والباسورد'}</h3>
@@ -76,11 +77,14 @@
       <label>كلمة المرور الجديدة ${force ? '' : '(سيبها فاضية لو مش عاوز تغيّرها)'}</label><input id="acP" type="password" dir="ltr" autocomplete="new-password" placeholder="6 حروف أو أرقام على الأقل">
       <label>اكتبها تاني</label><input id="acP2" type="password" dir="ltr" autocomplete="new-password">
       <small>متستخدمش رقم موبايلك أو اسمك ككلمة مرور.</small>
+      ${st.needNid ? '<label>الرقم القومي (14 رقم) — إجباري</label><input id="acN" dir="ltr" inputmode="numeric" maxlength="14" autocomplete="off" placeholder="2xxxxxxxxxxxxx"><small>بيتطلب منك لو نسيت الباسورد عشان تغيّره بنفسك من صفحة الدخول.</small>' : (st.hasNid ? '<small style="color:#34d399">✓ الرقم القومي متسجل — تقدر تسترجع الباسورد بيه لو نسيته.</small>' : '')}
       <div class="msg" id="acM"></div>
+      ${force ? '' : '<div id="acBio"></div>'}
       <div class="row"><button class="ok" id="acOk">حفظ</button>${force ? '<button class="no" id="acOut">خروج</button>' : '<button class="no" id="acNo">إلغاء</button>'}</div></div>`;
     document.body.appendChild(ov);
     const $ = id => ov.querySelector('#' + id), msg = (t, g) => { $('acM').textContent = t; $('acM').className = 'msg' + (g ? ' g' : ''); };
     if ($('acNo')) $('acNo').onclick = () => ov.remove();
+    if ($('acBio')) bioRow($('acBio'), st.username, msg);
     if ($('acOut')) $('acOut').onclick = async () => { try { await call('POST', '/api/logout'); } catch (e) {} try { sessionStorage.clear(); } catch (e) {} location.href = (window.APP_BASE || './') + 'index.html'; };
     $('acOk').onclick = async () => {
       const u = $('acU').value.trim(), p = $('acP').value, p2 = $('acP2').value, body = {};
@@ -94,35 +98,96 @@
         msg('ثانية واحدة...', true);
         body.passHash = await hashPw(p); body.passPlain = p;
       }
-      if (!body.username && !body.passHash) return msg('مفيش حاجة اتغيرت');
+      if ($('acN')) { const n = nidVal($('acN').value); if (!/^[23]\d{13}$/.test(n)) return msg('اكتب الرقم القومي صح (14 رقم)'); body.nationalId = n; }
+      if (!body.username && !body.passHash && !body.nationalId) return msg('مفيش حاجة اتغيرت');
       $('acOk').disabled = true;
       try {
         const r = await call('POST', '/api/mycred', body);
         try { sessionStorage.setItem('apache_mc_ok', tok().slice(0, 16)); ['apache_hr_me', 'apache_hr_session'].forEach(k => { const v = JSON.parse(sessionStorage.getItem(k) || 'null'); if (v && v.user) { v.user.username = r.username; delete v.user.mustChange; sessionStorage.setItem(k, JSON.stringify(v)); } }); } catch (e) {}
+        if (body.nationalId) { st.needNid = false; st.hasNid = true; keep(st); }
         msg('اتحفظ ✓' + (body.username ? ' — اسم المستخدم الجديد: ' + r.username : ''), true);
         setTimeout(() => ov.remove(), 1400);
       } catch (e) { $('acOk').disabled = false; msg(e.message); }
     };
   }
-  // أول ما يدخل: لو لازم يغيّر الباسورد
+  // v45: الرقم القومي إجباري لأي حد مالوش رقم قومي (لا في حسابه ولا في ملفه في الموارد البشرية)
+  const nidVal = v => String(v || '').replace(/[٠-٩]/g, c => '٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/\D/g, '');
+  function openNid(st) {
+    const ov = document.createElement('div'); ov.className = 'acct-ov';
+    ov.innerHTML = `<div class="acct-box" role="dialog" aria-modal="true">
+      <h3><i class="fas fa-id-card"></i> سجّل رقمك القومي</h3>
+      <div class="warn">لازم تسجّل رقمك القومي مرة واحدة عشان تكمّل.</div>
+      <p>لو نسيت الباسورد في أي وقت، بتغيّره بنفسك من صفحة الدخول باسم المستخدم + الرقم القومي. محدش بيشوفه غير مدير النظام.</p>
+      <label>الرقم القومي (14 رقم)</label><input id="acN" dir="ltr" inputmode="numeric" maxlength="14" autocomplete="off" placeholder="2xxxxxxxxxxxxx">
+      <div class="msg" id="acM"></div>
+      <div class="row"><button class="ok" id="acOk">حفظ</button><button class="no" id="acOut">خروج</button></div></div>`;
+    document.body.appendChild(ov);
+    const $ = id => ov.querySelector('#' + id), msg = (t, g) => { $('acM').textContent = t; $('acM').className = 'msg' + (g ? ' g' : ''); };
+    $('acOut').onclick = async () => { try { await call('POST', '/api/logout'); } catch (e) {} try { sessionStorage.clear(); } catch (e) {} location.href = (window.APP_BASE || './') + 'index.html'; };
+    $('acN').focus();
+    $('acOk').onclick = async () => {
+      const n = nidVal($('acN').value);
+      if (!/^[23]\d{13}$/.test(n)) return msg('اكتب الرقم القومي صح (14 رقم بيبدأ بـ 2 أو 3)');
+      $('acOk').disabled = true;
+      try { await call('POST', '/api/mycred', { nationalId: n }); st.needNid = false; st.hasNid = true; keep(st); msg('اتسجل ✓ شكراً', true); setTimeout(() => ov.remove(), 1100); }
+      catch (e) { $('acOk').disabled = false; msg(e.message); }
+    };
+  }
+  // v45: الدخول بالبصمة / الوش على الجهاز ده
+  function loadPK() {
+    if (window.ApachePK) return Promise.resolve(window.ApachePK);
+    return new Promise(res => { const s = document.createElement('script'); s.src = (window.APP_BASE || './') + 'passkey.js?v=45'; s.onload = () => res(window.ApachePK); s.onerror = () => res(null); document.head.appendChild(s); });
+  }
+  async function bioRow(box, username, msg) {
+    const PK = await loadPK(); if (!PK || !username || !await PK.supported()) return;
+    const draw = () => {
+      const on = !!PK.credOf(username);
+      box.innerHTML = `<div class="warn" style="display:flex;align-items:center;gap:8px;background:rgba(52,211,153,.08);border-color:rgba(52,211,153,.35);color:#a7f3d0;margin-top:10px"><i class="fas fa-fingerprint" style="font-size:1.2rem"></i><span style="flex:1">${on ? 'الدخول بالبصمة / الوش متفعّل على الجهاز ده' : 'ادخل بالبصمة أو الوش بدل الباسورد على الجهاز ده'}</span><button type="button" id="acBioB" style="flex:none;padding:7px 12px;border-radius:9px;border:0;font:inherit;font-weight:800;cursor:pointer;background:${on ? '#1f1f1f;color:#f87171' : '#34d399;color:#062'}">${on ? 'إلغاء' : 'فعّل'}</button></div>`;
+      if (!on) PK.prep('reg').catch(() => {});
+      box.querySelector('#acBioB').onclick = async () => {
+        try {
+          if (on) { await PK.remove(username); msg('اتلغى الدخول بالبصمة على الجهاز ده', true); }
+          else { await PK.register(username); msg('اتفعّل الدخول بالبصمة ✓', true); }
+        } catch (e) { msg(e.message); }
+        draw();
+      };
+    };
+    draw();
+  }
+  const SK = 'apache_mc_st';
+  function keep(st) { try { sessionStorage.setItem(SK, JSON.stringify({ t: tok().slice(0, 16), role: st.role || (st.user && st.user.role) || '', needNid: !!st.needNid, hasNid: !!st.hasNid })); } catch (e) {} }
+  function kept() { try { const v = JSON.parse(sessionStorage.getItem(SK) || 'null'); return v && v.t === tok().slice(0, 16) ? v : null; } catch (e) { return null; } }
+  // أول ما يدخل: لو لازم يغيّر الباسورد أو يسجّل رقمه القومي
   async function check() {
     const t = tok(); if (!t || /(^|\/)index\.html?$|\/$/.test(location.pathname) && document.getElementById('loginForm')) return;
-    try { if (sessionStorage.getItem('apache_mc_ok') === t.slice(0, 16)) return; } catch (e) {}
+    let k = kept();
+    if (k && (sessionStorage.getItem('apache_mc_ok') === t.slice(0, 16))) { tidy(k.role); if (k.needNid) open(false, true); return; }
     try {
-      const st = await call('GET', '/api/mystate');
-      if (st.mustChange) open(true); else sessionStorage.setItem('apache_mc_ok', t.slice(0, 16));
+      const st = await call('GET', '/api/mystate'); keep(st); tidy(st.role || (st.user && st.user.role));
+      if (st.mustChange) open(true); else { sessionStorage.setItem('apache_mc_ok', t.slice(0, 16)); if (st.needNid) open(false, true); }
     } catch (e) {}
+  }
+  // v45: من غير تكرار — المدير عنده «الإعدادات» (فيها حسابه)، وأي حد تاني عنده «حسابي» بس
+  let ROLE = '';
+  function tidy(role) {
+    ROLE = role || ''; if (!ROLE) return;
+    const sb = document.querySelector('#sidebar, .sidebar'); if (!sb) return;
+    if (ROLE === 'admin') { sb.querySelectorAll('.acct-link').forEach(a => a.remove()); return; }
+    navItem();
+    if (!/\/(hr|fin|recruit)\//.test(location.pathname)) {   // إعدادات التشغيل = حسابي بس لغير المدير
+      document.querySelectorAll('a.nav-item[href="./settings.html"], a.ni[href="./settings.html"], .icon-btn[onclick*="settings.html"]').forEach(a => { a.style.display = 'none'; a.classList.add('acct-dup'); });
+    }
   }
   // «حسابي» في القائمة الجانبية لكل نظام
   function navItem() {
-    const sb = document.querySelector('#sidebar, .sidebar'); if (!sb || sb.querySelector('.acct-link')) return;
+    const sb = document.querySelector('#sidebar, .sidebar'); if (!sb || sb.querySelector('.acct-link') || !ROLE || ROLE === 'admin') return;
     const a = document.createElement('a'); a.href = '#'; a.className = (sb.querySelector('a.ni') && !sb.querySelector('a.nav-item') ? 'ni' : 'nav-item') + ' v-ok acct-link';
-    a.innerHTML = '<i class="fas fa-user-lock"></i><span>حسابي (اليوزر والباسورد)</span>';
+    a.innerHTML = '<i class="fas fa-user-lock"></i><span>حسابي</span>';
     a.onclick = e => { e.preventDefault(); open(false); };
     const out = sb.querySelector('a[onclick*="logout"], a[href*="logout"], #logoutBtn, .logout');
     out && out.parentElement === sb ? sb.insertBefore(a, out) : (sb.querySelector('nav') || sb).appendChild(a);
   }
-  window.ApacheAccount = { open, welcomeText, hashPw, SITE };
-  const go = () => { check(); navItem(); setTimeout(navItem, 1500); };
+  window.ApacheAccount = { open, welcomeText, hashPw, SITE, bioRow };
+  const go = () => { check(); setTimeout(() => tidy(ROLE), 1500); };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
 })();
