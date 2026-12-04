@@ -278,6 +278,13 @@ html.is-viewer .nav-item:not(.v-ok),html.is-viewer .nav-label{display:none}
 .perm-box b{color:var(--apache-yellow)}
 .scope-box{border:1px solid rgba(16,185,129,.3);background:rgba(16,185,129,.05);border-radius:14px;padding:14px;margin-bottom:16px}
 .filter-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.rn-t{width:100%;border-collapse:collapse;font-size:.74rem}.rn-t th{position:sticky;top:0;background:#151515;color:var(--text-muted);font-weight:800;padding:7px 6px;text-align:right}.rn-t td{padding:7px 6px;border-top:1px solid var(--apache-border);word-break:break-all}
+.xr-box{border:1px solid var(--apache-border);border-radius:14px;padding:12px;margin:0 0 14px;background:rgba(255,255,255,.015)}
+.xr-h{font-weight:900;font-size:.85rem;margin-bottom:10px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.xr-h i{color:var(--apache-yellow)}.xr-h small{color:#888;font-weight:600;font-size:.7rem}
+.xr-btns{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.xr-btns button{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:right;background:#0e0e0e;border:1px solid var(--apache-border);border-radius:12px;padding:10px 12px;color:#ddd;font:inherit;cursor:pointer;transition:border-color .15s}
+.xr-btns button:hover{border-color:var(--apache-yellow)}.xr-btns button i{color:var(--apache-yellow);font-size:1rem}.xr-btns button b{font-size:.82rem}.xr-btns button small{color:#888;font-size:.66rem;line-height:1.5}
+@media(max-width:760px){.xr-btns{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .filter-row .fb{padding:6px 14px;border-radius:20px;border:1px solid var(--apache-border);font-size:.74rem;font-weight:800;color:#aaa;cursor:pointer}
 .filter-row .fb.on{border-color:var(--apache-yellow);color:var(--apache-yellow);background:rgba(255,199,44,.08)}
 .audit-list{display:flex;flex-direction:column;gap:8px;margin-top:12px;max-height:620px;overflow:auto}
@@ -407,6 +414,7 @@ html.is-viewer .nav-item:not(.v-ok),html.is-viewer .nav-label{display:none}
     <section class="pane" id="pane-users"><div class="card">
       <div class="card-head"><div><h3><span class="bar"></span> إدارة المستخدمين والصلاحيات</h3><p>إضافة وتعديل وحذف من يمكنهم الدخول للنظام — الصلاحيات في إيد مدير النظام بس</p></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-ghost" onclick="openBulk()"><i class="fas fa-users-gear"></i> حساب لكل جهة</button>
+        <button class="btn btn-ghost" onclick="openRenew()" title="اسم المستخدم = الاسم الأول والتاني@apache.com — والباسورد = رقم الموبايل"><i class="fas fa-arrows-rotate"></i> يوزر وباسورد جديد للكل</button>
         <button class="btn btn-primary" onclick="openAdd()"><i class="fas fa-user-plus"></i> إضافة مستخدم</button></div></div>
       <details class="perm-box st-box" open>
         <summary><i class="fas fa-sitemap"></i> هيكلة الصلاحيات (مين يشوف إيه ويعدّل في إيه)</summary>
@@ -416,7 +424,7 @@ html.is-viewer .nav-item:not(.v-ok),html.is-viewer .nav-label{display:none}
             <tr><td><b><i class="fas fa-user-shield"></i> مدير النظام</b><small>هو بس اللي بيتحكم</small></td><td class="e">تعديل</td><td class="e">تعديل</td><td class="e">تعديل + الإعدادات</td><td class="e">تعديل</td><td class="e">تعديل</td><td class="e">✔ كله (الحسابات، الصلاحيات، السجل، النسخ الاحتياطي، إعادة الضبط)</td></tr>
             <tr><td><b><i class="fas fa-pen-to-square"></i> محرر النظام</b><small>رئيس الشركة ونائب رئيس مجلس الإدارة</small></td><td class="e">تعديل</td><td class="e">تعديل</td><td class="e">تعديل</td><td class="e">تعديل</td><td class="e">تعديل</td><td class="n">✘ ممنوع</td></tr>
             <tr><td><b><i class="fas fa-sliders"></i> مخصص</b><small>بمسمى وظيفي (مدير مخازن، محاسب...)</small></td><td class="c">حسب اختيارك</td><td class="c">حسب اختيارك</td><td class="v">صفحته بس (مشاهدة)</td><td class="c">حسب اختيارك</td><td class="c">حسب اختيارك</td><td class="n">✘ ممنوع</td></tr>
-            <tr><td><b><i class="fas fa-eye"></i> مشرف / مدير مقر / مكتب 4PL</b><small>حساب جهة</small></td><td class="v">عرض (تعييناته بس)</td><td class="v">عرض (جهته بس)</td><td class="v">صفحته بس لو موظف</td><td class="n">✘ (تقدر تفتحه يدوي)</td><td class="n">✘</td><td class="n">✘</td></tr>
+            <tr><td><b><i class="fas fa-eye"></i> مشرف / مدير مقر / مكتب 4PL</b><small>حساب جهة</small></td><td class="v">عرض (تعييناته بس)</td><td class="v">عرض (جهته بس)</td><td class="v">صفحته بس لو موظف</td><td class="v">المشرف: حركاته هو بس (مشاهدة)</td><td class="n">✘</td><td class="n">✘</td></tr>
             <tr><td><b><i class="fas fa-eye"></i> المتابعة / مسؤول تشغيل / أداء</b><small>حساب جهة</small></td><td class="n">✘</td><td class="v">عرض (جهته بس)</td><td class="v">صفحته بس (مشاهدة)</td><td class="n">✘</td><td class="n">✘</td><td class="n">✘</td></tr>
             <tr><td><b><i class="fas fa-bullhorn"></i> مسؤول التسويق / المسوّق</b><small>حساب استقطاب</small></td><td class="e">حسب دوره</td><td class="n">✘</td><td class="v">صفحته بس (مشاهدة)</td><td class="n">✘</td><td class="n">✘</td><td class="n">✘</td></tr>
             <tr><td><b><i class="fas fa-clipboard-check"></i> مسؤول التحضير / التواصل</b><small>حساب استقطاب</small></td><td class="e">حسب دوره</td><td class="n">✘</td><td class="n">✘</td><td class="n">✘</td><td class="n">✘</td><td class="n">✘</td></tr>
@@ -425,8 +433,17 @@ html.is-viewer .nav-item:not(.v-ok),html.is-viewer .nav-label{display:none}
         <div class="hint" style="margin-top:8px"><i class="fas fa-circle-info"></i> «صفحته بس» = حضوره وانصرافه وأداءه، ومحتاج الحساب يكون مربوط بموظف في الموارد البشرية (بيتربط لوحده لو المتابعة/المسوّق مربوطين بموظف، أو اختاره من تعديل الحساب).
           وتقدر تقفل أي نظام لأي حساب من «الأنظمة اللي تظهرله» في تعديل الحساب. كل ده متأمّن من السيرفر نفسه. والكل بيشوف الشات و«فريق العمل».</div>
       </details>
+      <div class="xr-box">
+        <div class="xr-h"><i class="fas fa-user-gear"></i> يوزرز بصلاحيات أخرى <small>دوس على الوظيفة وهتفتحلك إضافة حساب جاهز بصلاحياتها</small></div>
+        <div class="xr-btns">
+          <button type="button" onclick="addXRole(0)"><i class="fas fa-scale-balanced"></i><b>مدير حسابات</b><small>الإيرادات والمصروفات + الأرباح والخسائر + الإعدادات</small></button>
+          <button type="button" onclick="addXRole(1)"><i class="fas fa-pen-to-square"></i><b>محرر حسابات</b><small>يسجّل إيرادات ومصروفات بس</small></button>
+          <button type="button" onclick="addXRole(2)"><i class="fas fa-warehouse"></i><b>مدير مخزون</b><small>الحركات + الأصناف والأسعار + المسح</small></button>
+          <button type="button" onclick="addXRole(3)"><i class="fas fa-box-open"></i><b>محرر مخزون</b><small>يضيف حركات بس</small></button>
+        </div>
+      </div>
       <div class="filter-row" id="userFilter">
-        <span class="fb on" data-r="">الكل</span><span class="fb" data-r="admin">مدير النظام</span><span class="fb" data-r="user">محرر النظام</span><span class="fb" data-r="viewer">حساب جهة</span><span class="fb" data-r="custom">مخصص</span><span class="fb" data-r="recruit">الاستقطاب</span>
+        <span class="fb on" data-r="">الكل</span><span class="fb" data-r="admin">مدير النظام</span><span class="fb" data-r="user">محرر النظام</span><span class="fb" data-r="viewer">حساب جهة</span><span class="fb" data-r="custom">صلاحيات أخرى (مخصص)</span><span class="fb" data-r="recruit">الاستقطاب</span>
       </div>
       <div class="users-grid" id="usersList"></div>
     </div></section>
@@ -530,9 +547,9 @@ html.is-viewer .nav-item:not(.v-ok),html.is-viewer .nav-label{display:none}
   <form class="modal-box" id="addUserForm" onsubmit="addUser(event)" style="max-width:540px">
     <h4><i class="fas fa-user-plus" style="color:var(--apache-yellow)" id="uModalIc"></i> <span id="uModalTitle">إضافة مستخدم جديد</span></h4>
     <div class="field"><label>الاسم الكامل</label><div class="input-wrap"><input type="text" id="newFullName" class="input-field"><i class="fas fa-signature input-icon"></i></div></div>
-    <div class="field"><label>اسم المستخدم</label><div class="input-wrap"><input type="text" id="newUsername" class="input-field ltr" required autocomplete="off"><i class="fas fa-user input-icon"></i></div></div>
-    <div class="field"><label>الرقم القومي (14 رقم) <span id="nidOpt" style="color:#777;font-weight:600"></span></label><div class="input-wrap"><input type="text" id="newNid" class="input-field ltr" maxlength="14" inputmode="numeric"><i class="fas fa-id-card input-icon"></i></div></div>
-    <div class="field"><label>رقم الموبايل (واتساب) <span style="color:#777;font-weight:600">اختياري</span></label><div class="input-wrap"><input type="tel" id="newPhone" class="input-field ltr" maxlength="16" inputmode="tel" placeholder="01xxxxxxxxx"><i class="fab fa-whatsapp input-icon"></i></div></div>
+    <div class="field"><label>اسم المستخدم <span style="color:#777;font-weight:600">(بيتعمل لوحده: الاسم الأول والتاني@apache.com)</span></label><div class="input-wrap"><input type="text" id="newUsername" class="input-field ltr" required autocomplete="off" oninput="this.dataset.manual=1"><i class="fas fa-user input-icon"></i></div></div>
+    <div class="field"><label>الرقم القومي (14 رقم) <span id="nidOpt" style="color:#777;font-weight:600">اختياري</span></label><div class="input-wrap"><input type="text" id="newNid" class="input-field ltr" maxlength="14" inputmode="numeric"><i class="fas fa-id-card input-icon"></i></div></div>
+    <div class="field"><label>رقم الموبايل (واتساب) <span style="color:#777;font-weight:600">= الباسورد المؤقت</span></label><div class="input-wrap"><input type="tel" id="newPhone" class="input-field ltr" maxlength="16" inputmode="tel" placeholder="01xxxxxxxxx"><i class="fab fa-whatsapp input-icon"></i></div></div>
     <div class="field"><label id="pwLbl">كلمة المرور (6 أحرف على الأقل)</label><div class="input-wrap"><input type="password" id="newPassword" class="input-field ltr pw" autocomplete="new-password"><i class="fas fa-lock input-icon"></i><i class="fas fa-eye eye" onclick="toggleEye(this)"></i></div></div>
     <div class="field"><label>المسمى الوظيفي <span style="color:#777;font-weight:600">بيظهر في فريق العمل والشات</span></label><div class="input-wrap"><input type="text" id="newPos" class="input-field" list="dlPos" maxlength="80" placeholder="مثلاً: مدير مخازن، محاسب، نائب رئيس مجلس الإدارة"><i class="fas fa-briefcase input-icon"></i></div>
       <datalist id="dlPos"></datalist></div>
@@ -651,6 +668,7 @@ function waNum(v) {
 }
 const showPhone = v => { const n = waNum(v); return /^20(1\d{9})$/.test(n) ? '0' + n.slice(2) : (n ? '+' + n : ''); };
 function waText(name, username, password) {
+  if (window.ApacheAccount) return ApacheAccount.welcomeText(name, username, password);   // v43: الرسالة الرسمية الموحّدة
   return `أهلاً يا ${name || username} 👋\n` +
     `مرحباً بيك في سيستم «إدارة شركة طلبات - شركة أباتشي».\n\n` +
     `👤 اسم المستخدم: ${username}\n🔑 كلمة المرور: ${password}\n🌐 رابط الدخول: ${SITE_URL}\n\n` +
@@ -919,6 +937,10 @@ async function openBulk() {
     const key = g.type + '|' + pk(g.type, g.names[0]), old = BULK.firstRun ? !(lastAcc ? (g.ts || 0) > lastAcc : true) : BULK.seen.has(key);
     return { ...g, key, old, title, person: g.person || '', phone: g.phone || '', username: un, pick: !old };
   }).sort((a, b) => (a.old - b.old) || Object.keys(BPFX).indexOf(a.type) - Object.keys(BPFX).indexOf(b.type) || (!!b.phone - !!a.phone) || (b.hasT - a.hasT) || a.title.localeCompare(b.title, 'ar'));
+  try {   // v43: اسم المستخدم = الاسم الأول والتاني@apache.com
+    const r = await AuthModule.call('POST', '/api/users/suggest', { names: BULK.items.map(x => x.person || x.title) });
+    (r.username || []).forEach((u, i) => { if (u && BULK.items[i]) BULK.items[i].username = u; });
+  } catch (e) {}
   const nPh = BULK.items.filter(x => x.phone).length;
   const nNew = BULK.items.filter(x => !x.old).length;
   $('bulkMsg').textContent = BULK.items.length ? `الجديد من آخر مرة: ${nNew} جهة (متعلّم عليهم لوحدهم). ` + `${BULK.items.length} جهة من غير حساب (${nPh} منهم متسجّل ليهم رقم موبايل). اللي كانوا موجودين قبل كده ومعملتلهمش حساب مش متعلّم عليهم (تقدر تعلّم عليهم بإيدك). شيل أو حط علامة براحتك، وتقدر تغيّر اسم المستخدم.` : 'كل الجهات ليها حسابات بالفعل.';
@@ -949,7 +971,7 @@ async function bulkCreate() {
   const pick = BULK.items.filter(x => x.pick && BULK.types.has(x.type));
   if (!pick.length || BULK.busy) return;
   BULK.busy = true; $('bulkGo').disabled = true;
-  pick.forEach(x => { x.password = genPass(); });
+  pick.forEach(x => { x.password = localPh(x.phone) || genPass(); });   // v43: الباسورد = رقم الموبايل (ولو مفيش رقم: باسورد عشوائي)
   try {
     const out = await AuthModule.call('POST', '/api/users/bulk', { users: pick.map(x => ({ username: x.username, fullName: x.person && x.person !== x.title ? x.person + ' — ' + x.title : x.title, password: x.password, phone: x.phone || '', scopeType: x.type, scopeName: x.names.join(' | ') })),
       onProgress: (i, n) => { $('bulkMsg').textContent = `جاري تشفير الباسوردات... ${i} من ${n}`; } });
@@ -1000,15 +1022,17 @@ const PERM_LIST = [['dashboard', 'لوحة التحكم', 'fa-gauge-high'], ['co
   // v41.1: الموارد البشرية للمدير ومحرري النظام بس — مش بتتدي لحساب مخصص
   // v41.1: إدارة المخازن (نظام مستقل)
   ['custody', 'المخزن والعهدة والأصناف', 'fa-boxes-stacked'],
+  ['whEd', 'المخزن: محرر بس (يضيف حركات — من غير الأصناف والأسعار والمسح)', 'fa-box-open'],
   // v40: نظام الحسابات (المصروفات + الإيرادات والعمولات + الخسائر + الأرباح والخسائر)
-  ['fin', 'الحسابات: المصروفات والإيرادات والأرباح', 'fa-scale-balanced']];
+  ['fin', 'الحسابات: المصروفات والإيرادات والأرباح', 'fa-scale-balanced'],
+  ['finEd', 'الحسابات: محرر بس (يسجّل — من غير الأرباح والخسائر والإعدادات)', 'fa-pen-to-square']];
 const HR_KEYS = ['hrEmp', 'hrPay', 'hrDoc', 'hrPol'];
 const PERM_LV = { v: 'عرض', e: 'تعديل' };
 // v41: الأقسام متقسمة على الأنظمة الأربعة، ولكل نظام زرار سريع (مش مسموح / عرض / تعديل للنظام كله)
 const PERM_SYS = { ops: ['إدارة تشغيل طلبات', '#FFC72C', ['dashboard', 'couriers', 'shifts', 'performance', 'targets', 'bookings', 'wallets']], rc: ['إدارة مرشحين طلبات', '#34d399', ['rcCand', 'rcPerf', 'rcCfg']],
-  wh: ['إدارة المخازن', '#fb923c', ['custody']], fin: ['إدارة الحسابات', '#93c5fd', ['fin']] };
+  wh: ['إدارة المخازن', '#fb923c', ['custody', 'whEd']], fin: ['إدارة الحسابات', '#93c5fd', ['fin', 'finEd']] };
 const SEC_HEAD = { dashboard: 'ops', rcCand: 'rc', custody: 'wh', fin: 'fin' };
-function permSys(sys, lv) { const cur = readPerms(); PERM_SYS[sys][2].forEach(k => { if (lv) cur[k] = lv; else delete cur[k]; }); buildPermsGrid(cur); sysDraw(); }
+function permSys(sys, lv) { const cur = readPerms(); PERM_SYS[sys][2].filter(k => !/Ed$/.test(k)).forEach(k => { if (lv) cur[k] = lv; else delete cur[k]; }); buildPermsGrid(cur); sysDraw(); }
 function buildPermsGrid(p) {
   p = p || {};
   $('permsGrid').innerHTML = PERM_LIST.map(([k, n, ic]) => (SEC_HEAD[k] ? `<div class="pg-sec" style="font-size:.72rem;font-weight:900;color:${PERM_SYS[SEC_HEAD[k]][1]};margin:8px 2px 0">${PERM_SYS[SEC_HEAD[k]][0]}<span class="q"><button type="button" onclick="permSys('${SEC_HEAD[k]}','')">مش مسموح</button><button type="button" onclick="permSys('${SEC_HEAD[k]}','v')">عرض الكل</button><button type="button" onclick="permSys('${SEC_HEAD[k]}','e')">تعديل الكل</button></span></div>` : '') + `<div class="pg-row"><div class="pg-n"><i class="fas ${ic}"></i>${n}</div><div class="pg-opts">
@@ -1019,8 +1043,8 @@ function buildPermsGrid(p) {
 function readPerms() { const o = {}; PERM_LIST.forEach(([k]) => { const r = document.querySelector(`input[name=pm_${k}]:checked`); if (r && r.value) o[k] = r.value; }); return o; }
 // v41: وظايف جاهزة: بتحط المسمى والصلاحيات مرة واحدة (وتقدر تعدّل بعدها)
 const POS_PRESETS = [
-  ['مدير مخازن', 'fa-boxes-stacked', { custody: 'e' }], ['أمين مخزن', 'fa-box', { custody: 'e' }],
-  ['محاسب', 'fa-scale-balanced', { fin: 'e' }],
+  ['مدير حسابات', 'fa-scale-balanced', { fin: 'e' }], ['محرر حسابات', 'fa-pen-to-square', { fin: 'e', finEd: 'e' }],
+  ['مدير مخزون', 'fa-warehouse', { custody: 'e' }], ['محرر مخزون', 'fa-box-open', { custody: 'e', whEd: 'e' }],
   ['مراجع الاستقطاب', 'fa-user-check', { rcCand: 'v', rcPerf: 'v' }], ['مدير تشغيل (عرض)', 'fa-eye', { dashboard: 'v', couriers: 'v', shifts: 'v', performance: 'v', targets: 'v', bookings: 'v', wallets: 'v' }],
   ['مسؤول السحبة', 'fa-file-arrow-up', { dashboard: 'v', shifts: 'e', couriers: 'v', performance: 'v' }]];
 const POS_SUGGEST = ['رئيس الشركة', 'نائب رئيس مجلس الإدارة', 'مدير عام', 'مدير تشغيل', 'مسؤول التسويق', 'مسوّق', 'مسؤول التحضير', 'مسؤول التواصل', 'موظف متابعة', 'مسؤول تشغيل', 'مسؤول أداء', 'مشرف', 'مدير مقر', 'مكتب 4PL'].concat(POS_PRESETS.map(x => x[0]));
@@ -1148,7 +1172,7 @@ function sysPossibleJS(role, p, st, sn, link) {
 function sysDefaultJS(role, p, st, sn, link) {
   const s = sysPossibleJS(role, p, st, sn, link);
   const noHr = (role === 'recruit' && (st === 'rcPrep' || st === 'rcComm')) || (role === 'viewer' && (RC_ENT_T.includes(st) || ['hub', 'zone', 'governorate'].includes(st)));
-  return s.filter(k => !(noHr && k === 'hr') && !(role === 'viewer' && k === 'wh'));
+  return s.filter(k => !(noHr && k === 'hr') && !(role === 'viewer' && k === 'wh' && st !== 'supervisor'));   // v43: المشرف بيشوف حركاته في المخزن
 }
 function sysArgs() {
   const role = curRole();
@@ -1187,10 +1211,50 @@ function roleChanged() {
 }
 function setRole(r) { document.querySelectorAll('input[name=role]').forEach(i => i.checked = i.value === r); roleChanged(); }
 
+
+/* ===== v43: اليوزر التلقائي + يوزرز بصلاحيات أخرى + يوزر وباسورد جديد للكل ===== */
+const localPh = v => { let d = String(v || '').replace(/\D/g, ''); if (/^201[0125]\d{8}$/.test(d)) d = d.slice(1); if (/^1[0125]\d{8}$/.test(d)) d = '0' + d; return /^01[0125]\d{8}$/.test(d) ? d : ''; };
+async function suggestUn() {
+  const nm = $('newFullName').value.trim(); if (!nm && !$('hrLink').value) return '';
+  try { return (await AuthModule.call('POST', '/api/users/suggest', { name: nm, hrLink: $('hrLink').value || '', exceptId: EDIT_ID || 0 })).username; } catch (e) { return ''; }
+}
+let UN_T = 0;
+function autoUn() { if (EDIT_ID || $('newUsername').dataset.manual) return; clearTimeout(UN_T); UN_T = setTimeout(async () => { const u = await suggestUn(); if (u && !$('newUsername').dataset.manual) $('newUsername').value = u; }, 450); }
+document.addEventListener('DOMContentLoaded', () => { ['newFullName', 'hrLink'].forEach(id => { const el = $(id); if (el) { el.addEventListener('input', autoUn); el.addEventListener('change', autoUn); } }); });
+const XROLES = [['مدير حسابات', { fin: 'e' }], ['محرر حسابات', { fin: 'e', finEd: 'e' }], ['مدير مخزون', { custody: 'e' }], ['محرر مخزون', { custody: 'e', whEd: 'e' }]];
+function addXRole(i) { openAdd(); setRole('custom'); const x = XROLES[i]; buildPermsGrid(x[1]); $('newPos').value = x[0]; sysDraw(); $('uModalTitle').textContent = 'إضافة ' + x[0]; }
+let RENEW = null;
+async function openRenew() {
+  let m = $('renewModal');
+  if (!m) { m = document.createElement('div'); m.id = 'renewModal'; m.className = 'modal'; m.onclick = e => { if (e.target === m) m.classList.remove('show'); }; document.body.appendChild(m); }
+  m.innerHTML = `<div class="modal-box" style="max-width:760px"><h4><i class="fas fa-arrows-rotate"></i> يوزر وباسورد جديد لكل الحسابات</h4>
+    <div class="hint" style="margin-bottom:10px">اسم المستخدم = <b>الاسم الأول والتاني@apache.com</b> (من الاسم الإنجليزي في الموارد البشرية لو موجود)، والباسورد = <b>رقم الموبايل المتسجل</b>. أول ما كل واحد يدخل هيظهرله تنبيه لازم يغيّر الباسورد. حسابات <b>مدير النظام</b> مش بتتغير.</div>
+    <div id="rnBody" class="hint">بجهّز القائمة...</div>
+    <div class="actions"><button class="btn btn-ghost" onclick="$('renewModal').classList.remove('show')">إلغاء</button><button class="btn btn-primary" id="rnGo" disabled><i class="fas fa-check"></i> طبّق على الكل</button></div></div>`;
+  m.classList.add('show');
+  try {
+    RENEW = (await AuthModule.call('GET', '/api/users/renew-plan')).list; RENEW.sort((a, b) => (b.ok ? 1 : 0) - (a.ok ? 1 : 0));
+    const ok = RENEW.filter(x => x.ok), bad = RENEW.filter(x => !x.ok);
+    $('rnBody').innerHTML = `<div style="margin-bottom:8px"><b>${ok.length}</b> حساب هيتغير${bad.length ? ` — و <b style="color:#f87171">${bad.length}</b> مفيش ليهم رقم موبايل (هيفضلوا زي ما هما — ضيفلهم رقم وجرّب تاني)` : ''}</div>
+      <div style="max-height:46vh;overflow:auto"><table class="rn-t"><thead><tr><th>الاسم</th><th>اليوزر الحالي</th><th>اليوزر الجديد</th><th>الباسورد</th></tr></thead><tbody>
+      ${RENEW.map(x => `<tr style="${x.ok ? '' : 'opacity:.5'}"><td>${esc(x.name)}<br><small style="color:#888">${esc(x.role)}</small></td><td dir="ltr"><small>${esc(x.old)}</small></td><td dir="ltr"><b>${esc(x.username)}</b></td><td dir="ltr">${x.ok ? esc(x.phone) : '<small style="color:#f87171">' + esc(x.why) + '</small>'}</td></tr>`).join('')}</tbody></table></div>`;
+    $('rnGo').disabled = !ok.length;
+    $('rnGo').onclick = async () => {
+      if (!confirm(`هيتغير اليوزر والباسورد لـ ${ok.length} حساب، وكل واحد هيدخل باليوزر الجديد ورقم موبايله. تأكيد؟`)) return;
+      $('rnGo').disabled = true;
+      try {
+        const list = [];
+        for (let i = 0; i < ok.length; i++) { const x = ok[i]; $('rnGo').innerHTML = `<i class="fas fa-spinner fa-spin"></i> ${i + 1} / ${ok.length}`; list.push({ id: x.id, username: x.username, passHash: await ApacheAccount.hashPw(x.phone), passPlain: x.phone }); }
+        const r = await AuthModule.call('POST', '/api/users/renew', { list });
+        showToast(`اتغير ${r.done} حساب ✓ — ابعتلهم رسايل الواتساب من كروت المستخدمين`); m.classList.remove('show'); loadUsers();
+      } catch (e) { showToast(e.message, 'error'); $('rnGo').disabled = false; $('rnGo').innerHTML = '<i class="fas fa-check"></i> طبّق على الكل'; }
+    };
+  } catch (e) { $('rnBody').textContent = e.message; }
+}
 function openAdd() {
   EDIT_ID = null; EDIT_U = null; SYS_SEL = null; $('addUserForm').reset(); $('roleField').style.display = ''; drawPresets(); buildPermsGrid({}); setRole('user'); loadPeople();
   $('uModalTitle').textContent = 'إضافة مستخدم جديد'; $('uModalIc').className = 'fas fa-user-plus';
-  $('pwLbl').textContent = 'كلمة المرور (6 أحرف على الأقل)'; $('nidOpt').textContent = '';
+  $('pwLbl').textContent = 'كلمة المرور (سيبها فاضية = رقم الموبايل، وهيتطلب منه يغيّرها أول ما يدخل)'; $('nidOpt').textContent = 'اختياري'; delete $('newUsername').dataset.manual;
   $('uSaveBtn').innerHTML = '<i class="fas fa-check"></i> إضافة';
   $('addModal').classList.add('show'); setTimeout(() => $('newFullName').focus(), 50);
 }
@@ -1230,10 +1294,12 @@ async function addUser(e) {
       await AuthModule.call('PUT', '/api/users/' + EDIT_ID, body);
       showToast('تم حفظ التعديلات');
     } else {
-      if ((role === 'viewer' || role === 'custom') && !body.nationalId) delete body.nationalId;      // حساب جهة: الرقم القومي اختياري (الباسورد بيتغيّر من المدير)
+      if (!body.nationalId) delete body.nationalId;      // v43: الرقم القومي اختياري
       else if (!/^\d{14}$/.test(body.nationalId)) return showToast('الرقم القومي يجب أن يكون 14 رقماً', 'error');
+      if (!body.username) body.username = await suggestUn();
+      if (!body.password) { const lp = localPh($('newPhone').value); if (!lp) return showToast('اكتب رقم الموبايل (هيبقى الباسورد المؤقت) أو اكتب باسورد', 'error'); body.password = lp; }
       await AuthModule.call('POST', '/api/users', body);
-      showToast('تمت إضافة المستخدم');
+      showToast('تمت إضافة المستخدم — الباسورد المؤقت: ' + body.password);
     }
     closeModals(); loadUsers();
   } catch (err) { showToast(err.message, 'error'); }

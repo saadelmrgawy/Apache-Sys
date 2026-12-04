@@ -58,7 +58,7 @@
   function badges() {
     const n = S.unread, t = n > 99 ? '99+' : String(n);
     document.querySelectorAll('.chat-badge').forEach(b => { b.hidden = !n; b.textContent = t; });
-    document.querySelectorAll('.app-nav a[href$="chat.html"]').forEach(a => { if (n) a.setAttribute('data-n', t); else a.removeAttribute('data-n'); });
+    document.querySelectorAll('.app-nav a[href*="chat.html"]').forEach(a => { if (n) a.setAttribute('data-n', t); else a.removeAttribute('data-n'); });
     const base = document.title.replace(/^\(\d+\+?\) /, '');
     document.title = n ? '(' + t + ') ' + base : base;
     try { if (navigator.setAppBadge) n ? navigator.setAppBadge(n) : navigator.clearAppBadge(); } catch (e) { }
@@ -266,7 +266,7 @@
     window.addEventListener('online', () => { if (!NATIVE) { backoff = 1000; connect(); } });
   }
   // شريط الموبايل بيتبني من جديد أحياناً: نرجّع العداد
-  new MutationObserver(() => { const a = document.querySelector('.app-nav a[href$="chat.html"]'); if (a && S.unread && !a.hasAttribute('data-n')) badges(); })
+  new MutationObserver(() => { const a = document.querySelector('.app-nav a[href*="chat.html"]'); if (a && S.unread && !a.hasAttribute('data-n')) badges(); })
     .observe(document.documentElement, { childList: true, subtree: true });
   document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', start) : start();
 

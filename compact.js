@@ -226,10 +226,13 @@
   // ---------- v23: اسم المطور تحت كل صفحة ----------
   const DEV = 'Eng_Saad_Elmrjawi', DEV_TEL = '+201001190450';
   function credit() {
-    if (document.querySelector('.dev-credit')) return;
+    // v43: مرة واحدة بس في كل صفحة — نشيل أي نسخة تانية (فوتر قديم أو متكرر)
+    document.querySelectorAll('.foot,footer span.dev-credit').forEach(f => { if (/Elmrjawi/.test(f.textContent) && f.id !== 'devCredit') f.remove(); });
+    const ex = [...document.querySelectorAll('.dev-credit:not(.loader-credit)')];
+    if (ex.length) { ex.slice(1).forEach(x => x.remove()); return; }
     document.querySelectorAll('footer span, .footer span').forEach(s => { if (/الإصدار/.test(s.textContent)) s.textContent = 'الإصدار 38'; });
     const d = document.createElement('div');
-    d.className = 'dev-credit';
+    d.className = 'dev-credit'; d.id = 'devCredit';
     d.innerHTML = `<i class="fas fa-code"></i><span>تصميم وتطوير</span><b dir="ltr">${DEV}</b><span>·</span><a href="tel:${DEV_TEL}" dir="ltr">${DEV_TEL}</a>`;
     const lf = document.getElementById('loginForm');
     const host = document.querySelector('.main') || (lf && lf.parentElement) || document.body;
@@ -259,7 +262,12 @@
   if (tb) tb.appendChild(n); else { n.classList.add('fx'); document.body.appendChild(n); }
 
   }
-  const ready = () => { build(); setupInstall(); credit(); if (document.getElementById('sidebar') || !document.getElementById('loginForm')) apNav(); };
+  // v43: «حسابي» + تغيير الباسورد الإجباري أول دخول (ملف واحد لكل الأنظمة)
+  function acct() { if (window.ApacheAccount || document.getElementById('acctJs')) return; const s = document.createElement('script'); s.id = 'acctJs'; s.src = (window.APP_BASE || './') + 'acct.js?v=43'; document.head.appendChild(s); }
+  // v43: رابط المحادثات بيفضل جوه النظام اللي انت فيه (chat.html?sys=...)
+  function curSys() { const p = location.pathname.toLowerCase(); if (window.APP_CHAT_SYS) return window.APP_CHAT_SYS; if (/\/hr\//.test(p)) return 'hr'; if (/\/fin\//.test(p)) return 'fin'; if (/\/recruit\//.test(p)) return 'rc'; if (/custody\.html$/.test(p)) return 'wh'; return 'ops'; }
+  function chatLinks() { const sy = curSys(); document.querySelectorAll('a[href]').forEach(a => { const h = a.getAttribute('href'); if (/(^|\/)chat\.html(\?(?!sys=)[^#]*)?$/.test(h) && !/[?&]sys=/.test(h)) a.setAttribute('href', h + (h.indexOf('?') < 0 ? '?' : '&') + 'sys=' + sy); }); }
+  const ready = () => { build(); setupInstall(); credit(); acct(); chatLinks(); setTimeout(chatLinks, 1200); setTimeout(chatLinks, 3500); if (document.getElementById('sidebar') || !document.getElementById('loginForm')) apNav(); };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ready); else ready();
 })();
 

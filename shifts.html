@@ -350,6 +350,10 @@ td.dim.ph{font-size:.72rem}
 </style>
 <link rel="stylesheet" href="compact.css">
 <script src="compact.js" defer></script>
+<style>/* v43: «تنبيهات تانية»: جدولين جنب بعض على الكمبيوتر، وكل جدول في صف لوحده على الموبايل */
+.al-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:14px}
+@media(max-width:900px){.al-grid{grid-template-columns:minmax(0,1fr)!important}.al-grid>.panel{min-width:0}.al-grid .an-head{flex-wrap:wrap;gap:6px}}
+</style>
 </head>
 <body>
 
@@ -475,7 +479,7 @@ td.dim.ph{font-size:.72rem}
 
     <!-- التنبيهات -->
     <div class="sec-head"><h3><i class="fas fa-bell"></i> تنبيهات تانية</h3><span>أول 8 في كل قائمة — اضغط على المندوب لتفاصيله يوم بيوم</span></div>
-    <div class="grid2" style="grid-template-columns:repeat(2,1fr)">
+    <div class="grid2 al-grid">
       <section class="panel"><div class="an-head"><h3><i class="fas fa-user-slash"></i> أكتر غياب عن الشيفتات</h3></div><div class="al-list" id="alNoShow"></div>
         <div class="explain"><i class="fas fa-circle-info"></i>حجز شيفت ومنزلش ومعتذرش.</div></section>
       <section class="panel"><div class="an-head"><h3><i class="fas fa-hourglass-half"></i> أقل التزام بالساعات</h3></div><div class="al-list" id="alCommit"></div>

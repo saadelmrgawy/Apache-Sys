@@ -318,3 +318,19 @@ table.t td.nm,table.t td.wrap{white-space:normal!important}
   .mpct{display:inline-block;margin-inline-start:6px;font-size:.66rem;font-weight:800;padding:1px 7px;border-radius:12px;background:#1a1a1a;color:#ccc}
   .mpct.g{color:var(--green)}.mpct.r{color:var(--apache-red-light)}.mpct.y{color:var(--apache-yellow)}
 }
+
+/* v43: محرر المخزون — من غير الأصناف والأسعار والمسح */
+html.wh-ed [data-wt=items],html.wh-ed .tab[data-t=items],html.wh-ed #t-items,html.wh-ed td .ic-btn.del{display:none!important}
+/* v43: المشرف (مشاهد) بيشوف حركاته بس — من غير رصيد المخزن */
+html.is-viewer .wh-t[data-wt=stock],html.is-viewer .tab[data-t=stock]{display:none!important}
+
+/* v43: قوائم الاختيار في «حركة جديدة» (القطعة والمقاس والحالة) بنفس تصميم باقي الخانات */
+.mv-line{align-items:center;flex-wrap:wrap}
+.mv-line select,.mv-line input{background:rgba(0,0,0,.6);border:1.5px solid var(--apache-border);padding:9px 12px;border-radius:10px;color:#fff;font:inherit;font-size:.84rem;min-height:40px;min-width:0}
+.mv-line select:focus,.mv-line input:focus{border-color:var(--apache-yellow);outline:none}
+.mv-line .l-cat{flex:1.6 1 150px}.mv-line .l-size{flex:1 1 90px}.mv-line .l-qty{flex:0 1 80px;max-width:90px}.mv-line .l-cond{flex:0 1 100px;max-width:110px}
+.f select,.mv-line select{-webkit-appearance:none;appearance:none;cursor:pointer;padding-left:30px;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24'%3E%3Cpath fill='%23FFC72C' d='M7 10l5 5 5-5z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:left 10px center;background-size:14px}
+.f select option,.mv-line select option{background:#141414;color:#fff}
+.mv-line .ic-btn.del{flex:none;width:34px;height:34px}
+@media(max-width:560px){.mv-line .l-cat{flex-basis:100%}.mv-line .l-size,.mv-line .l-qty,.mv-line .l-cond{flex:1 1 30%;max-width:none}}

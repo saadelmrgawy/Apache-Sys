@@ -400,6 +400,32 @@ body{overflow:hidden}
   foot.insertAdjacentHTML('beforebegin', h);
   const sm = sb.querySelector('.sidebar-brand small'); if (sm) sm.textContent = 'نظام الاستقطاب — شركة أباتشي';
 })();
+/* v43: المحادثات جوه كل نظام — chat.html?sys=hr|fin|wh|rc|ops بيفضل بقايمة النظام اللي جاي منه (من غير ما ينقلك للتشغيل) */
+(function () {
+  let sys = new URLSearchParams(location.search).get('sys') || '';
+  try { if (sys) sessionStorage.setItem('apache_chat_sys', sys); else sys = sessionStorage.getItem('apache_chat_sys') || ''; } catch (e) {}
+  let u = null; try { u = (JSON.parse(sessionStorage.getItem('apache_hr_session')) || {}).user; } catch (e) {}
+  if (!u || !sys || sys === 'ops' || !(u.role === 'admin' || (u.systems || []).includes(sys))) return;
+  const self = sys === 'hr' && (u.role === 'emp' || u.hrSelf);
+  const N = {
+    hr: ['نظام الموارد البشرية', self ? [['hr/me.html', 'fa-id-card', 'صفحتي']] : [['hr/dashboard.html', 'fa-chart-pie', 'الرئيسية'], ['hr/employees.html', 'fa-users', 'الموظفين'], ['hr/payroll.html', 'fa-money-check-dollar', 'المرتبات'], ['hr/performance.html', 'fa-ranking-star', 'الأداء'], ['hr/policies.html', 'fa-book', 'السياسات'], ['hr/reports.html', 'fa-file-lines', 'التقارير'], ['hr/settings.html', 'fa-gear', 'الإعدادات']]],
+    fin: ['نظام الحسابات', [['fin/dashboard.html', 'fa-chart-pie', 'الأرباح والخسائر'], ['fin/income.html', 'fa-arrow-trend-up', 'الإيرادات والعمولات'], ['fin/expenses.html', 'fa-receipt', 'المصروفات']]],
+    wh: ['إدارة المخازن', [['custody.html#dash', 'fa-hand-holding-dollar', 'لوحة العهدة'], ['custody.html#stock', 'fa-warehouse', 'المخزن'], ['custody.html#moves', 'fa-right-left', 'الحركات']]],
+    rc: ['نظام الاستقطاب', [['recruit/home.html', 'fa-house', 'الرئيسية'], ['recruit/cands.html', 'fa-user-plus', 'المرشحين'], ['recruit/perf.html', 'fa-ranking-star', 'الأداء']]]
+  }[sys];
+  if (!N) return;
+  const L = N[1].concat([['chat.html?sys=' + sys, 'fa-comments', 'المحادثات'], ['team.html', 'fa-address-card', 'فريق العمل']]);
+  window.APP_NAV_ITEMS = L.slice(0, 4).map(x => [x[0], x[1], x[2]]).concat(L.length > 5 ? [['chat.html?sys=' + sys, 'fa-comments', 'الشات']] : []);
+  window.APP_HOME = './' + N[1][0][0];
+  const sb = document.getElementById('sidebar');
+  sb.querySelectorAll('.nav-label, a.nav-item').forEach(x => x.remove());
+  const foot = sb.querySelector('.sidebar-foot');
+  foot.insertAdjacentHTML('beforebegin', '<div class="nav-label">' + N[0] + '</div>' + L.map(x => (/^chat\.html/.test(x[0]) ? '<a href="./' + x[0] + '" class="nav-item v-ok chat-link active"><i class="fas ' + x[1] + '"></i><span>' + x[2] + '</span><b class="chat-badge" hidden></b></a>' : '<a href="./' + x[0] + '" class="nav-item v-ok"><i class="fas ' + x[1] + '"></i><span>' + x[2] + '</span></a>')).join('')
+    + ((u.systems || []).length > 1 || u.role === 'admin' ? '<a href="./systems.html?pick=1" class="nav-item v-ok"><i class="fas fa-table-cells-large"></i><span>تبديل النظام</span></a>' : '')
+    + '<a href="./index.html" class="nav-item v-ok" onclick="logout(event)"><i class="fas fa-right-from-bracket"></i><span>تسجيل الخروج</span></a>');
+  const sm = sb.querySelector('.sidebar-brand small'); if (sm) sm.textContent = N[0] + ' — شركة أباتشي';
+  window.APP_CHAT_SYS = sys;
+})();
 </script>
 
 <!-- MAIN -->

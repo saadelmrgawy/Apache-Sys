@@ -34,6 +34,7 @@ const Ops = (() => {
         if ($('userRole')) $('userRole').textContent = AuthModule.roleLabel(ME.role) + (ME.role === 'viewer' && ME.scopeName ? ' — ' + ME.scopeName : '');
         if ($('avatarTxt')) $('avatarTxt').textContent = String(nm).trim().split(/\s+/).slice(0, 2).map(w => w[0] || '').join('');
         document.documentElement.classList.toggle('is-editor', ME.role === 'admin' || ME.role === 'user' || (ME.role === 'custom' && AuthModule.can(ME, AuthModule.PAGE_SEC[(location.pathname.split('/').pop() || '').toLowerCase()], 'e')));
+        document.documentElement.classList.toggle('wh-ed', ME.role === 'custom' && !!(ME.perms && ME.perms.whEd));   // v43: محرر مخزون: يضيف حركات بس
         return ME;
     }
     async function load(parts, extra) {
