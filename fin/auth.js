@@ -18,6 +18,8 @@ const AuthModule = (() => {
         return BOOTED;
     }
     const canEdit = () => !!(BOOTED && BOOTED.perms && BOOTED.perms.fin === 'e');
+    // v43: محرر حسابات = يسجّل إيرادات ومصروفات بس (من غير لوحة الأرباح والخسائر)
+    const finEd = () => !!(BOOTED && BOOTED.perms && BOOTED.perms.finEd);
     async function requireLogin() {
         let b;
         try { b = await load(); } catch (e) { alert(e.message); return null; }
@@ -26,6 +28,7 @@ const AuthModule = (() => {
     function ui(b) {
         const sb = document.querySelector('aside.sidebar'); if (!sb || sb.dataset.fin) return;
         sb.dataset.fin = '1';
+        if (finEd()) { sb.querySelectorAll('a[href*="dashboard.html"]').forEach(a => a.remove()); document.querySelectorAll('.app-nav a[href*="dashboard.html"]').forEach(a => a.remove()); }
         const ref = sb.querySelector('a.ni,a.nav-item'), cls = ref ? ref.className.replace(/\bactive\b/, '').trim() : 'ni';
         const out = [...sb.querySelectorAll('a[href]')].find(a => /index\.html$/.test(a.getAttribute('href')));
         const add = (href, ic, txt) => { const a = document.createElement('a'); a.href = href; a.className = cls; a.innerHTML = `<i class="fas ${ic}"></i><span>${txt}</span>`; if (out) out.parentNode.insertBefore(a, out); else sb.appendChild(a); };
@@ -40,8 +43,8 @@ const AuthModule = (() => {
             const main = document.querySelector('.main'); if (main) main.insertBefore(bn, main.firstChild);
         }
         const ft = document.querySelector('footer.footer, .foot');
-        if (ft && !ft.querySelector('.dev-credit')) { const s = document.createElement('span'); s.className = 'dev-credit'; s.textContent = 'تطوير: Eng_Saad_Elmrjawi — +201001190450'; ft.appendChild(s); }
+        // v43: حقوق المطوّر بتتحط مرة واحدة من compact.js
     }
-    load().then(b => { if (!b) return; const go = () => ui(b); if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go(); }).catch(() => {});
+    load().then(b => { if (!b) return; if (finEd() && /dashboard\.html$/.test(location.pathname)) { location.replace('./income.html'); return; } const go = () => ui(b); if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go(); }).catch(() => {});
     return { logout, requireLogin, call, canEdit };
 })();

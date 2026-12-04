@@ -79,7 +79,7 @@ const AuthModule = (() => {
         }
         // حقوق المطوّر
         const ft = document.querySelector('footer.footer');
-        if (ft && !ft.querySelector('.dev-credit')) { const s = document.createElement('span'); s.className = 'dev-credit'; s.textContent = 'تطوير: Eng_Saad_Elmrjawi — +201001190450'; s.style.direction = 'rtl'; ft.appendChild(s); }
+        // v43: حقوق المطوّر بتتحط مرة واحدة من compact.js
     }
     function boot() {
         load().then(b => {

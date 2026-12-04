@@ -444,7 +444,9 @@ async function eaMake(hids) {
   const used = new Set(); EA.acc.forEach(a => used.add(String(a.username).toLowerCase()));
   try { (await AuthModule.call('GET', '/api/hr/accounts')).accounts.forEach(a => used.add(String(a.username).toLowerCase())); } catch (e) {}
   const make = [];
-  for (const h of hids) { const p = EA.people.find(x => x.hid === h); if (!p) continue; const pw = Store.randomPass(8); make.push({ hid: h, username: eaUser(p, used), passHash: await Store.hashSecret(pw), passPlain: pw }); $('eaMsg').textContent = `جاري التجهيز ${make.length} / ${hids.length}...`; }
+  let sug = []; try { sug = (await AuthModule.call('POST', '/api/users/suggest', { links: hids })).username || []; } catch (e) {}   // v43: الاسم الأول والتاني@apache.com
+  const lph = v => { let d = String(v || '').replace(/\D/g, ''); if (/^201[0125]\d{8}$/.test(d)) d = d.slice(1); if (/^1[0125]\d{8}$/.test(d)) d = '0' + d; return /^01[0125]\d{8}$/.test(d) ? d : ''; };
+  for (let i = 0; i < hids.length; i++) { const h = hids[i], p = EA.people.find(x => x.hid === h); if (!p) continue; const pw = lph(p.phone) || Store.randomPass(8); make.push({ hid: h, username: sug[i] || eaUser(p, used), passHash: await Store.hashSecret(pw), passPlain: pw }); $('eaMsg').textContent = `جاري التجهيز ${make.length} / ${hids.length}...`; }
   if (!make.length) return;
   try {
     const r = await AuthModule.call('POST', '/api/hr/accounts', { make });
@@ -469,7 +471,8 @@ async function eaDel(id) {
   try { await AuthModule.call('POST', '/api/hr/accounts', { del: [id] }); showToast('اتمسح الحساب'); } catch (e) { showToast(e.message, 'error'); }
   eaLoad();
 }
-const eaText = (p, a) => `أهلاً ${p.name} 👋\nده حسابك على سيستم أباتشي، تشوف منه حضورك وانصرافك وأداءك:\n${location.origin}/\nاسم المستخدم: ${a.username}\nكلمة المرور: ${a.pw}`;
+const eaText = (p, a) => window.ApacheAccount ? ApacheAccount.welcomeText(p.name, a.username, a.pw) : eaText0(p, a);
+const eaText0 = (p, a) => `أهلاً ${p.name} 👋\nده حسابك على سيستم أباتشي، تشوف منه حضورك وانصرافك وأداءك:\n${location.origin}/\nاسم المستخدم: ${a.username}\nكلمة المرور: ${a.pw}`;
 function eaWa(hid) {
   const r = eaRows().find(x => x.p.hid === hid); if (!r || !r.a) return;
   let ph = String(r.p.phone || r.a.phone || '').replace(/\D/g, ''); if (/^01\d{9}$/.test(ph)) ph = '2' + ph;
