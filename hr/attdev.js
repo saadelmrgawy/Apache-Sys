@@ -1,7 +1,7 @@
-/* v45 — قراءة ملف جهاز البصمة (حضور وانصراف) مباشرة:
+/* v45.4 — قراءة ملف جهاز البصمة (حضور وانصراف) مباشرة:
    أعمدة الجهاز: Name · Date · Timetable · On duty · Off duty · Clock In · Clock Out · Absent · Work Time · Department
    كل صف بيتاخد زي ما هو: الحضور = Clock In والانصراف = Clock Out في نفس اليوم.
-   الأيام اللي مفيهاش أي بصمة: أول يوم في كل أسبوع (سبت → جمعة) = إجازة أسبوعية، والباقي = غياب بعذر (للمراجعة). */
+   v45.4: مفيش أي تعديل تلقائي — لا تصحيح ساعة ولا تخمين إجازات. الأيام اللي مفيهاش بصمة بتتعلّم devAbs والمستخدم يقرر. */
 (function (G) {
   const pad = n => String(n).padStart(2, '0');
   const dig = s => String(s == null ? '' : s).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).trim();
@@ -14,7 +14,6 @@
     const t = new Date(y, mo - 1, d); if (t.getMonth() !== mo - 1 || t.getDate() !== d) return '';
     return y + '-' + pad(mo) + '-' + pad(d);
   }
-  const wkKey = ds => { const [y, m, d] = ds.split('-').map(Number), x = new Date(y, m - 1, d); x.setDate(x.getDate() - ((x.getDay() + 1) % 7)); return x.getFullYear() + '-' + pad(x.getMonth() + 1) + '-' + pad(x.getDate()); };
 
   // صف العناوين بتاع الجهاز
   function head(h) {
@@ -24,34 +23,24 @@
       set('on', k === 'onduty'); set('off', k === 'offduty'); set('tt', k === 'timetable'); set('dep', k === 'department'); set('abs', k === 'absent'); });
     return m.name !== undefined && m.date !== undefined && m.cin !== undefined && m.cout !== undefined ? m : null;
   }
-  /* rows: كل صفوف الجدول (صف العناوين رقم hi). opt.fix = [{ds, min}] تصحيح ساعة الجهاز في يوم معيّن (مثلاً -60)
-     v45.3: نفس بصمات الجهاز بالظبط — كل صف بيومه، الحضور = Clock In والانصراف = Clock Out (مفيش نقل بصمات بين الأيام) */
-  function convert(rows, hi, H, opt) {
-    opt = opt || {};
-    const fix = {}; (opt.fix || []).forEach(f => { if (f && f.ds) fix[f.ds] = +f.min || 0; });
-    const out = [], info = { emps: 0, fixed: 0, odd: 0, wo: 0, ae: 0, p: 0 }, seen = new Set(), weekOff = {};
+  /* rows: كل صفوف الجدول (صف العناوين رقم hi). كل صف بيومه زي الملف بالظبط: الحضور = Clock In والانصراف = Clock Out */
+  function convert(rows, hi, H) {
+    const out = [], info = { emps: 0, odd: 0, abs: 0, p: 0 }, seen = new Set();
     rows.slice(hi + 1).forEach(r => {
       const g = k => H[k] === undefined ? '' : String(r[H[k]] == null ? '' : r[H[k]]).trim();
       const name = g('name').replace(/\s+/g, ' '), ds = ymd(g('date'));
       if (!name || !ds) return;
       if (!seen.has(name)) { seen.add(name); info.emps++; }
-      let ti = tmin(g('cin')), to = tmin(g('cout'));
-      const f = fix[ds], notes = [];
-      if (f && (ti != null || to != null)) {   // تصحيح ساعة الجهاز (التوقيت الصيفي/الشتوي) — على نفس اليوم
-        if (ti != null) { ti = (ti + f + 1440) % 1440; info.fixed++; }
-        if (to != null) { to = (to + f + 1440) % 1440; info.fixed++; }
-        notes.push('اتصلحت ساعة الجهاز (' + (f > 0 ? '+' : '') + f + ' دقيقة)');
-      }
+      const ti = tmin(g('cin')), to = tmin(g('cout')), notes = [];
       const o = { dateRaw: ds, ds, name, shift: '', shIn: '', shOut: '', absType: '', adv: '', ded: '', dedWhy: '', bonus: '', comm: '', ot: '', note: '' };
       if (ti != null || to != null) {
         o.status = 'حاضر'; o.in = { t: ti != null ? hm(ti) : '' }; o.out = { t: to != null ? hm(to) : '' };
         if (ti == null) notes.push('مفيش بصمة حضور'); if (to == null) notes.push('مفيش بصمة انصراف');
+        if (ti == null || to == null) info.odd++;
         info.p++;
       } else {
-        o.in = { t: '' }; o.out = { t: '' };
-        const wk = name + '|' + wkKey(ds);
-        if (!weekOff[wk]) { weekOff[wk] = ds; o.status = 'إجازة'; notes.unshift('إجازة أسبوعية — مبصمش'); info.wo++; }
-        else { o.status = 'غائب'; o.absType = 'بعذر'; notes.unshift('مبصمش — غياب (راجعه: بعذر ولا بخصم)'); info.ae++; }
+        o.status = 'غائب'; o.devAbs = true; o.in = { t: '' }; o.out = { t: '' };
+        notes.push('الجهاز: مبصمش'); info.abs++;
       }
       o.note = notes.join(' — ');
       out.push(o);

@@ -148,7 +148,7 @@ window.APP_NAV_ITEMS=[['dashboard.html','fa-chart-pie','الرئيسية'],['emp
 <script src="auth.js"></script>
 <script src="db.js"></script>
 <script src="paycore.js"></script>
-<script src="attdev.js?v=45"></script>
+<script src="attdev.js?v=454"></script>
 <script src="printkit.js"></script>
 <script>
 /* ================= أدوات ================= */
@@ -493,18 +493,19 @@ async function resetMonthAtt(){
   if(ok){DIRTY=false;toast('تمت إعادة ضبط حضور الشهر. سجّل الحضور من جديد');rAtt()}
 }
 async function saveDay(){
-  const rows=[...document.querySelectorAll('#p_att tr[data-e]')],upd=[];
+  const rows=[...document.querySelectorAll('#p_att tr[data-e]')],upd=[],rev=[];
   for(const tr of rows){
     if(tr.style.opacity)continue;
     const r=readRow(tr),name=tr.querySelector('b').textContent;
     if(r.st==='ae'&&!r.reason)return toast('اكتب سبب العذر للموظف: '+name,1);
     if(r.st==='ac'&&(!(r.amt>0)||!r.reason))return toast('حدد مبلغ الخصم وسببه للموظف: '+name,1);
     if(r.st==='p'&&r.in&&r.out&&r.in===r.out)return toast('وقت الحضور يساوي وقت الانصراف للموظف: '+name,1);
-    if(r.st==='p'&&r.in&&r.out){const S=shInfo(shiftById(r.sh));if(S.st+S.len<1440&&tm(r.out)<tm(r.in))return toast('وقت الانصراف قبل الحضور للموظف: '+name+' — راجع الأوقات',1)}
+    if(r.st==='p'&&r.in&&r.out){const S=shInfo(shiftById(r.sh));if(S.st+S.len<1440&&tm(r.out)<tm(r.in))rev.push(name)}
     if(LVT[r.st]){const ee=ALL.find(x=>String(x.id)===tr.dataset.e),w=leaveCheck(ee,ATTD,r.st);if(w.length&&!confirm('تنبيه للموظف '+name+':\n- '+w.join('\n- ')+'\n\nتسجّل الإجازة رغم كده؟'))return}
     if(r.st==='wo'){const wm=await woCheck(tr.dataset.e,[[ATTD,'wo']]);if(wm)return toast(name+': '+wm,1)}
     upd.push([tr.dataset.e,r]);
   }
+  if(rev.length&&!confirm('الانصراف قبل الحضور (أو بعد نص الليل) عند:\n- '+rev.join('\n- ')+'\n\nتحفظ زي ما هو؟'))return;
   const ok=await mutM(c=>{upd.forEach(([id,r])=>{
     const sh=(CFG.prof[id]||{}).shift||CFG.shifts[0].id,rec={st:r.st};
     if(r.sh!==sh)rec.sh=r.sh;if(r.reason)rec.reason=r.reason;
@@ -626,17 +627,18 @@ function monGo(b){
 }
 async function saveMon(){
   if(M.closed)return toast('الشهر مغلق. أعد فتحه من تبويب «مرتبات الشهر» للتعديل',1);
-  const e=ALL.find(x=>String(x.id)===MON_E),id=MON_E,upd=[];
+  const e=ALL.find(x=>String(x.id)===MON_E),id=MON_E,upd=[],rev=[];
   for(const tr of document.querySelectorAll('#monT tr[data-d]')){
     if(tr.style.opacity)continue;
     const r=readRow(tr),ds=tr.dataset.d,nm='يوم '+fd(ds);
     if(r.st==='ae'&&!r.reason)return toast('اكتب سبب العذر في '+nm,1);
     if(r.st==='ac'&&(!(r.amt>0)||!r.reason))return toast('حدد مبلغ الخصم وسببه في '+nm,1);
     if(r.st==='p'&&r.in&&r.out&&r.in===r.out)return toast('وقت الحضور يساوي وقت الانصراف في '+nm,1);
-    if(r.st==='p'&&r.in&&r.out){const S=shInfo(shiftById(r.sh));if(S.st+S.len<1440&&tm(r.out)<tm(r.in))return toast('وقت الانصراف قبل الحضور في '+nm+' — راجع الأوقات',1)}
+    if(r.st==='p'&&r.in&&r.out){const S=shInfo(shiftById(r.sh));if(S.st+S.len<1440&&tm(r.out)<tm(r.in))rev.push(nm)}
     if(typeof LVT!=='undefined'&&LVT[r.st]&&typeof leaveCheck==='function'){const w=leaveCheck(e,ds,r.st);if(w.length&&!confirm('تنبيه '+nm+':\n- '+w.join('\n- ')+'\n\nتسجّل الإجازة رغم كده؟'))return}
     upd.push([ds,r]);
   }
+  if(rev.length&&!confirm('الانصراف قبل الحضور (أو بعد نص الليل) في:\n- '+rev.join('\n- ')+'\n\nتحفظ زي ما هو؟'))return;
   const msg=await woCheck(id,upd.map(([ds,r])=>[ds,r.st]));if(msg)return toast(msg,1);
   const ok=await mutM(c=>{upd.forEach(([ds,r])=>{
     const sh=(CFG.prof[id]||{}).shift||CFG.shifts[0].id,rec={st:r.st};
@@ -1570,7 +1572,7 @@ $('lo').addEventListener('click',async e=>{e.preventDefault();await AuthModule.l
 
 /* ================= استيراد جدول الحضور (لصق من إكسل أو ملف CSV) =================
    بيقرأ الجدول، يربط الأسماء بالموظفين، يعرض معاينة، وبعد التأكيد يكتب الأيام في الحضور اليومي تلقائي. */
-const IMP={raw:[],nameMap:{},shMap:{},ov:{},o:{leave:'wo',replace:true,excuse:true,tx:true,issues:false},res:[],names:{},shKeys:{},stage:0,skipEmpty:0,fix:[],dev:null};
+const IMP={raw:[],nameMap:{},shMap:{},ov:{},o:{leave:'wo',devAbs:'skip',replace:true,excuse:true,tx:true,issues:false},res:[],names:{},shKeys:{},stage:0,skipEmpty:0,dev:null};
 const impDig=s=>String(s==null?'':s).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).trim();
 const impN=s=>nq(s).replace(/[()]/g,' ').replace(/\s+/g,' ').trim();
 const impNum=v=>{v=impDig(v).replace(/,/g,'');return /^\d+(\.\d+)?$/.test(v)?+v:0};
@@ -1622,7 +1624,7 @@ function impParse(text){
   let hi=-1,H={};
   for(let i=0;i<Math.min(rows.length,15);i++){const h=impHead(rows[i]);if(h.date!==undefined&&h.name!==undefined&&h.status!==undefined){hi=i;H=h;break}}
   if(hi<0&&window.AttDev){   /* v45: ملف جهاز البصمة زي ما هو (Name / Date / Clock In / Clock Out) */
-    for(let i=0;i<Math.min(rows.length,15);i++){const dh=AttDev.head(rows[i]);if(dh){const c=AttDev.convert(rows,i,dh,{fix:IMP.fix});return{raw:c.raw,empty:0,dev:c.info}}}
+    for(let i=0;i<Math.min(rows.length,15);i++){const dh=AttDev.head(rows[i]);if(dh){const c=AttDev.convert(rows,i,dh);return{raw:c.raw,empty:0,dev:c.info}}}
   }
   if(hi<0)return{err:'مش لاقي صف العناوين. لازم يكون فيه أعمدة: التاريخ، اسم الموظف، الحالة — أو ملف جهاز البصمة (Name, Date, Clock In, Clock Out)'};
   const g=(r,k)=>H[k]===undefined?'':String(r[H[k]]==null?'':r[H[k]]).trim();
@@ -1698,8 +1700,8 @@ function impResolve(){
     if(!m.e){x.skip='موظف غير معروف — اربطه من «ربط الأسماء»';return}
     const e=m.e;x.e=e;x.id=String(e.id);
     if(!gInfo(e,MONTH).dates.includes(r.ds)){x.skip='اليوم ده خارج فترة عمل الموظف';return}
-    const ov=IMP.ov[r.ln];let st=ov&&ov.st!==undefined?ov.st:impStatus(r);x.auto=impStatus(r);
-    if(st==='skip'){x.skip='متجاهل بواسطتك';return}
+    const ov=IMP.ov[r.ln],dv=r.devAbs?IMP.o.devAbs:null;let st=ov&&ov.st!==undefined?ov.st:(dv||impStatus(r));x.auto=dv||impStatus(r);
+    if(st==='skip'){x.skip=r.devAbs&&!(ov&&ov.st!==undefined)?'الجهاز: مبصمش — مش هيتسجل (اختار الحالة من القائمة لو عايز)':'متجاهل بواسطتك';x.devAbs=1;return}
     if(!st){x.skip='حالة غير معروفة «'+r.status+'» — اختر الحالة من القائمة';return}
     x.st=st;
     const profSh=(CFG.prof[e.id]||{}).shift||CFG.shifts[0].id;
@@ -1723,6 +1725,7 @@ function impResolve(){
       rec.in=ti;rec.out=to;
     }
     if(st==='ac'){const a=impNum(r.ded);if(!(a>0)){x.w.push('مفيش مبلغ خصم — اتحولت لغياب بخصم يوم');rec.st=x.st='ad'}else rec.amt=a;if(!note){note='غياب بخصم مبلغ محدد (مستورد من الجدول)'}}
+    if(r.devAbs&&st!=='p')note='الجهاز: مبصمش';
     if(st==='ae'&&!note){note='غياب بعذر بدون خصم (مستورد من الجدول)';x.w.push('مفيش سبب — استخدمنا سبب افتراضي')}
     if(note)rec.reason=note;
     x.rec=rec;
@@ -1761,15 +1764,13 @@ function impDraw(){
     back.style.display='none';go.style.display='none';
     b.innerHTML=`<div class="banner w">انسخ جدول الحضور كله من إكسل (بالعناوين) والصقه هنا، أو ارفع ملف CSV. هيتوزّع على الأيام لوحده بعد ما تراجع المعاينة. الشهر الحالي: <b>${esc(mLabel(MONTH))}</b> — الأيام من شهور تانية بتتجاهل.</div>
      <textarea id="impT" placeholder="الصق الجدول هنا…" spellcheck="false"></textarea>
-     <div class="row" style="margin-top:10px"><div class="f"><label>أو ملف CSV / إكسيل / ملف جهاز البصمة</label><input type="file" id="impF" accept=".csv,.tsv,.txt,.xls,.xlsx,text/plain,text/csv"></div>
-     <div class="f"><label>تصحيح ساعة الجهاز (لو اتغير التوقيت)</label><div style="display:flex;gap:6px"><input type="date" id="impFixD" min="${MONTH}-01" max="${MONTH}-31"><select id="impFixM"><option value="-60">الجهاز كان مزود ساعة</option><option value="60">الجهاز كان ناقص ساعة</option></select></div></div><button class="btn p" data-a="impParse"><i class="fas fa-magnifying-glass"></i> تحليل ومعاينة</button></div>`;
+     <div class="row" style="margin-top:10px"><div class="f"><label>أو ملف CSV / إكسيل / ملف جهاز البصمة</label><input type="file" id="impF" accept=".csv,.tsv,.txt,.xls,.xlsx,text/plain,text/csv"></div><button class="btn p" data-a="impParse"><i class="fas fa-magnifying-glass"></i> تحليل ومعاينة</button></div>`;
     return;
   }
   back.style.display='';impPrev();
 }
 function impParseGo(){
   const t=$('impT').value;if(!t.trim())return toast('الصق الجدول الأول',1);
-  const fd0=$('impFixD')&&$('impFixD').value,fm=$('impFixM')?+$('impFixM').value:0;IMP.fix=fd0&&fm?[{ds:fd0,min:fm}]:[];
   const p=impParse(t);if(p.err)return toast(p.err,1);
   if(!p.raw.length)return toast('مفيش صفوف فيها حالة (حاضر / إجازة / غائب)',1);
   IMP.raw=p.raw;IMP.skipEmpty=p.empty;IMP.dev=p.dev||null;IMP.nameMap={};IMP.shMap={};IMP.ov={};IMP.stage=1;impDraw();
@@ -1781,10 +1782,11 @@ function impPrev(){
   const chip=(t,c)=>`<span class="chip"${c?` style="color:${c};border-color:${c}"`:''}>${t}</span>`;
   let h='<div style="margin-bottom:10px">'+chip('هيتسجل: <b>'+ok.length+'</b> يوم','var(--green)')+chip('حضور '+cnt('p'))+chip('غياب بخصم '+(cnt('ad')+cnt('ac')))+chip('غياب بعذر '+cnt('ae'))+chip('إجازات '+ok.filter(x=>x.rec.st!=='p'&&x.rec.st!=='ad'&&x.rec.st!=='ac'&&x.rec.st!=='ae').length)
     +(rep?chip('هيستبدل '+rep+' سجل موجود','var(--y)'):'')+(nTx?chip('حركات مالية '+nTx):'')+(nW?chip('تنبيهات '+nW,'var(--y)'):'')+(sk.length?chip('متخطي '+sk.length,'var(--rl)'):'')+(IMP.skipEmpty?chip('صفوف بدون حالة '+IMP.skipEmpty+' (اتجاهلت)'):'')+'</div>'
-    +(IMP.dev?`<div class="banner w" style="margin-bottom:10px">ملف جهاز البصمة: الحضور والانصراف زي الجهاز بالظبط (كل يوم ببصماته)${IMP.dev.fixed?' — واتصلحت ساعة الجهاز في '+IMP.dev.fixed+' بصمة':''}. الأيام اللي مفيهاش بصمة: أول يوم في الأسبوع «إجازة أسبوعية» والباقي «غياب بعذر» — <b>راجع الغياب وغيّره لو بخصم</b>.</div>`:'');
+    +(IMP.dev?`<div class="banner w" style="margin-bottom:10px">ملف جهاز البصمة: كل يوم اتقرا زي الملف بالظبط (الحضور = Clock In والانصراف = Clock Out) — <b>من غير أي تعديل تلقائي</b>. الأيام اللي الجهاز بيقول مبصمش فيها (${IMP.dev.abs}) اختار هتتسجل إزاي من الخيارات تحت، وأي يوم تقدر تعدّله بعد الاستيراد من جدول الحضور.</div>`:'');
   /* خيارات */
   h+=`<div class="card"><h3>الخيارات</h3><div class="row">
     <div class="f"><label>«إجازة» في الجدول تتسجل</label><select id="impLeave">${Object.entries(ST).filter(([k])=>k!=='p'&&k!=='ad'&&k!=='ac').map(([k,v])=>`<option value="${k}"${IMP.o.leave===k?' selected':''}>${esc(v)}</option>`).join('')}</select></div>
+    ${IMP.dev?`<div class="f"><label>الأيام اللي الجهاز قال مبصمش فيها تتسجل</label><select id="impDevAbs">${[['skip','متتسجلش (هعدّلها يدوي)'],['ae',ST.ae],['ad',ST.ad],['wo',ST.wo]].map(([k,v])=>`<option value="${k}"${IMP.o.devAbs===k?' selected':''}>${esc(v)}</option>`).join('')}</select></div>`:''}
     <div class="f"><label>لو اليوم متسجل قبل كده</label><select id="impRep"><option value="1"${IMP.o.replace?' selected':''}>استبدله بالجدول</option><option value="0"${IMP.o.replace?'':' selected'}>سيبه زي ما هو</option></select></div>
     <label style="display:flex;gap:6px;align-items:center;font-size:.8rem;font-weight:700"><input type="checkbox" id="impEx"${IMP.o.excuse?' checked':''}> الحضور المتأخر اللي ملاحظته «إذن / اكسكيوز» يتحسب في الميعاد</label>
     <label style="display:flex;gap:6px;align-items:center;font-size:.8rem;font-weight:700"><input type="checkbox" id="impTx"${IMP.o.tx?' checked':''}> استيراد (سلفة / خصم / إضافة / عمولة) لو موجودة</label>
@@ -1806,7 +1808,7 @@ function impPrev(){
       return `<tr><td><b>${esc(v.label)}</b></td><td class="num">${esc(v.raw.shIn)} → ${esc(v.raw.shOut)}</td><td class="num">${v.n}</td><td><select class="impSh" data-k="${esc(k)}"><option value=""${cur?'':' selected'}>— شيفت الموظف الحالي —</option>${CFG.shifts.map(s=>`<option value="${esc(s.id)}"${s.id===cur?' selected':''}>${esc(s.n)} (${esc(s.start)}–${esc(s.end)})</option>`).join('')}</select></td></tr>`}).join('')+'</tbody></table></div></div>';
   }
   /* الجدول */
-  let rows=R.filter(x=>!IMP.o.issues||x.skip||x.w.length);const cap=700,more=rows.length-cap;rows=rows.slice(0,cap);
+  let rows=R.filter(x=>!IMP.o.issues||x.skip||x.w.length);const cap=1500,more=rows.length-cap;rows=rows.slice(0,cap);
   const stOpts=(sel)=>`<option value=""${sel?'':' selected'}>— اختر —</option>`+Object.entries(ST).map(([k,v])=>`<option value="${k}"${sel===k?' selected':''}>${esc(v)}</option>`).join('')+`<option value="skip"${sel==='skip'?' selected':''}>تجاهل الصف</option>`;
   h+=`<div class="sc"><table><thead><tr><th>سطر</th><th>التاريخ</th><th>الموظف</th><th>الحالة</th><th>الشيفت</th><th>دخول</th><th>خروج</th><th>ملاحظات / تنبيهات</th></tr></thead><tbody>`+
   rows.map(x=>{const r=x.r,cur=(IMP.ov[r.ln]&&IMP.ov[r.ln].st!==undefined)?IMP.ov[r.ln].st:(x.auto!==undefined?x.auto:impStatus(r)),ec=x.e?esc(x.e.nameAr):esc(r.name);
@@ -1824,9 +1826,32 @@ function impXlsLib(){
   _xlP=one('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js').catch(()=>one('../vendor/xlsx.full.min.js')).catch(()=>{_xlP=null;throw new Error('مقدرتش أحمّل مكتبة الإكسيل — اتأكد من النت')});
   return _xlP;
 }
+/* v45.4 — قراءة خلايا الإكسيل زي ما هي: التاريخ YYYY-MM-DD والوقت HH:MM (من غير أي تعديل) */
+function impSheetRows(XLSX,sh){
+  const ref=sh['!ref'];if(!ref)return[];
+  const R=XLSX.utils.decode_range(ref),p=n=>String(n).padStart(2,'0'),out=[];
+  for(let r=R.s.r;r<=R.e.r;r++){
+    const row=[];let any=false;
+    for(let c=R.s.c;c<=R.e.c;c++){
+      const cell=sh[XLSX.utils.encode_cell({r,c})];let v='';
+      if(cell&&cell.v!=null&&cell.v!==''){
+        if(cell.t==='b')v=cell.v?'TRUE':'';
+        else if(cell.t==='n'&&cell.z&&XLSX.SSF.is_date(cell.z)){
+          const s=cell.v,d=Math.floor(s),mins=Math.round((s-d)*1440);
+          if(d>=1){const t=new Date(Date.UTC(1899,11,30)+d*864e5);v=t.getUTCFullYear()+'-'+p(t.getUTCMonth()+1)+'-'+p(t.getUTCDate());if(mins%1440)v+=' '+p(Math.floor(mins/60)%24)+':'+p(mins%60)}
+          else v=p(Math.floor(mins/60)%24)+':'+p(mins%60);
+        }else if(cell.t==='d'){const t=cell.v;v=t.getFullYear()+'-'+p(t.getMonth()+1)+'-'+p(t.getDate())}
+        else v=String(cell.w!=null&&cell.t!=='n'?cell.w:cell.v);
+      }
+      v=v.replace(/[\t\r\n]+/g,' ').trim();if(v)any=true;row.push(v);
+    }
+    if(any)out.push(row.join('\t'));
+  }
+  return out;
+}
 async function impXls(f){
-  try{await impXlsLib();const wb=XLSX.read(await f.arrayBuffer(),{type:'array',raw:false});const sh=wb.Sheets[wb.SheetNames[0]];
-    $('impT').value=XLSX.utils.sheet_to_csv(sh,{FS:'\t',blankrows:false});toast('اتقرا الملف — دوس «تحليل ومعاينة»')}
+  try{await impXlsLib();const wb=XLSX.read(await f.arrayBuffer(),{type:'array',cellNF:true});const sh=wb.Sheets[wb.SheetNames[0]];
+    $('impT').value=impSheetRows(XLSX,sh).join('\n');toast('اتقرا الملف — دوس «تحليل ومعاينة»')}
   catch(e){toast(e.message||'مقدرتش أقرا الملف',1)}
 }
 async function impCommit(){
@@ -1864,6 +1889,7 @@ document.addEventListener('change',e=>{
   else if(t.classList.contains('impSh'))IMP.shMap[t.dataset.k]=t.value;
   else if(t.classList.contains('impRow')){IMP.ov[+t.dataset.ln]={st:t.value}}
   else if(t.id==='impLeave')IMP.o.leave=t.value;
+  else if(t.id==='impDevAbs')IMP.o.devAbs=t.value;
   else if(t.id==='impRep')IMP.o.replace=t.value==='1';
   else if(t.id==='impEx')IMP.o.excuse=t.checked;
   else if(t.id==='impTx')IMP.o.tx=t.checked;
