@@ -131,7 +131,9 @@ function dayInfo(r, sh, open, cfg) {
   const i = tm(r.in), x = tm(r.out);
   if (i != null) { const lm = norm(i - st); if (lm > (+cfg.lateT1 || 0)) o.late = lm; }
   if (x != null) { let oa = st + ((((x - st) % 1440) + 1440) % 1440); const ia = i != null ? st + norm(i - st) : null; if (ia != null) while (oa < ia) oa += 1440; o.early = Math.max(0, st + len - oa - (+cfg.graceOut || 0)); }
-  if (r.in && !r.out) o.noOut = 1;
+  const nd = (cfg.noOutDed ?? 0.5), ndT = nd === 0.5 ? 'نص يوم' : nd + ' يوم';
+  if (r.in && !r.out) { o.noOut = 1; if (nd) o.lbl = ['حضور بدون انصراف — خصم ' + ndT, '#f59e0b']; }
+  if (!r.in && r.out) { o.noIn = 1; if (nd) o.lbl = ['انصراف بدون حضور — خصم ' + ndT, '#f59e0b']; }
   return o;
 }
 function rAtt() {

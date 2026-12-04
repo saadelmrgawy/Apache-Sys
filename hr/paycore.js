@@ -123,7 +123,7 @@
 
     /* ================= الأجور والتأمين ================= */
     const DEF = {
-        div: 1.3, round: 10, lateT1: 15, lateT2: 30, lateT3: 60, graceOut: 0, insEmp: 11, insCo: 18.75, insMin: 0, insMax: 0, daysFix: 30, startMonth: '2026-10', otDay: 1.35, otNight: 1.7,
+        div: 1.3, round: 10, lateT1: 15, lateT2: 30, lateT3: 60, graceOut: 0, noOutDed: 0.5, insEmp: 11, insCo: 18.75, insMin: 0, insMax: 0, daysFix: 30, startMonth: '2026-10', otDay: 1.35, otNight: 1.7,
         allow: [{ n: 'بدل انتقال', p: 30 }, { n: 'بدل سكن', p: 30 }, { n: 'بدل طبيعة عمل', p: 20 }, { n: 'بدل غلاء معيشة', p: 20 }],
         // الشيفتات (الوقت 24 ساعة؛ العرض ص/م بيتحدد من المتصفح). ids ثابتة: s1 s2 s3 قديمة وs4 s5 s6 جديدة
         shifts: [

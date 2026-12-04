@@ -250,7 +250,10 @@ function dayCalc(r,S,daily,open){
   let warn=0,la0=0;/* نظام التأخير بالشرائح: حتى T1 دقيقة بدون خصم، حتى T2 ربع يوم، حتى T3 نص يوم، أكتر من T3 نص يوم + إنذار */
   if(inAbs!=null){const lm=inAbs-S.st,T1=CFG.lateT1??15,T2=CFG.lateT2??30,T3=CFG.lateT3??60;if(lm>T1){late=lm;la0=daily*(lm>T2?0.5:0.25);if(lm>T3)warn=1}}
   if(o!=null){let oa=S.st+((((o-S.st)%1440)+1440)%1440);if(inAbs!=null)while(oa<inAbs)oa+=1440;early=Math.max(0,enAbs-oa-CFG.graceOut)}
-  let la=r2(la0),ea=r2(early*mv);if(la>daily)la=r2(daily);if(la+ea>daily)ea=r2(Math.max(0,daily-la));
+  let la=r2(la0),ea=r2(early*mv);
+  const nod=(i==null)!==(o==null)?r2(daily*(CFG.noOutDed??0.5)):0;   /* v45: بصمة واحدة بس (حضور من غير انصراف أو العكس) = خصم نص يوم (من الإعدادات) */
+  if(nod&&o==null&&nod>ea)ea=nod;if(nod&&i==null&&nod>la)la=nod;
+  if(la>daily)la=r2(daily);if(la+ea>daily)ea=r2(Math.max(0,daily-la));
   return{ded:r2(la+ea),la,ea,late,early,warn,noOut:i!=null&&o==null,noIn:i==null&&o!=null};
 }
 /* حماية: لو بيانات موظف واحد تالفة، الصفحة كلها متقعش */
@@ -769,7 +772,7 @@ async function rRec(){
 }
 
 /* ================= إعدادات الحساب ================= */
-const NUMF=[['div','المقسوم عليه لأجر الاشتراك',0.01],['round','التقريب لأعلى (جنيه)',1],['lateT1','سماح التأخير — بدون خصم لحد (دقيقة)',1],['lateT2','خصم ربع يوم لحد (دقيقة)',1],['lateT3','خصم نص يوم لحد (دقيقة) — وبعدها نص يوم + إنذار',1],['graceOut','سماح الانصراف المبكر (دقيقة)',1],['insEmp','نسبة تأمين الموظف %',0.01],['insCo','نسبة تأمين الشركة %',0.01],['insMin','حد أدنى لأجر الاشتراك (0 = بدون)',1],['insMax','حد أقصى لأجر الاشتراك (0 = بدون)',1],['otDay','معامل الإضافي النهاري',0.01],['otNight','معامل الإضافي الليلي',0.01],['daysFix','قسمة اليوم على (0 = أيام الشهر بدون الجمعة)',1]];
+const NUMF=[['div','المقسوم عليه لأجر الاشتراك',0.01],['round','التقريب لأعلى (جنيه)',1],['lateT1','سماح التأخير — بدون خصم لحد (دقيقة)',1],['lateT2','خصم ربع يوم لحد (دقيقة)',1],['lateT3','خصم نص يوم لحد (دقيقة) — وبعدها نص يوم + إنذار',1],['graceOut','سماح الانصراف المبكر (دقيقة)',1],['noOutDed','خصم البصمة الناقصة — حضور من غير انصراف أو العكس (من اليوم: 0.5 = نص يوم، 0 = بدون)',0.25],['insEmp','نسبة تأمين الموظف %',0.01],['insCo','نسبة تأمين الشركة %',0.01],['insMin','حد أدنى لأجر الاشتراك (0 = بدون)',1],['insMax','حد أقصى لأجر الاشتراك (0 = بدون)',1],['otDay','معامل الإضافي النهاري',0.01],['otNight','معامل الإضافي الليلي',0.01],['daysFix','قسمة اليوم على (0 = أيام الشهر بدون الجمعة)',1]];
 function rSet(){
   SE={shifts:structuredClone(CFG.shifts),allow:structuredClone(CFG.allow)};drawSet();
 }
