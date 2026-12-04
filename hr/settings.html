@@ -2,10 +2,10 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
 <title>APACHE - الإعدادات</title>
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Orbitron:wght@600;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<link rel="stylesheet" href="../vendor/fonts/g.css">
+<link rel="stylesheet" href="../vendor/fa/css/all.min.css">
 <style>
 :root{
   --apache-yellow:#FFC72C;
@@ -414,9 +414,11 @@ async function eaLoad() {
   catch (e) { $('eaMsg').textContent = e.message; }
 }
 function eaRows() {
-  const by = {}; EA.acc.forEach(a => { by[a.hid] = a; });
+  // v44: الموظف اللي ليه حساب تاني (متابعة / مسوّق / ...) بيبان «ليه حساب» — مفيش حساب موظف مكرر
+  const by = {}, mains = {}; EA.acc.forEach(a => { if (a.main) { if (!mains[a.hid]) mains[a.hid] = a; } else by[a.hid] = a; });
+  Object.keys(mains).forEach(h => { if (by[h]) by[h] = Object.assign({}, by[h], { dup: mains[h] }); else by[h] = mains[h]; });
   const rows = EA.people.map(p => ({ p, a: by[p.hid] || null }));
-  EA.acc.forEach(a => { if (!EA.people.some(p => p.hid === a.hid)) rows.push({ p: { hid: a.hid, name: a.name || a.username, title: '(مش لاقي الموظف في الموارد البشرية)', phone: a.phone }, a }); });
+  Object.values(by).forEach(a => { if (!EA.people.some(p => p.hid === a.hid)) rows.push({ p: { hid: a.hid, name: a.name || a.username, title: '(مش لاقي الموظف في الموارد البشرية)', phone: a.phone }, a }); });
   return rows;
 }
 function eaRender() {
@@ -429,8 +431,8 @@ function eaRender() {
   $('eaList').innerHTML = rows.length ? `<table style="width:100%;border-collapse:collapse;font-size:.8rem"><thead><tr style="color:#8a8a8a;text-align:right"><th style="padding:8px">الموظف</th><th style="padding:8px">اليوزر</th><th style="padding:8px">الباسورد</th><th style="padding:8px"></th></tr></thead><tbody>${rows.map(r => `<tr style="border-top:1px solid #222">
     <td style="padding:8px"><b>${esc(r.p.name)}</b><div style="color:#8a8a8a;font-size:.7rem">${esc(r.p.title || '')} · النظام ${eaWs(r.p.hid)}</div></td>
     <td style="padding:8px;direction:ltr;text-align:right">${r.a ? esc(r.a.username) : '<span style="color:#666">—</span>'}</td>
-    <td style="padding:8px;direction:ltr;text-align:right;font-family:monospace">${r.a ? esc(r.a.pw || '•••') : ''}</td>
-    <td style="padding:8px;white-space:nowrap">${r.a ? `<button class="btn btn-ghost sm" title="ابعت على واتساب" onclick="eaWa('${esc(r.p.hid)}')"><i class="fab fa-whatsapp"></i></button> <button class="btn btn-ghost sm" title="باسورد جديد" onclick="eaReset(${r.a.id})"><i class="fas fa-key"></i></button> <button class="btn btn-ghost sm" title="مسح الحساب" onclick="eaDel(${r.a.id})"><i class="fas fa-trash"></i></button>`
+    <td style="padding:8px;direction:ltr;text-align:right;font-family:monospace">${r.a && r.a.main ? `<span style="direction:rtl;display:inline-block;font-family:inherit;color:#c4a5ff;font-size:.72rem">حسابه الأساسي: ${esc(r.a.role)}</span>` : r.a ? esc(r.a.pw || '•••') + (r.a.dup ? `<div style="direction:rtl;color:#fbbf24;font-family:inherit;font-size:.68rem">وليه كمان حساب ${esc(r.a.dup.role)} — هيتدمجوا</div>` : '') : ''}</td>
+    <td style="padding:8px;white-space:nowrap">${r.a && r.a.main ? `<a class="btn btn-ghost sm" href="../settings.html?sys=acc#users" title="بيتدار من إدارة الحسابات"><i class="fas fa-user-shield"></i> إدارة الحسابات</a>` : r.a ? `<button class="btn btn-ghost sm" title="ابعت على واتساب" onclick="eaWa('${esc(r.p.hid)}')"><i class="fab fa-whatsapp"></i></button> <button class="btn btn-ghost sm" title="باسورد جديد" onclick="eaReset(${r.a.id})"><i class="fas fa-key"></i></button> <button class="btn btn-ghost sm" title="مسح الحساب" onclick="eaDel(${r.a.id})"><i class="fas fa-trash"></i></button>`
       : `<button class="btn btn-primary sm" onclick="eaMake(['${esc(r.p.hid)}'])"><i class="fas fa-plus"></i> عمل حساب</button>`}</td></tr>`).join('')}</tbody></table>` : '<div class="hint">مفيش موظفين</div>';
 }
 function eaUser(p, used) {
@@ -443,6 +445,7 @@ function eaUser(p, used) {
 async function eaMake(hids) {
   const used = new Set(); EA.acc.forEach(a => used.add(String(a.username).toLowerCase()));
   try { (await AuthModule.call('GET', '/api/hr/accounts')).accounts.forEach(a => used.add(String(a.username).toLowerCase())); } catch (e) {}
+  hids = hids.filter(h => !EA.acc.some(a => a.hid === h));   // v44: اللي ليه حساب (موظف أو حساب تاني) ميتعملوش حساب تاني
   const make = [];
   let sug = []; try { sug = (await AuthModule.call('POST', '/api/users/suggest', { links: hids })).username || []; } catch (e) {}   // v43: الاسم الأول والتاني@apache.com
   const lph = v => { let d = String(v || '').replace(/\D/g, ''); if (/^201[0125]\d{8}$/.test(d)) d = d.slice(1); if (/^1[0125]\d{8}$/.test(d)) d = '0' + d; return /^01[0125]\d{8}$/.test(d) ? d : ''; };
@@ -450,7 +453,7 @@ async function eaMake(hids) {
   if (!make.length) return;
   try {
     const r = await AuthModule.call('POST', '/api/hr/accounts', { make });
-    showToast(`اتعمل ${r.made.length} حساب` + (r.skipped.length ? ` (${r.skipped.length} اتساب: ${r.skipped[0].why})` : ''));
+    showToast(`اتعمل ${r.made.length} حساب` + (r.linked ? ` · ${r.linked} ليهم حساب بالفعل واتربطوا بيه` : '') + (r.skipped.length - (r.linked || 0) > 0 ? ` (${r.skipped.length - (r.linked || 0)} اتساب: ${r.skipped.find(x => !/ليه حساب بالفعل \(/.test(x.why)).why})` : ''));
   } catch (e) { showToast(e.message, 'error'); }
   await eaLoad();
 }

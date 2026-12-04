@@ -79,6 +79,12 @@ alter table apache.report enable row level security;
 alter table apache.audit enable row level security;
 alter table apache.sessions enable row level security;
 alter table apache.fails enable row level security;
+create table if not exists apache.user_alias (uname text primary key, user_id integer not null, pass_hash text not null, pass_enc text not null default '',
+  from_id integer not null default 0, from_role text not null default '', created_at timestamptz not null default now());
+create index if not exists user_alias_uid_idx on apache.user_alias (user_id);
+alter table apache.user_alias enable row level security;
+create table if not exists apache.wallet_day (date date primary key, at timestamptz not null default now(), by text not null default '', file text not null default '', rows jsonb not null default '[]'::jsonb);
+alter table apache.wallet_day enable row level security;
 do $$ begin
   if exists (select 1 from pg_roles where rolname = 'anon') then
     execute 'revoke all on all tables in schema apache from anon, authenticated';
@@ -415,7 +421,7 @@ function chFields(x, y) {
   return ' [' + ks.slice(0, 4).map(function (k) { var f = x[k], t = y[k], sm = function (v) { return v == null || v === '' ? '—' : typeof v === 'object' ? '…' : String(v).slice(0, 30); }; return k + ': ' + sm(f) + ' ← ' + sm(t); }).join('، ') + (ks.length > 4 ? '، …' : '') + ']';
 }
 var OP_LBL = { 'POST /api/report/finish': 'رفع سحبة', 'POST /api/report/rebuild': 'إعادة حساب السحبة', 'POST /api/report/delete': 'مسح أيام من السحبة', 'POST /api/mt/fix': 'تصحيح التارجت',
-  'POST /api/ops/moves': 'العهدة: حركة تسليم/استلام', 'POST /api/ops/items': 'المخزن: تعديل الأصناف', 'POST /api/ops/wallet': 'المحافظ الإلكترونية', 'POST /api/org/rename': 'تغيير اسم جهة',
+  'POST /api/ops/moves': 'العهدة: حركة تسليم/استلام', 'POST /api/ops/items': 'المخزن: تعديل الأصناف', 'POST /api/ops/wallet': 'المحافظ الإلكترونية', 'POST /api/ops/wallet-del': 'المحافظ الإلكترونية: مسح سحبة يوم', 'POST /api/org/rename': 'تغيير اسم جهة',
   'POST /api/rc/add': 'الاستقطاب: إضافة مرشح', 'POST /api/rc/edit': 'الاستقطاب: تعديل مرشح', 'POST /api/rc/act': 'الاستقطاب: تحريك مرشح', 'POST /api/rc/staff': 'الاستقطاب: السجلات',
   'POST /api/rc/settings': 'الاستقطاب: الإعدادات', 'POST /api/rc/targets': 'الاستقطاب: التارجت', 'POST /api/rc/link': 'ربط مستجد بإيدي طلبات', 'POST /api/restore': 'استعادة نسخة احتياطية',
   'GET /api/backup': 'تنزيل نسخة احتياطية', 'POST /api/team/photo': 'فريق العمل: الصورة الشخصية', 'POST /api/team/info': 'فريق العمل: البروفايل' };
@@ -434,7 +440,7 @@ function opSum(d) {
 function opLog(sys, action, det) { try { auditAdd([[new Date().toISOString(), AUDIT_BY || '—', action, '', '', JSON.stringify(det || {}).slice(0, 6000), sys]]); } catch (e) {} }
 // بعد كل طلب كتابة ناجح (في الطلبات اللي معندهاش تسجيل خاص)
 function opAfter(key, path, data) {
-  if (!S || S.opDone || OP_SKIP[key] || /^\/api\/(users|chat)\//.test(path) || /^GET /.test(key) && key !== 'GET /api/backup') return;
+  if (!S || S.opDone || OP_SKIP[key] || /^\/api\/(users|chat|acc)\//.test(path) || /^GET /.test(key) && key !== 'GET /api/backup') return;
   if (!AUDIT_BY) return;
   var det = Object.assign(opSum(data), S.opNote || {});
   opLog(sysOfKey(key, path) || 'sys', OP_LBL[key] || key.replace(/^POST |^PUT |^DELETE /, ''), det);
@@ -486,7 +492,7 @@ async function teamRoute(me, key, d) {
 }
 
 var RESET_WORD = 'امسح كل حاجة';
-var SERVER_VER = 41;   // الصفحات بتتأكد إن السيرفر متحدّث قبل العمليات المهمة
+var SERVER_VER = 44;   // الصفحات بتتأكد إن السيرفر متحدّث قبل العمليات المهمة
 async function systemReset(me, d) {
   var nw = function (s) { return String(s || '').replace(/[ةه]/g, 'ه').replace(/[أإآ]/g, 'ا').replace(/\s+/g, ' ').trim(); };   // «حاجه» = «حاجة»
   if (nw(d.confirm) !== nw(RESET_WORD)) fail('اكتب «' + RESET_WORD + '» عشان تأكد');
@@ -494,6 +500,7 @@ async function systemReset(me, d) {
   names.forEach(function (n) { deleteCollection(n); });
   await S.db`delete from apache.report`;
   await S.db`delete from apache.rc_cand`;   // v38: مرشحين الاستقطاب
+  await S.db`delete from apache.wallet_day`;   // v44: سحبات المحافظ بالأيام
   names.concat(['report', 'couriers', 'reportCouriers', 'dailyHours', 'orgUnits', MT_NAME, 'fleetSettings', 'supervisorFleet', 'hubTargets']).forEach(bump);
   var nu = 0;
   if (d.users) {
@@ -635,7 +642,7 @@ function customAllow(me, key, path) {
   var method = key.split(' ')[0];
   if (key === 'POST /api/ops/items') return P.custody === 'e' && !P.whEd;   // v43: الأصناف والأسعار لمدير المخزون بس
   if (key === 'POST /api/ops/moves') return P.custody === 'e';
-  if (key === 'POST /api/ops/wallet') return P.wallets === 'e';
+  if (key === 'POST /api/ops/wallet' || key === 'POST /api/ops/wallet-del') return P.wallets === 'e';
   if (key === 'GET /api/hrperf') return true;   // v41: بيتحدد جوه (صلاحية موارد بشرية أو صفحته هو)
   if (key === 'GET /api/rc/newcomers') return !!P.couriers;      // v38: المستجدين من الاستقطاب
   if (key === 'POST /api/rc/link') return P.couriers === 'e';
@@ -693,7 +700,7 @@ async function route(req, meIn) {
   if (me.role === 'viewer' && !VIEWER_ROUTES[key] && !/^\/api\/team(\/|$)/.test(path)) fail('الحساب ده للمشاهدة فقط: مسموح له يشوف التارجت والمحقق بتاعه بس');
   if (me.role === 'recruit' && !RC_BASIC[key] && !/^\/api\/(rc|team)\//.test(path) && path !== '/api/team') fail('الحساب ده لنظام الاستقطاب بس');
   if (me.role === 'emp' && !EMP_ROUTES[key] && !/^\/api\/team(\/|$)/.test(path)) fail('حساب الموظف للمشاهدة بس: حضورك وانصرافك وأداءك');
-  CUR_KEY = key; CUR_PATH = path;
+  CUR_KEY = key; CUR_PATH = path; CUR_TOKEN = String(req.token || '');
   if (/^\/api\/team(\/|$)/.test(path)) return teamRoute(me, key, data);   // v41: فريق العمل (لكل الحسابات)
   if (me.role === 'custom' && !CUSTOM_BASIC[key] && !customAllow(me, key, path)) fail('مش مسموحلك بالقسم ده — اطلب من المدير يزوّد صلاحيتك');
   if (me.role !== 'admin') {   // v41: المدير قافل النظام ده للحساب
@@ -720,6 +727,7 @@ async function route(req, meIn) {
   if (key === 'GET /api/users/renew-plan') { requireAdmin(me); return renewPlan(me, data); }
   if (key === 'POST /api/users/renew') { requireAdmin(me); AUDIT_HOW = 'يوزر وباسورد جديد تلقائي (الاسم@apache.com + رقم الموبايل)'; return withLock(function () { return renewUsers(me, data); }); }
   if (key === 'POST /api/users/suggest') { requireAdmin(me); return { username: await suggestUser(data) }; }
+  if (/^\/api\/acc\//.test(path)) return accRoute(me, key, data);   // v44: إدارة الحسابات والصلاحيات (المدير بس)
   if (path === '/api/users' || path === '/api/users/bulk' || /^\/api\/users\/\d+$/.test(path)) {
     requireAdmin(me);
     if (key === 'GET /api/users') {
@@ -742,6 +750,7 @@ async function route(req, meIn) {
   if (key === 'POST /api/ops/moves') { requireEditor(me); return opsMoves(me, data); }
   if (key === 'POST /api/ops/items') { requireEditor(me); return opsItems(data); }
   if (key === 'POST /api/ops/wallet') { requireEditor(me); return opsWallet(me, data); }
+  if (key === 'POST /api/ops/wallet-del') { requireEditor(me); return opsWalletDel(me, data); }
 
   // ---- التارجت الشهري ----
   if (key === 'GET /api/hrperf') return hrPerfRoute(me, data);
@@ -854,10 +863,12 @@ function initAdmin(d) {
 }
 
 // الهاش بيتحسب في المتصفح (PBKDF2) بنفس السولت المخزّن — السيرفر بيقارن بس
-function loginSalt(d) {
+async function loginSalt(d) {
   var username = String(d.username || '').trim();
   var u = readUsers().filter(function (x) { return same(x.username, username); })[0];
   if (u) return { salt: u.passHash.split(':')[0] };
+  var al = await aliasFind(S.db, username);   // v44: اسم دخول قديم من حساب اتدمج
+  if (al && readUsers().some(function (x) { return x.id === al.userId; })) return { salt: al.passHash.split(':')[0] };
   var p = props(), secret = p.getProperty('SECRET');
   if (!secret) { secret = randomUUID(); p.setProperty('SECRET', secret); }
   return { salt: sha(username.toLowerCase() + secret).slice(0, 32) };   // سولت وهمي ثابت (عشان مانفضحش وجود المستخدم)
@@ -868,6 +879,10 @@ async function login(d) {
   await checkLock(k);
   var u = readUsers().filter(function (x) { return same(x.username, username); })[0];
   var stored = u ? u.passHash.split(':')[1] : '';
+  if (!u) {   // v44: اسم الدخول ده كان لحساب اتدمج في حساب تاني — بيدخل على الحساب الموحّد بنفس الباسورد القديم
+    var al = await aliasFind(S.db, username), au = al && readUsers().find(function (x) { return x.id === al.userId; });
+    if (au) { u = au; stored = al.passHash.split(':')[1] || ''; }
+  }
   if (u && stored && d.proof && safeEq(d.proof, stored)) {
     await clearFail(k);
     AUDIT_BY = (u.fullName ? u.fullName + ' — ' : '') + u.username; opLog('login', 'تسجيل دخول', {});   // v41
@@ -1106,10 +1121,227 @@ function editUser(me, id, d) {
   return { success: true };
 }
 
-function delUser(me, id) {
+async function delUser(me, id) {
   if (id === me.id) fail('لا يمكنك حذف حسابك الحالي');
-  writeUsers(readUsers().filter(function (u) { return u.id !== id; }));
+  var us = readUsers(), x = us.find(function (u) { return u.id === id; });
+  if (!x) fail('المستخدم مش موجود');
+  if (x.role === 'admin' && us.filter(function (u) { return u.role === 'admin'; }).length < 2) fail('لازم يفضل مدير نظام واحد على الأقل');
+  writeUsers(us.filter(function (u) { return u.id !== id; }));
+  // v44: الحذف بيقفل كل الأجهزة المفتوحة بالحساب ده، وأسماء الدخول القديمة بتاعته، وإشعاراته
+  await S.db`delete from apache.sessions where user_id = ${id}`;
+  await S.db`delete from apache.user_alias where user_id = ${id}`;
+  await S.db`delete from chat.push where user_id = ${id}`;
   return { success: true };
+}
+
+/* ================= v44: دمج الحسابات المكررة + نظام «إدارة الحسابات والصلاحيات» (المدير بس) =================
+   الفكرة: كل شخص ليه حساب واحد بس. لو حد ليه حساب «موظف» (الموارد البشرية) وحساب تاني (متابعة / مسوّق / مخصص ...)،
+   حساب الموظف بيتدمج في الحساب التاني: الحساب التاني بيتربط بالموظف (فبيشوف صفحته في الموارد البشرية من نفس الحساب)،
+   والأجهزة اللي فاتحة بالحساب القديم بتفضل فاتحة، والشات والصورة بيتنقلوا، و«اسم الدخول والباسورد القديمين» بيفضلوا شغالين
+   كاسم دخول إضافي لنفس الحساب (مفيش أي باسورد بيتغير). */
+var ROLE_RANK = { admin: 6, user: 5, custom: 4, viewer: 3, recruit: 2, emp: 1 };
+function pkey(s) { return String(s == null ? '' : s).toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/[ً-ْـ]/g, '').replace(/[^؀-ۿa-z0-9]+/g, ''); }
+var ACC_EMPS = { ver: '', val: null };
+async function accEmps() {   // كل موظفين الموارد البشرية (النظامين): الاسم والتليفون والرقم القومي — بيتخزن لحد ما الموظفين يتغيروا
+  var vr = (await sql`select ws, ver from apache.hr_kv where name = 'employees' order by ws`).map(function (r) { return r.ws + r.ver; }).join('|');
+  if (ACC_EMPS.val && ACC_EMPS.ver === vr) return ACC_EMPS.val;
+  var out = {};
+  for (var w = 0; w < 2; w++) {
+    var ws = ['a', 'b'][w], l = await hrRead(sql, ws, 'employees');
+    (Array.isArray(l) ? l : []).forEach(function (e) {
+      if (!isPlain(e) || e.id == null) return;
+      var nm = String(e.nameAr || e.name || '').trim(); if (!nm) return;
+      out[ws + ':' + e.id] = { hid: ws + ':' + e.id, name: nm, phone: cleanPhone(e.phone), nid: /^\d{14}$/.test(String(e.nationalId || '')) ? String(e.nationalId) : '', left: hrLeft(e) };
+    });
+  }
+  ACC_EMPS = { ver: vr, val: out };
+  return out;
+}
+// الحساب ده تبع أنهي موظف؟ (strong = أكيد: ربط / رقم قومي / موبايل + نفس الاسم ، weak = نفس الاسم بس)
+function accPerson(u, E, idx) {
+  var l = hrLinkSnap(u);
+  if (l) return { hid: l, by: 'link', strong: true };
+  if (u.role === 'admin' && !u.nationalId && !u.phone) return null;
+  var nid = /^\d{14}$/.test(String(u.nationalId || '')) ? String(u.nationalId) : '';
+  if (nid && idx.nid[nid] && idx.nid[nid].length === 1) return { hid: idx.nid[nid][0], by: 'nid', strong: true };
+  var nk = pkey(u.fullName), ph = cleanPhone(u.phone);
+  if (ph.length >= 12 && idx.ph[ph] && idx.ph[ph].length === 1 && nk && pkey(E[idx.ph[ph][0]].name) === nk) return { hid: idx.ph[ph][0], by: 'phone', strong: true };
+  if (nk && nk.length >= 6 && idx.nm[nk] && idx.nm[nk].length === 1) return { hid: idx.nm[nk][0], by: 'name', strong: false };
+  return null;
+}
+var ACC_BY_LBL = { link: 'مربوط بنفس الموظف', nid: 'نفس الرقم القومي', phone: 'نفس الموبايل والاسم', name: 'نفس الاسم بس (اتأكد بنفسك)' };
+function accIndex(E) {
+  var idx = { nid: {}, ph: {}, nm: {} }, add = function (m, k, v) { if (!k) return; (m[k] = m[k] || []).push(v); };
+  Object.keys(E).forEach(function (h) { var e = E[h]; add(idx.nid, e.nid, h); if (e.phone.length >= 12) add(idx.ph, e.phone, h); add(idx.nm, pkey(e.name), h); });
+  return idx;
+}
+function accLite(u) { return { id: u.id, username: u.username, name: u.fullName || u.username, role: u.role, roleTxt: roleTxt(u), position: u.position || '', createdAt: u.createdAt || '' }; }
+// المجموعات المكررة: كل موظف عنده أكتر من حساب
+function accDupes(E) {
+  var idx = accIndex(E), by = {}, users = readUsers();
+  users.forEach(function (u) {
+    var p = accPerson(u, E, idx); if (!p) return;
+    (by[p.hid] = by[p.hid] || []).push({ u: u, by: p.by, strong: p.strong });
+  });
+  var groups = [];
+  Object.keys(by).forEach(function (hid) {
+    var l = by[hid]; if (l.length < 2) return;
+    l.sort(function (a, b) { return (ROLE_RANK[b.u.role] || 0) - (ROLE_RANK[a.u.role] || 0) || (a.u.role === 'emp' ? 1 : 0) - (b.u.role === 'emp' ? 1 : 0) || a.u.id - b.u.id; });
+    var keep = l[0], emps = l.slice(1).filter(function (x) { return x.u.role === 'emp'; }), others = l.slice(1).filter(function (x) { return x.u.role !== 'emp'; });
+    var strong = l.every(function (x) { return x.strong; });
+    groups.push({ hid: hid, emp: E[hid] ? { name: E[hid].name, left: E[hid].left } : { name: '', left: false }, strong: strong,
+      auto: strong && keep.u.role !== 'emp' && emps.length > 0,   // الدمج التلقائي: حسابات «موظف» في الحساب الأساسي بس
+      keep: Object.assign(accLite(keep.u), { by: ACC_BY_LBL[keep.by] }),
+      drop: emps.map(function (x) { return Object.assign(accLite(x.u), { by: ACC_BY_LBL[x.by] }); }),
+      others: others.map(function (x) { return Object.assign(accLite(x.u), { by: ACC_BY_LBL[x.by] }); }) });
+  });
+  return groups;
+}
+// نقل كل حاجة تخص الحساب d للحساب k في قاعدة البيانات (الأجهزة المفتوحة + الشات + الصورة)
+async function accMoveData(db, d, k) {
+  await db`update apache.sessions set user_id = ${k} where user_id = ${d}`;
+  await db`update apache.user_alias set user_id = ${k} where user_id = ${d}`;
+  var ph = await db`select 1 from apache.user_photo where user_id = ${k}`;
+  if (ph.length) await db`delete from apache.user_photo where user_id = ${d}`; else await db`update apache.user_photo set user_id = ${k} where user_id = ${d}`;
+  // المحادثات الخاصة (dm:أ:ب) والإعلام التشغيلي (sys:رقم)
+  var convs = await db`select id, dm_key from chat.conv where dm_key like ${'dm:%'} and (dm_key like ${'dm:' + d + ':%'} or dm_key like ${'dm:%:' + d}) or dm_key = ${'sys:' + d}`;
+  for (var i = 0; i < convs.length; i++) {
+    var c = convs[i], nk = '';
+    if (/^sys:/.test(c.dm_key)) nk = 'sys:' + k;
+    else {
+      var pr = c.dm_key.split(':').slice(1).map(Number), peer = pr[0] === d ? pr[1] : pr[0];
+      if (peer === k) { await db`delete from chat.conv where id = ${c.id}`; continue; }   // محادثة بين الحسابين نفسهم
+      nk = 'dm:' + Math.min(k, peer) + ':' + Math.max(k, peer);
+    }
+    var ex = await db`select id from chat.conv where dm_key = ${nk}`;
+    if (ex.length) {
+      await db`update chat.msg set conv_id = ${ex[0].id} where conv_id = ${c.id}`;
+      await db`update chat.conv set last_at = greatest(last_at, (select last_at from chat.conv where id = ${c.id})) where id = ${ex[0].id}`;
+      await db`delete from chat.conv where id = ${c.id}`;
+    } else await db`update chat.conv set dm_key = ${nk} where id = ${c.id}`;
+  }
+  await db`update chat.member m set user_id = ${k} where m.user_id = ${d} and not exists (select 1 from chat.member x where x.conv_id = m.conv_id and x.user_id = ${k})`;
+  await db`delete from chat.member where user_id = ${d}`;
+  await db`update chat.msg set sender = ${k} where sender = ${d}`;
+  await db`update chat.react r set user_id = ${k} where r.user_id = ${d} and not exists (select 1 from chat.react x where x.msg_id = r.msg_id and x.user_id = ${k})`;
+  await db`delete from chat.react where user_id = ${d}`;
+  await db`update chat.conv set owner = ${k} where owner = ${d}`;
+  await db`update chat.push set user_id = ${k} where user_id = ${d}`;
+  var sn = await db`select 1 from chat.seen where user_id = ${k}`;
+  if (sn.length) await db`delete from chat.seen where user_id = ${d}`; else await db`update chat.seen set user_id = ${k} where user_id = ${d}`;
+  var pm = await db`select 1 from chat.perm where user_id = ${k}`;
+  if (pm.length) await db`delete from chat.perm where user_id = ${d}`; else await db`update chat.perm set user_id = ${k} where user_id = ${d}`;
+}
+// الدمج نفسه (جوه الطلب الحالي) — keepId بياخد كل اللي في dropIds
+async function accMerge(keepId, dropIds, hid, why) {
+  var users = readUsers(), k = users.find(function (x) { return x.id === keepId; });
+  if (!k) fail('الحساب الأساسي مش موجود');
+  dropIds = dropIds.map(Number).filter(function (id, i, a) { return id !== keepId && a.indexOf(id) === i; });
+  var drops = users.filter(function (x) { return dropIds.indexOf(x.id) >= 0; });
+  if (!drops.length) fail('مفيش حسابات تتدمج');
+  if (drops.some(function (x) { return x.role === 'admin'; }) && k.role !== 'admin') fail('مينفعش تدمج حساب مدير نظام في حساب أقل منه');
+  var sysBefore = userSystems(k), extra = [];
+  drops.forEach(function (x) { userSystems(x).forEach(function (s) { if (extra.indexOf(s) < 0) extra.push(s); }); });
+  drops.forEach(function (x) {
+    if (!k.phone && x.phone) k.phone = x.phone;
+    if (!k.nationalId && x.nationalId) k.nationalId = x.nationalId;
+    if (!k.fullName && x.fullName) k.fullName = x.fullName;
+    if (!k.position && x.position) k.position = x.position;
+  });
+  if (!hid) { var dl = drops.map(function (x) { return hrLinkSnap(x); }).filter(Boolean); hid = dl[0] || ''; }
+  if (k.role !== 'emp' && HR_LINK_RE.test(String(hid || '')) && hrLinkSnap(k) !== hid) k.hrLink = hid;
+  // الأنظمة: الحساب بيفضل شايف كل اللي كان شايفه + اللي كانت الحسابات المدموجة شايفاه (لو نوعه يسمح)
+  if (k.role !== 'admin' && k.role !== 'emp') {
+    var pos = sysPossible(k, hrLinkSnap(k)), want = sysBefore.concat(extra).filter(function (s, i, a) { return a.indexOf(s) === i && pos.indexOf(s) >= 0; });
+    var now = userSystems(k);
+    if (want.some(function (s) { return now.indexOf(s) < 0; })) k.sys = SYS_ALL.filter(function (s) { return want.indexOf(s) >= 0; }).join(',') + ',~5';
+  }
+  var at = new Date().toISOString();
+  for (var i = 0; i < drops.length; i++) {
+    var x = drops[i];
+    // اسم الدخول والباسورد القدام بيفضلوا شغالين للحساب الأساسي (من غير ما يتغير أي باسورد)
+    if (!same(x.username, k.username) && HASH_RE.test(String(x.passHash || ''))) {
+      await S.db`insert into apache.user_alias (uname, user_id, pass_hash, pass_enc, from_id, from_role, created_at)
+        values (${String(x.username).trim().toLowerCase()}, ${k.id}, ${x.passHash}, ${x.passEnc || ''}, ${x.id}, ${x.role}, now())
+        on conflict (uname) do update set user_id = excluded.user_id, pass_hash = excluded.pass_hash, pass_enc = excluded.pass_enc, from_id = excluded.from_id, from_role = excluded.from_role`;
+    }
+    await accMoveData(S.db, x.id, k.id);
+  }
+  AUDIT_HOW = 'دمج حسابات مكررة';
+  writeUsers(users.filter(function (x) { return dropIds.indexOf(x.id) < 0; }));
+  auditAdd([[at, AUDIT_BY || '—', 'دمج حسابات', k.id, k.username, JSON.stringify({ 'الحساب الأساسي': (k.fullName || k.username) + ' (' + k.username + ')',
+    'اتدمج فيه': drops.map(function (x) { return (x.fullName || x.username) + ' (' + x.username + ' — ' + roleTxt(x) + ')'; }).join('، '),
+    'السبب': why || '', 'ملحوظة': 'اسم الدخول والباسورد القدام لسه شغالين لنفس الحساب، والأجهزة المفتوحة فضلت مفتوحة', 'الأنظمة': userSystems(k).map(function (s) { return SYS_LBL[s]; }).join('، ') }), 'acc']]);
+  return { keep: k.id, dropped: drops.length };
+}
+// بيتنادى بعد أي تعديل في الحسابات أو الموارد البشرية: بيدمج المكرر الأكيد لوحده
+async function accAutoMerge(E) {
+  try {
+    if (props().getProperty('acc:auto') !== '1') return 0;   // بيشتغل لوحده بعد أول «دمج الكل» من إدارة الحسابات
+    E = E || await accEmps();
+    var g = accDupes(E).filter(function (x) { return x.auto; }), n = 0;
+    for (var i = 0; i < g.length; i++) {
+      var r = await accMerge(g[i].keep.id, g[i].drop.map(function (x) { return x.id; }), g[i].hid, 'تلقائي: ' + (g[i].drop[0] ? g[i].drop[0].by : '') );
+      n += r.dropped;
+    }
+    return n;
+  } catch (e) { console.error('accAutoMerge', e); return 0; }
+}
+function accNeedsCheck() {
+  if (!S) return false;
+  return S.usersDirty || S.kvDirty.has(ORG_NAME) || S.kvDirty.has('rcStaff');
+}
+// اسم دخول إضافي (من حساب اتدمج)
+async function aliasFind(db, username) {
+  var r = await db`select uname, user_id, pass_hash from apache.user_alias where uname = ${String(username || '').trim().toLowerCase()}`;
+  return r.length ? { uname: r[0].uname, userId: Number(r[0].user_id), passHash: r[0].pass_hash } : null;
+}
+
+async function accRoute(me, key, d) {
+  requireAdmin(me);
+  if (key === 'GET /api/acc/dupes') {
+    var E = await accEmps();
+    return { groups: accDupes(E), emps: Object.keys(E).length, auto: props().getProperty('acc:auto') === '1' };
+  }
+  if (key === 'POST /api/acc/merge') {
+    if (d.all) {
+      var E2 = await accEmps(), g = accDupes(E2).filter(function (x) { return x.strong && x.keep.role !== 'emp' && x.drop.length; }), n = 0;
+      for (var i = 0; i < g.length; i++) n += (await accMerge(g[i].keep.id, g[i].drop.map(function (x) { return x.id; }), g[i].hid, 'دمج الكل من إدارة الحسابات')).dropped;
+      props().setProperty('acc:auto', '1');   // من هنا ورايح أي تكرار جديد بيتصلّح لوحده
+      return { success: true, merged: n, groups: g.length };
+    }
+    var keep = Number(d.keep), drop = (Array.isArray(d.drop) ? d.drop : []).map(Number);
+    if (!keep || !drop.length) fail('اختار الحساب الأساسي والحسابات اللي هتتدمج فيه');
+    if (drop.indexOf(me.id) >= 0) fail('مينفعش تدمج حسابك انت في حساب تاني');
+    var r = await accMerge(keep, drop, String(d.hid || ''), 'دمج يدوي من إدارة الحسابات');
+    return { success: true, merged: r.dropped };
+  }
+  if (key === 'GET /api/acc/sessions') {
+    var rows = await S.db`select user_id, count(*)::int as n, max(expires_at) as last from apache.sessions where expires_at > now() group by user_id`;
+    var seen = await S.db`select user_id, at, dev from chat.seen`;
+    var al = await S.db`select uname, user_id, from_role, pass_enc, created_at from apache.user_alias order by created_at`;
+    var out = {};
+    readUsers().forEach(function (u) { out[u.id] = { id: u.id, n: 0, last: '', seen: '', dev: '', aliases: [] }; });
+    rows.forEach(function (r) { var o = out[Number(r.user_id)]; if (o) { o.n = Number(r.n); o.last = new Date(new Date(r.last).getTime() - SESSION_SEC * 1000).toISOString(); } });
+    seen.forEach(function (r) { var o = out[Number(r.user_id)]; if (o) { o.seen = new Date(r.at).toISOString(); o.dev = r.dev || ''; } });
+    al.forEach(function (r) { var o = out[Number(r.user_id)]; if (o) o.aliases.push({ username: r.uname, role: r.from_role || '', pw: r.pass_enc ? decPw(r.pass_enc) : '', at: r.created_at }); });
+    return { list: Object.keys(out).map(function (k) { return out[k]; }) };
+  }
+  if (key === 'POST /api/acc/kick') {   // خروج من كل الأجهزة
+    var id = Number(d.id), u = readUsers().find(function (x) { return x.id === id; });
+    if (!u) fail('الحساب مش موجود');
+    var del = id === me.id && d.token !== false ? await S.db`delete from apache.sessions where user_id = ${id} and token_hash <> ${sha(CUR_TOKEN)} returning 1` : await S.db`delete from apache.sessions where user_id = ${id} returning 1`;
+    await S.db`delete from chat.push where user_id = ${id}`;
+    auditAdd([[new Date().toISOString(), AUDIT_BY || '—', 'خروج من كل الأجهزة', u.id, u.username, JSON.stringify({ 'الحساب': u.fullName || u.username, 'عدد الأجهزة': del.length }), 'acc']]);
+    return { success: true, n: del.length };
+  }
+  if (key === 'POST /api/acc/alias-del') {
+    var un = String(d.username || '').trim().toLowerCase();
+    var ar = await S.db`delete from apache.user_alias where uname = ${un} returning user_id`;
+    if (ar.length) { var ou = readUsers().find(function (x) { return x.id === Number(ar[0].user_id); }); auditAdd([[new Date().toISOString(), AUDIT_BY || '—', 'إلغاء اسم دخول قديم', ou ? ou.id : '', un, JSON.stringify({ 'الحساب': ou ? (ou.fullName || ou.username) : '—', 'اسم الدخول اللي اتلغى': un }), 'acc']]); }
+    return { success: true };
+  }
+  fail('غير موجود');
 }
 
 /* ---------- الاستعادة من نسخة احتياطية (نفس صيغة نسخ النظام القديم) ---------- */
@@ -2068,7 +2300,18 @@ async function opsData(me, d) {
     out.moves = fn ? moves.filter(function (m) { return m && ((m.cid && ids[String(m.cid)]) || (m.unit && units[m.unit])); }) : moves;
   }
   if (parts.wallets) {
+    // v44: كل سحبة محافظ محفوظة بيومها — wday بيختار يوم معيّن (من غير wday = آخر سحبة)
     var snap = await readCollectionAsync('walletSnap');
+    var wd = String(d.wday || ''), cur = snap;
+    if (realDate(wd) && !(snap && snap.date === wd)) {
+      var wr = await S.db`select date::text as date, at, by, file, rows::text as rows from apache.wallet_day where date = ${wd}`;
+      snap = wr.length ? { date: wr[0].date, at: wr[0].at, by: wr[0].by, file: wr[0].file, cols: ['id', 'bal', 'cod', 'pap', 'act'], rows: JSON.parse(wr[0].rows) } : null;
+    }
+    out.walletDays = (await S.db`select date::text as date, by, at, jsonb_array_length(rows) as n from apache.wallet_day order by date desc limit 400`)
+      .map(function (r) { return { date: r.date, by: r.by, at: r.at, n: Number(r.n) || 0 }; });
+    // آخر ملف قديم (قبل v44) لسه متسجلش بيومه
+    if (cur && cur.date && !out.walletDays.some(function (x) { return x.date === cur.date; }))
+      out.walletDays = out.walletDays.concat([{ date: cur.date, by: cur.by || '', at: cur.at || '', n: (cur.rows || []).length }]).sort(function (a, b) { return a.date < b.date ? 1 : -1; });
     if (snap && Array.isArray(snap.rows) && fn) snap.rows = snap.rows.filter(function (r) { return ids[String(r[0])]; });
     out.wallet = snap || null;
     var hist = colRead('walletHist'); if (!Array.isArray(hist)) hist = [];
@@ -2240,9 +2483,40 @@ async function opsWallet(me, d) {
     .sort(function (a, b) { return String(a.date).localeCompare(String(b.date)); }).slice(-90);
   writeCollection('walletHist', hist); bump('walletHist');
   // الملف الأقدم من الموجود بيتسجل في المقارنة بس، ومش بيحل مكان الأحدث
+  await walletSeed(snap);
+  var file = String(d.file || '').slice(0, 120), who = me.fullName || me.username;
+  await S.db`insert into apache.wallet_day (date, at, by, file, rows) values (${date}, now(), ${who}, ${file}, ${JSON.stringify(clean)}::jsonb)
+    on conflict (date) do update set at = now(), by = excluded.by, file = excluded.file, rows = excluded.rows`;
   var older = snap && snap.date && date < snap.date && !d.force;
   if (!older) { writeCollection('walletSnap', { date: date, at: new Date().toISOString(), by: me.fullName || me.username, file: String(d.file || '').slice(0, 120), cols: ['id', 'bal', 'cod', 'pap', 'act'], rows: clean }); bump('walletSnap'); }
   return { success: true, n: clean.length, owe: opsR2(owe), cred: opsR2(cred), older: !!older };
+}
+// v44: أول مرة — آخر ملف محافظ قديم يتسجل كسحبة بيومه عشان يظهر في قائمة الأيام
+async function walletSeed(snap) {
+  if (!snap || !realDate(String(snap.date || '')) || !Array.isArray(snap.rows)) return;
+  var r = await S.db`select 1 from apache.wallet_day where date = ${snap.date}`;
+  if (r.length) return;
+  await S.db`insert into apache.wallet_day (date, at, by, file, rows) values (${snap.date}, ${snap.at || new Date().toISOString()}, ${String(snap.by || '')}, ${String(snap.file || '')}, ${JSON.stringify(snap.rows)}::jsonb) on conflict (date) do nothing`;
+}
+// v44: مسح سحبة محافظ بيوم معيّن — لو كانت هي الأحدث، اللي قبلها بتبقى هي الحالية
+async function opsWalletDel(me, d) {
+  var date = String(d.date || '');
+  if (!realDate(date)) fail('اختار يوم السحبة');
+  var r = await S.db`delete from apache.wallet_day where date = ${date} returning date`;
+  var hist = colRead('walletHist'); if (!Array.isArray(hist)) hist = [];
+  var inHist = hist.some(function (h) { return h && h.date === date; });
+  var snap = await readCollectionAsync('walletSnap');
+  var isCur = snap && snap.date === date;
+  if (!r.length && !inHist && !isCur) fail('مفيش سحبة محافظ بتاريخ ' + date);
+  if (inHist) { writeCollection('walletHist', hist.filter(function (h) { return h && h.date !== date; })); bump('walletHist'); }
+  if (isCur) {
+    var nx = await S.db`select date::text as date, at, by, file, rows::text as rows from apache.wallet_day order by date desc limit 1`;
+    if (nx.length) writeCollection('walletSnap', { date: nx[0].date, at: nx[0].at, by: nx[0].by, file: nx[0].file, cols: ['id', 'bal', 'cod', 'pap', 'act'], rows: JSON.parse(nx[0].rows) });
+    else deleteCollection('walletSnap');
+    bump('walletSnap');
+  }
+  S.opNote = Object.assign(S.opNote || {}, { 'اليوم': date });
+  return { success: true, date: date, cur: isCur };
 }
 
 /* =====================================================================================
@@ -4057,6 +4331,7 @@ function hrMainTx(fn, by, how) {
         await loadSnap(tx);
         AUDIT_BY = by || 'الموارد البشرية (تحديث تلقائي)'; AUDIT_HOW = how || '';
         var r = await fn(tx);
+        if (accNeedsCheck()) await accAutoMerge();   // v44: أي حساب مكرر (موظف + حساب تاني لنفس الشخص) بيتدمج لوحده
         await flush(tx);
         return r;
       });
@@ -4250,7 +4525,11 @@ EMP_HR['POST /api/hr/mypass'] = async function (u, d) {
 /* ---------- v40: إدارة حسابات الموظفين (المدير) ---------- */
 function hrAccounts() {   // جوه hrMainTx (فك تشفير الباسوردات محتاج إعدادات البرنامج)
   return hrMainTx(function () {
-    return readUsers().filter(function (u) { return u.role === 'emp'; }).map(function (u) { return { id: Number(u.id), username: u.username, name: u.fullName || '', hid: (u.scopeType || 'a') + ':' + (u.scopeName || ''), phone: u.phone || '', pw: u.passEnc ? decPw(u.passEnc) : '', createdAt: u.createdAt || '' }; });
+    var all = readUsers();
+    var out = all.filter(function (u) { return u.role === 'emp'; }).map(function (u) { return { id: Number(u.id), username: u.username, name: u.fullName || '', hid: (u.scopeType || 'a') + ':' + (u.scopeName || ''), phone: u.phone || '', pw: u.passEnc ? decPw(u.passEnc) : '', createdAt: u.createdAt || '' }; });
+    // v44: الموظف اللي ليه حساب تاني مربوط بيه (متابعة / مسوّق / مخصص ...) = عنده حساب خلاص (مش محتاج حساب موظف)
+    var linked = all.filter(function (u) { return u.role !== 'emp'; }).map(function (u) { var l = hrLinkSnap(u); return l ? { id: Number(u.id), username: u.username, name: u.fullName || u.username, hid: l, role: roleTxt(u), main: true } : null; }).filter(Boolean);
+    return out.concat(linked);
   });
 }
 async function hrAccountsSave(u, d) {
@@ -4259,7 +4538,7 @@ async function hrAccountsSave(u, d) {
   for (var w = 0; w < 2; w++) { var l = await hrRead(sql, ['a', 'b'][w], 'employees'); (Array.isArray(l) ? l : []).forEach(function (e) { if (isPlain(e)) nids[['a', 'b'][w] + ':' + e.id] = String(e.nationalId || ''); }); }
   var make = Array.isArray(d.make) ? d.make.slice(0, 500) : [], reset = Array.isArray(d.reset) ? d.reset.slice(0, 500) : [], del = Array.isArray(d.del) ? d.del.slice(0, 500).map(Number) : [];
   return hrMainTx(async function () {
-    var users = readUsers(), made = [], skipped = [], nr = 0, nd = 0;
+    var users = readUsers(), made = [], skipped = [], nr = 0, nd = 0, linkedNow = [];
     make.forEach(function (x) {
       var username = String(x && x.username || '').trim(), hid = String(x && x.hid || '');
       try {
@@ -4267,6 +4546,10 @@ async function hrAccountsSave(u, d) {
         if (!username || username.length > 60 || !HASH_RE.test(String(x.passHash))) fail('بيانات ناقصة');
         if (users.some(function (q) { return same(q.username, username); })) fail('اسم المستخدم موجود');
         if (users.some(function (q) { return q.role === 'emp' && q.scopeType + ':' + q.scopeName === hid; })) fail('الموظف ده ليه حساب بالفعل');
+        // v44: ليه حساب تاني (متابعة / مسوّق / مخصص ...) => منعملهوش حساب تاني، بنربط حسابه الموجود بيه بس
+        var main = users.find(function (q) { return q.role !== 'emp' && hrLinkSnap(q) === hid; })
+          || (/^\d{14}$/.test(nids[hid] || '') ? users.find(function (q) { return q.role !== 'emp' && q.role !== 'admin' && String(q.nationalId || '') === nids[hid]; }) : null);
+        if (main) { if (hrLinkSnap(main) !== hid) main.hrLink = hid; linkedNow.push({ hid: hid, username: main.username }); return; }
         var nid = nids[hid] || '', pp = hid.split(':');
         users.push({ id: nextUserId(users), username: username, fullName: p.name.slice(0, 120), role: 'emp', nationalId: /^\d{14}$/.test(nid) ? nid : '',
           passHash: String(x.passHash), passEnc: encPw(x.passPlain), phone: cleanPhone(p.phone), createdAt: new Date().toISOString(), scopeType: pp[0], scopeName: pp.slice(1).join(':'), mustChange: '1' });
@@ -4279,9 +4562,10 @@ async function hrAccountsSave(u, d) {
       setPw(q, x); q.mustChange = '1'; nr++;
     });
     if (del.length) { var b4 = users.length; users = users.filter(function (q) { return !(q.role === 'emp' && del.indexOf(q.id) >= 0); }); nd = b4 - users.length; }
-    if (made.length || nr || nd) writeUsers(users);
+    if (made.length || nr || nd || linkedNow.length) writeUsers(users);
     if (nd) await S.db`delete from apache.sessions where user_id = any(${del})`;
-    return { success: true, made: made, skipped: skipped, reset: nr, deleted: nd };
+    linkedNow.forEach(function (x) { skipped.push({ hid: x.hid, username: x.username, why: 'ليه حساب بالفعل (' + x.username + ') — اتربط بيه وصفحته هتظهرله من نفس الحساب' }); });
+    return { success: true, made: made, skipped: skipped, reset: nr, deleted: nd, linked: linkedNow.length };
   }, (u.fullName ? u.fullName + ' — ' : '') + u.username, 'حسابات الموظفين (الموارد البشرية)');
 }
 
@@ -4501,6 +4785,8 @@ async function hrHandle(req) {
 /* ================= نقطة الدخول ================= */
 var CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type', 'Access-Control-Allow-Methods': 'POST, GET, OPTIONS' };
 var QUEUE = Promise.resolve();
+var ACC_NO_AUTO = { 'POST /api/restore': 1, 'POST /api/admin/reset': 1, 'POST /api/migrate': 1, 'POST /api/init': 1, 'POST /api/login': 1, 'POST /api/logout': 1 };
+var CUR_TOKEN = '';
 // الطلبات جوه نفس السيرفر بتتنفذ واحد ورا التاني (كل طلب بياخد مللي ثواني)
 function serial(fn) { var p = QUEUE.then(fn, fn); QUEUE = p.catch(function () {}); return p; }
 
@@ -4515,6 +4801,7 @@ async function handle(req) {
         await loadSnap(tx);
         AUDIT_BY = ''; AUDIT_HOW = ''; RC_OUT = [];
         var r = await route(req);
+        if (write && accNeedsCheck() && !ACC_NO_AUTO[key] && !/^\/api\/acc\//.test(path)) await accAutoMerge();   // v44: أي تكرار جديد بيتدمج لوحده
         if (write || key === 'GET /api/backup') opAfter(key, path, req.data || {});   // v41: سجل العمليات
         await flush(tx);
         return r;
