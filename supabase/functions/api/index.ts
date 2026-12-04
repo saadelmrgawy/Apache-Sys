@@ -924,18 +924,18 @@ async function resetPassword(d) {
 
 /* ---------- v45: Passkeys (WebAuthn) — بصمة الصباع / الوش / قفل الموبايل ----------
    - مفيش باسورد بيتخزن على الجهاز: الجهاز بيمضي على تحدّي عشوائي بمفتاح سري مابيخرجش منه، والسيرفر بيتأكد بالمفتاح العام */
-var b64u = {
+var pkB64 = {
   enc: function (buf) { return Buffer.from(buf).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); },
   dec: function (s) { s = String(s || '').replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return new Uint8Array(Buffer.from(s, 'base64')); }
 };
 async function pkStart(uid) {
-  var id = b64u.enc(crypto.getRandomValues(new Uint8Array(12))), chal = b64u.enc(crypto.getRandomValues(new Uint8Array(32)));
+  var id = pkB64.enc(crypto.getRandomValues(new Uint8Array(12))), chal = pkB64.enc(crypto.getRandomValues(new Uint8Array(32)));
   await S.db`delete from apache.passkey_chal where exp < now()`;
   await S.db`insert into apache.passkey_chal (id, chal, user_id, exp) values (${id}, ${chal}, ${uid || 0}, now() + interval '3 minutes')`;
   var out = { id: id, challenge: chal };
   if (uid) {
     var u = readUsers().find(function (x) { return x.id === uid; });
-    out.user = { id: b64u.enc(new TextEncoder().encode('apache-' + uid)), name: u ? u.username : String(uid), displayName: u ? (u.fullName || u.username) : String(uid) };
+    out.user = { id: pkB64.enc(new TextEncoder().encode('apache-' + uid)), name: u ? u.username : String(uid), displayName: u ? (u.fullName || u.username) : String(uid) };
     out.exclude = (await S.db`select cred_id from apache.passkey where user_id = ${uid}`).map(function (r) { return r.cred_id; });
   }
   return out;
@@ -946,7 +946,7 @@ async function pkTakeChal(id, uid) {
   return r[0].chal;
 }
 function pkClient(d, type, chal) {
-  var cj; try { cj = JSON.parse(new TextDecoder().decode(b64u.dec(d.clientDataJSON))); } catch (e) { fail('بيانات البصمة غلط'); }
+  var cj; try { cj = JSON.parse(new TextDecoder().decode(pkB64.dec(d.clientDataJSON))); } catch (e) { fail('بيانات البصمة غلط'); }
   if (cj.type !== type || cj.challenge !== chal) fail('بيانات البصمة غلط');
   var host = ''; try { host = new URL(cj.origin).hostname; } catch (e) {}
   if (!host || !/^https:\/\//.test(cj.origin) && host !== 'localhost') fail('الموقع ده مش مسموح له بالبصمة');
@@ -958,18 +958,18 @@ async function pkRegFinish(me, d) {
   var alg = Number(d.alg), credId = String(d.credId || '');
   if (alg !== -7 && alg !== -257) fail('الجهاز ده مش بيدعم البصمة المطلوبة');
   if (!/^[A-Za-z0-9_-]{16,700}$/.test(credId)) fail('بيانات البصمة غلط');
-  var spki = b64u.dec(d.publicKey); if (spki.length < 60 || spki.length > 1200) fail('بيانات البصمة غلط');
-  await pkKey(b64u.enc(spki), alg);   // نتأكد إن المفتاح سليم
+  var spki = pkB64.dec(d.publicKey); if (spki.length < 60 || spki.length > 1200) fail('بيانات البصمة غلط');
+  await pkKey(pkB64.enc(spki), alg);   // نتأكد إن المفتاح سليم
   var n = await S.db`select count(*)::int as n from apache.passkey where user_id = ${me.id}`;
   if (n[0].n >= 10) fail('الحساب ده عليه 10 أجهزة بالبصمة — شيل جهاز قديم الأول');
-  await S.db`insert into apache.passkey (cred_id, user_id, pubkey, alg, rp_id, device) values (${credId}, ${me.id}, ${b64u.enc(spki)}, ${alg}, ${host}, ${String(d.device || '').slice(0, 80)})
+  await S.db`insert into apache.passkey (cred_id, user_id, pubkey, alg, rp_id, device) values (${credId}, ${me.id}, ${pkB64.enc(spki)}, ${alg}, ${host}, ${String(d.device || '').slice(0, 80)})
     on conflict (cred_id) do update set user_id = excluded.user_id, pubkey = excluded.pubkey, alg = excluded.alg, rp_id = excluded.rp_id, device = excluded.device, sign_count = 0`;
   S.opNote = Object.assign(S.opNote || {}, { 'الجهاز': String(d.device || '').slice(0, 80) || '—' });
   return { success: true, credId: credId };
 }
 async function pkKey(spkiB64, alg) {
   try {
-    return await crypto.subtle.importKey('spki', b64u.dec(spkiB64), alg === -7 ? { name: 'ECDSA', namedCurve: 'P-256' } : { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
+    return await crypto.subtle.importKey('spki', pkB64.dec(spkiB64), alg === -7 ? { name: 'ECDSA', namedCurve: 'P-256' } : { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
   } catch (e) { fail('مفتاح البصمة مش سليم'); }
 }
 function derToRaw(der) {   // توقيع ECDSA من الجهاز (DER) ← r||s اللي WebCrypto بيفهمه
@@ -989,15 +989,15 @@ async function pkLogin(d) {
   if (!u) await bad();
   var host = pkClient(d, 'webauthn.get', chal);
   if (host !== c.rp_id) await bad('البصمة دي متسجلة على موقع تاني');
-  var ad = b64u.dec(d.authenticatorData);
+  var ad = pkB64.dec(d.authenticatorData);
   if (ad.length < 37) await bad('بيانات البصمة غلط');
   var rpHash = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(c.rp_id)));
   for (var i = 0; i < 32; i++) if (ad[i] !== rpHash[i]) await bad('بيانات البصمة غلط');
   if (!(ad[32] & 0x01) || !(ad[32] & 0x04)) await bad('لازم تأكيد بالبصمة أو قفل الموبايل');
   var cnt = ((ad[33] << 24) >>> 0) + (ad[34] << 16) + (ad[35] << 8) + ad[36];
-  var cdHash = new Uint8Array(await crypto.subtle.digest('SHA-256', b64u.dec(d.clientDataJSON)));
+  var cdHash = new Uint8Array(await crypto.subtle.digest('SHA-256', pkB64.dec(d.clientDataJSON)));
   var msg = new Uint8Array(ad.length + 32); msg.set(ad, 0); msg.set(cdHash, ad.length);
-  var key = await pkKey(c.pubkey, Number(c.alg)), sig = b64u.dec(d.signature), ok = false;
+  var key = await pkKey(c.pubkey, Number(c.alg)), sig = pkB64.dec(d.signature), ok = false;
   try { ok = Number(c.alg) === -7 ? await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, key, derToRaw(sig), msg) : await crypto.subtle.verify({ name: 'RSASSA-PKCS1-v1_5' }, key, sig, msg); } catch (e) { ok = false; }
   if (!ok) await bad('البصمة مش مطابقة');
   if (cnt && Number(c.sign_count) && cnt <= Number(c.sign_count)) await bad('البصمة دي اتنسخت — ادخل بالباسورد');

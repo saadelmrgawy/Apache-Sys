@@ -148,6 +148,7 @@ window.APP_NAV_ITEMS=[['dashboard.html','fa-chart-pie','الرئيسية'],['emp
 <script src="auth.js"></script>
 <script src="db.js"></script>
 <script src="paycore.js"></script>
+<script src="attdev.js?v=45"></script>
 <script src="printkit.js"></script>
 <script>
 /* هذه الصفحة ثابتة: بدون تأمينات (النظام الثاني) */
@@ -1483,7 +1484,7 @@ $('lo').addEventListener('click',async e=>{e.preventDefault();await AuthModule.l
 
 /* ================= استيراد جدول الحضور (لصق من إكسل أو ملف CSV) =================
    بيقرأ الجدول، يربط الأسماء بالموظفين، يعرض معاينة، وبعد التأكيد يكتب الأيام في الحضور اليومي تلقائي. */
-const IMP={raw:[],nameMap:{},shMap:{},ov:{},o:{leave:'wo',replace:true,excuse:true,tx:true,issues:false},res:[],names:{},shKeys:{},stage:0,skipEmpty:0};
+const IMP={raw:[],nameMap:{},shMap:{},ov:{},o:{leave:'wo',replace:true,excuse:true,tx:true,issues:false},res:[],names:{},shKeys:{},stage:0,skipEmpty:0,fix:[],dev:null};
 const impDig=s=>String(s==null?'':s).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).trim();
 const impN=s=>nq(s).replace(/[()]/g,' ').replace(/\s+/g,' ').trim();
 const impNum=v=>{v=impDig(v).replace(/,/g,'');return /^\d+(\.\d+)?$/.test(v)?+v:0};
@@ -1534,7 +1535,10 @@ function impParse(text){
   const rows=impSplit(text);
   let hi=-1,H={};
   for(let i=0;i<Math.min(rows.length,15);i++){const h=impHead(rows[i]);if(h.date!==undefined&&h.name!==undefined&&h.status!==undefined){hi=i;H=h;break}}
-  if(hi<0)return{err:'مش لاقي صف العناوين. لازم يكون فيه أعمدة: التاريخ، اسم الموظف، الحالة'};
+  if(hi<0&&window.AttDev){   /* v45: ملف جهاز البصمة زي ما هو (Name / Date / Clock In / Clock Out) */
+    for(let i=0;i<Math.min(rows.length,15);i++){const dh=AttDev.head(rows[i]);if(dh){const c=AttDev.convert(rows,i,dh,{fix:IMP.fix});return{raw:c.raw,empty:0,dev:c.info}}}
+  }
+  if(hi<0)return{err:'مش لاقي صف العناوين. لازم يكون فيه أعمدة: التاريخ، اسم الموظف، الحالة — أو ملف جهاز البصمة (Name, Date, Clock In, Clock Out)'};
   const g=(r,k)=>H[k]===undefined?'':String(r[H[k]]==null?'':r[H[k]]).trim();
   const raw=[];let empty=0;
   rows.slice(hi+1).forEach((r,i)=>{
@@ -1559,7 +1563,13 @@ function impMatch(list,k){
 function impEmp(name){
   const k=impN(name);if(!k)return{};
   if(Object.prototype.hasOwnProperty.call(IMP.nameMap,k)){const v=IMP.nameMap[k];if(v==='')return{ignored:1};const e=EMPS_ALL.find(x=>String(x.id)===v);return e?{e,t:'manual'}:{}}
+  const sv=(CFG.impNames||{})[k];   /* v45: ربط اتعمل في استيراد قبل كده */
+  if(sv!==undefined){if(sv==='')return{ignored:1};const e=EMPS_ALL.find(x=>String(x.id)===sv);if(e)return{e,t:'saved'};const hd=ALL.find(x=>String(x.id)===sv);if(hd)return{hidden:hd}}
   const m=impMatch(EMPS_ALL,k);if(m)return m;
+  if(window.AttDev&&/[a-z]/i.test(name)){   /* v45: اسم إنجليزي (جهاز البصمة) */
+    const en=e=>e.nameEn||e.nameEnglish||'';const x=AttDev.enMatch(EMPS_ALL,name,en);if(x&&x.amb)return{amb:x.amb};if(x)return{e:x,t:'fuzzy'};
+    const y=AttDev.enMatch(ALL,name,en);if(y&&!y.amb)return{hidden:y};
+  }
   const h=impMatch(ALL,k);if(h&&h.e)return{hidden:h.e};
   return{};
 }
@@ -1665,16 +1675,18 @@ function impDraw(){
     back.style.display='none';go.style.display='none';
     b.innerHTML=`<div class="banner w">انسخ جدول الحضور كله من إكسل (بالعناوين) والصقه هنا، أو ارفع ملف CSV. هيتوزّع على الأيام لوحده بعد ما تراجع المعاينة. الشهر الحالي: <b>${esc(mLabel(MONTH))}</b> — الأيام من شهور تانية بتتجاهل.</div>
      <textarea id="impT" placeholder="الصق الجدول هنا…" spellcheck="false"></textarea>
-     <div class="row" style="margin-top:10px"><div class="f"><label>أو ملف CSV / TSV / TXT</label><input type="file" id="impF" accept=".csv,.tsv,.txt,text/plain,text/csv"></div><button class="btn p" data-a="impParse"><i class="fas fa-magnifying-glass"></i> تحليل ومعاينة</button></div>`;
+     <div class="row" style="margin-top:10px"><div class="f"><label>أو ملف CSV / إكسيل / ملف جهاز البصمة</label><input type="file" id="impF" accept=".csv,.tsv,.txt,.xls,.xlsx,text/plain,text/csv"></div>
+     <div class="f"><label>تصحيح ساعة الجهاز (لو اتغير التوقيت)</label><div style="display:flex;gap:6px"><input type="date" id="impFixD" min="${MONTH}-01" max="${MONTH}-31"><select id="impFixM"><option value="-60">الجهاز كان مزود ساعة</option><option value="60">الجهاز كان ناقص ساعة</option></select></div></div><button class="btn p" data-a="impParse"><i class="fas fa-magnifying-glass"></i> تحليل ومعاينة</button></div>`;
     return;
   }
   back.style.display='';impPrev();
 }
 function impParseGo(){
   const t=$('impT').value;if(!t.trim())return toast('الصق الجدول الأول',1);
+  const fd0=$('impFixD')&&$('impFixD').value,fm=$('impFixM')?+$('impFixM').value:0;IMP.fix=fd0&&fm?[{ds:fd0,min:fm}]:[];
   const p=impParse(t);if(p.err)return toast(p.err,1);
   if(!p.raw.length)return toast('مفيش صفوف فيها حالة (حاضر / إجازة / غائب)',1);
-  IMP.raw=p.raw;IMP.skipEmpty=p.empty;IMP.nameMap={};IMP.shMap={};IMP.ov={};IMP.stage=1;impDraw();
+  IMP.raw=p.raw;IMP.skipEmpty=p.empty;IMP.dev=p.dev||null;IMP.nameMap={};IMP.shMap={};IMP.ov={};IMP.stage=1;impDraw();
 }
 function impPrev(){
   impResolve();
@@ -1682,7 +1694,8 @@ function impPrev(){
   const cnt=k=>ok.filter(x=>x.rec.st===k).length,rep=ok.filter(x=>x.exists).length,nTx=ok.reduce((t,x)=>t+x.tx.length,0),nW=ok.filter(x=>x.w.length).length;
   const chip=(t,c)=>`<span class="chip"${c?` style="color:${c};border-color:${c}"`:''}>${t}</span>`;
   let h='<div style="margin-bottom:10px">'+chip('هيتسجل: <b>'+ok.length+'</b> يوم','var(--green)')+chip('حضور '+cnt('p'))+chip('غياب بخصم '+(cnt('ad')+cnt('ac')))+chip('غياب بعذر '+cnt('ae'))+chip('إجازات '+ok.filter(x=>x.rec.st!=='p'&&x.rec.st!=='ad'&&x.rec.st!=='ac'&&x.rec.st!=='ae').length)
-    +(rep?chip('هيستبدل '+rep+' سجل موجود','var(--y)'):'')+(nTx?chip('حركات مالية '+nTx):'')+(nW?chip('تنبيهات '+nW,'var(--y)'):'')+(sk.length?chip('متخطي '+sk.length,'var(--rl)'):'')+(IMP.skipEmpty?chip('صفوف بدون حالة '+IMP.skipEmpty+' (اتجاهلت)'):'')+'</div>';
+    +(rep?chip('هيستبدل '+rep+' سجل موجود','var(--y)'):'')+(nTx?chip('حركات مالية '+nTx):'')+(nW?chip('تنبيهات '+nW,'var(--y)'):'')+(sk.length?chip('متخطي '+sk.length,'var(--rl)'):'')+(IMP.skipEmpty?chip('صفوف بدون حالة '+IMP.skipEmpty+' (اتجاهلت)'):'')+'</div>'
+    +(IMP.dev?`<div class="banner w" style="margin-bottom:10px">ملف جهاز البصمة: كل بصمة اترجعت ليومها الحقيقي حسب ميعاد حضور وانصراف كل موظف الفعلي${IMP.dev.fixed?' — واتصلحت ساعة الجهاز في '+IMP.dev.fixed+' بصمة':''}. الأيام اللي مفيهاش بصمة: أول يوم في الأسبوع «إجازة أسبوعية» والباقي «غياب بعذر» — <b>راجع الغياب وغيّره لو بخصم</b>.</div>`:'');
   /* خيارات */
   h+=`<div class="card"><h3>الخيارات</h3><div class="row">
     <div class="f"><label>«إجازة» في الجدول تتسجل</label><select id="impLeave">${Object.entries(ST).filter(([k])=>k!=='p'&&k!=='ad'&&k!=='ac').map(([k,v])=>`<option value="${k}"${IMP.o.leave===k?' selected':''}>${esc(v)}</option>`).join('')}</select></div>
@@ -1696,7 +1709,7 @@ function impPrev(){
   if(nmShow.length){
     const opts=sel=>`<option value="">— تجاهل هذا الاسم —</option>`+EMPS_ALL.map(e=>`<option value="${esc(e.id)}"${String(sel)===String(e.id)?' selected':''}>${esc(e.nameAr)}</option>`).join('');
     h+=`<div class="card"><h3>ربط الأسماء (${nmShow.length})</h3><div class="sc"><table><thead><tr><th>الاسم في الجدول</th><th>عدد الأيام</th><th>الحالة</th><th>الموظف في النظام</th></tr></thead><tbody>`+
-    nmShow.map(([k,v])=>{const r=v.res,t=r.t==='fuzzy'?'<span class="warn">تطابق تقريبي — راجعه</span>':r.t==='manual'?'<span class="pos">مربوط يدويًا</span>':r.hidden?'<span class="neg">مش ظاهر في الصفحة دي ('+esc(r.hidden.nameAr)+')</span>':r.amb?'<span class="neg">بيطابق أكتر من موظف</span>':r.ignored?'<span class="mut">متجاهل</span>':'<span class="neg">مش لاقيه</span>';
+    nmShow.map(([k,v])=>{const r=v.res,t=r.t==='fuzzy'?'<span class="warn">تطابق تقريبي — راجعه</span>':r.t==='saved'?'<span class="pos">مربوط من قبل</span>':r.t==='manual'?'<span class="pos">مربوط يدويًا</span>':r.hidden?'<span class="neg">مش ظاهر في الصفحة دي ('+esc(r.hidden.nameAr)+')</span>':r.amb?'<span class="neg">بيطابق أكتر من موظف</span>':r.ignored?'<span class="mut">متجاهل</span>':'<span class="neg">مش لاقيه</span>';
       return `<tr><td><b>${esc(v.name)}</b></td><td class="num">${v.n}</td><td>${t}</td><td><select class="impNm" data-k="${esc(k)}">${opts(r.e?r.e.id:'')}</select></td></tr>`}).join('')+'</tbody></table></div></div>';
   }
   /* ربط الشيفتات */
@@ -1717,6 +1730,19 @@ function impPrev(){
   b.innerHTML=h;b.scrollTop=sc;
   const go=$('impGo');go.style.display='';go.disabled=!ok.length;go.innerHTML='<i class="fas fa-check"></i> استيراد '+ok.length+' يوم';
 }
+let _xlP=null;
+function impXlsLib(){
+  if(window.XLSX&&XLSX.read)return Promise.resolve();
+  if(_xlP)return _xlP;
+  const one=src=>new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=()=>(window.XLSX&&XLSX.read?res():rej());s.onerror=rej;document.head.appendChild(s)});
+  _xlP=one('https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js').catch(()=>one('../vendor/xlsx.full.min.js')).catch(()=>{_xlP=null;throw new Error('مقدرتش أحمّل مكتبة الإكسيل — اتأكد من النت')});
+  return _xlP;
+}
+async function impXls(f){
+  try{await impXlsLib();const wb=XLSX.read(await f.arrayBuffer(),{type:'array',raw:false});const sh=wb.Sheets[wb.SheetNames[0]];
+    $('impT').value=XLSX.utils.sheet_to_csv(sh,{FS:'\t',blankrows:false});toast('اتقرا الملف — دوس «تحليل ومعاينة»')}
+  catch(e){toast(e.message||'مقدرتش أقرا الملف',1)}
+}
 async function impCommit(){
   if(M.closed)return toast('الشهر مغلق',1);
   const ok=IMP.res.filter(x=>!x.skip);if(!ok.length)return toast('مفيش حاجة تتستورد',1);
@@ -1736,6 +1762,8 @@ async function impCommit(){
     txs.forEach(t=>c.tx.push(t));
   });
   if(!done)return;
+  /* v45: نفتكر ربط الأسماء للمرة الجاية (ملف جهاز البصمة كل شهر) */
+  try{const nm=CFG.impNames||{};let ch=0;Object.entries(IMP.names).forEach(([k,v])=>{const r=v.res,val=r.ignored?'':r.e?String(r.e.id):null;if(val!==null&&r.t!=='exact'&&nm[k]!==val){nm[k]=val;ch=1}});if(ch){CFG.impNames=nm;await saveCfg()}}catch(e){}
   ATTD=fin.map(x=>x.ds).sort()[0];DIRTY=false;
   impClose();toast('تم استيراد '+fin.length+' يوم'+(txs.length?' و '+txs.length+' حركة مالية':'')+(bad.size?' — وتخطي '+bad.size+' إجازة أسبوعية':''));
   if(TAB==='att')rAtt();
@@ -1743,7 +1771,9 @@ async function impCommit(){
 Object.assign(A,{imp:openImp,impX:impClose,impParse:impParseGo,impGo:impCommit,impBack:()=>{IMP.stage=0;impDraw()}});
 document.addEventListener('change',e=>{
   const t=e.target;if(!t.closest||!t.closest('#imp'))return;
-  if(t.id==='impF'){const f=t.files&&t.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{$('impT').value=String(rd.result||'')};rd.readAsText(f,'utf-8');return}
+  if(t.id==='impF'){const f=t.files&&t.files[0];if(!f)return;
+    if(/\.xlsx?$/i.test(f.name)){impXls(f);return}   /* v45: ملف إكسيل / جهاز البصمة مباشرة */
+    const rd=new FileReader();rd.onload=()=>{$('impT').value=String(rd.result||'')};rd.readAsText(f,'utf-8');return}
   if(t.classList.contains('impNm'))IMP.nameMap[t.dataset.k]=t.value;
   else if(t.classList.contains('impSh'))IMP.shMap[t.dataset.k]=t.value;
   else if(t.classList.contains('impRow')){IMP.ov[+t.dataset.ln]={st:t.value}}
