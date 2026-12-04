@@ -8,8 +8,8 @@
 <link rel="icon" type="image/png" href="./icons/favicon.png">
 <title>أباتشي — اختار النظام</title>
 <script>try { if (!sessionStorage.getItem('apache_hr_token')) location.replace('./index.html'); } catch (e) {}</script>
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<link rel="stylesheet" href="./vendor/fonts/g.css">
+<link rel="stylesheet" href="./vendor/fa/css/all.min.css">
 <style>
 /* v41.1: صفحة اختيار النظام — 5 إدارات، تصميم احترافي ومتناسق على كل الشاشات */
 :root{--y:#FFC72C;--r:#D22630;--bg:#050505;--card:#0d0d0d;--card2:#121212;--bd:#232323;--mut:#8f8f8f;--tx:#fff}
@@ -119,8 +119,10 @@ const SYS = {
   hr: { t: 'إدارة الموارد البشرية', d: 'الموظفين، المرتبات والحضور، الأداء، العقود واللوائح', tags: ['الموظفين', 'المرتبات', 'العقود'], ic: 'fa-people-group', c: '#a855f7', href: './hr/dashboard.html' },
   wh: { t: 'إدارة المخازن', d: 'المخزن والأصناف، العهدة مع المشرفين والمناديب، والمرتجعات', tags: ['المخزن', 'العهدة', 'المرتجعات'], ic: 'fa-boxes-stacked', c: '#f97316', href: './custody.html' },
   fin: { t: 'إدارة الحسابات', d: 'الإيرادات والعمولات، المصروفات، الخسائر، والأرباح والخسائر الشهرية', tags: ['الأرباح', 'الإيرادات', 'المصروفات'], ic: 'fa-scale-balanced', c: '#3b82f6', href: './fin/dashboard.html' },
+  // v44: نظام سادس لمدير النظام بس — كل اليوزرز وصلاحياتهم وسجلات تغييرهم والأجهزة والدمج والحذف
+  acc: { t: 'إدارة الحسابات والصلاحيات', d: 'كل اليوزرز وصلاحياتهم، سجل التغييرات، الأجهزة المفتوحة، دمج المكرر والحذف', tags: ['اليوزرز', 'الصلاحيات', 'السجل'], ic: 'fa-user-shield', c: '#ef4444', href: './settings.html?sys=acc#users' },
 };
-const ORDER = ['rc', 'ops', 'hr', 'wh', 'fin'];
+const ORDER = ['rc', 'ops', 'hr', 'wh', 'fin', 'acc'];
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 function greet() { const h = new Date().getHours(); return h < 12 ? 'صباح الخير' : 'مساء الخير'; }
 function hrefOf(k, u) {
@@ -138,7 +140,7 @@ function go(k, u) { try { localStorage.setItem('apache_last_sys', k); } catch (e
   try { document.querySelector('#today span').textContent = new Date().toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long' }); } catch (e) {}
   const nm = String(u.name || u.username || '').trim().split(/\s+/)[0];
   document.getElementById('hi').innerHTML = `${greet()} يا <span>${esc(nm)}</span> 👋`;
-  const list = ORDER.filter(k => (u.systems || ['ops']).includes(k));
+  const list = ORDER.filter(k => k === 'acc' ? u.role === 'admin' : (u.systems || ['ops']).includes(k));
   const stay = /[?&]pick=1/.test(location.search);
   if (list.length === 1 && !stay) { location.replace(hrefOf(list[0], u)); return; }
   let last = ''; try { last = localStorage.getItem('apache_last_sys') || ''; } catch (e) {}

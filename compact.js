@@ -51,14 +51,29 @@
       T._pgLim = b.dataset.a === 'more' ? (T._pgLim || PG) + PG : PG; box._sig = ''; pager(T);
       if (b.dataset.a === 'less') host.scrollIntoView({ block: 'nearest' }); };
   }
+  /* v44 (السرعة): بدل ما نلف على كل جداول الصفحة مع أي تغيير صغير، بنشتغل على الجدول اللي اتغير بس
+     (ده كان بيعمل تقطيع/لاج أول ما الصفحة تفتح وهي بترسم الجداول الكبيرة) */
+  const TABS_SEL = '.otabs,.tabs,.ptabs,.seg';
+  let FULL = true, TABS = false; const DIRTY = new Set();
   const all = () => {
     document.querySelectorAll('.pg-more').forEach(b => { if (!b._t || !b._t.isConnected) b.remove(); });
-    document.querySelectorAll('table').forEach(t => { label(t); pager(t); }); fitAll();
+    const list = FULL ? document.querySelectorAll('table') : [...DIRTY].filter(t => t.isConnected);
+    list.forEach(t => { label(t); pager(t); });
+    if (FULL || TABS) fitAll();
+    FULL = false; TABS = false; DIRTY.clear();
+  };
+  const note = (n, isTarget) => {
+    if (!n || n.nodeType !== 1) return;
+    const t = n.tagName === 'TABLE' ? n : n.closest('table');
+    if (t) DIRTY.add(t);
+    else if (!isTarget && n.getElementsByTagName) { const ts = n.getElementsByTagName('table'); for (let i = 0; i < ts.length; i++) DIRTY.add(ts[i]); }
+    if (!TABS && (n.closest(TABS_SEL) || (!isTarget && n.querySelector && n.querySelector(TABS_SEL)))) TABS = true;
   };
   let pend = false;
   const run = () => { if (pend) return; pend = true; requestAnimationFrame(() => { pend = false; all(); }); };
-  new MutationObserver(run).observe(document.documentElement, { childList: true, subtree: true });
-  document.addEventListener('DOMContentLoaded', all);
+  new MutationObserver(muts => { for (const m of muts) { note(m.target, true); m.addedNodes.forEach(n => note(n, false)); } run(); })
+    .observe(document.documentElement, { childList: true, subtree: true });
+  document.addEventListener('DOMContentLoaded', () => { FULL = true; all(); });
 })();
 
 /* v30 — إكسيل منسّق: أي ملف بيتصدّر بيطلع بعناوين ملونة وحدود واتجاه عربي وعرض أعمدة مظبوط */
@@ -507,12 +522,70 @@
       if (tg._h !== h) { tg._h = h; tg.innerHTML = h; }
     });
   }
-  const all = () => { strips(); range(); shortBtns(); filters(); document.querySelectorAll('table.rt').forEach(rows); };
+  // v44 (السرعة): الجداول اللي اتغيرت بس (مش كل جداول الصفحة مع كل تغيير)
+  let FULL = true; const DIRTY = new Set();
+  const all = () => {
+    strips(); range(); shortBtns(); filters();
+    (FULL ? document.querySelectorAll('table.rt') : [...DIRTY].filter(t => t.isConnected && t.classList.contains('rt'))).forEach(rows);
+    FULL = false; DIRTY.clear();
+  };
+  const allFull = () => { FULL = true; all(); };
+  const note = (n, isTarget) => {
+    if (!n || n.nodeType !== 1) return;
+    const t = n.tagName === 'TABLE' ? n : n.closest('table');
+    if (t) DIRTY.add(t);
+    else if (!isTarget && n.getElementsByTagName) { const ts = n.getElementsByTagName('table'); for (let i = 0; i < ts.length; i++) DIRTY.add(ts[i]); }
+  };
   let pend = false;
   const run = () => { if (pend) return; pend = true; requestAnimationFrame(() => { pend = false; all(); }); };
-  new MutationObserver(muts => { if (muts.some(m => !(m.target.closest && m.target.closest('.ic-strip,.ic-tip,.rt-pop')))) run(); })
-    .observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'style'] });
-  MQ.addEventListener ? MQ.addEventListener('change', all) : MQ.addListener(all);
-  window.addEventListener('load', all); document.addEventListener('DOMContentLoaded', all);
+  new MutationObserver(muts => {
+    let any = false;
+    for (const m of muts) {
+      if (m.target.closest && m.target.closest('.ic-strip,.ic-tip,.rt-pop')) continue;
+      any = true;
+      if (m.type === 'attributes') { if (m.target.tagName === 'TABLE') DIRTY.add(m.target); continue; }   // تغيير شكل صف (زي إظهار المزيد) مش محتاج نعيد الجدول
+      note(m.target, true); m.addedNodes.forEach(n => note(n, false));
+    }
+    if (any) run();
+  }).observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['class', 'style'] });
+  MQ.addEventListener ? MQ.addEventListener('change', allFull) : MQ.addListener(allFull);
+  window.addEventListener('load', allFull); document.addEventListener('DOMContentLoaded', allFull);
   window.addEventListener('scroll', () => { const t = document.querySelector('.ic-tip'); if (t) t.style.display = 'none'; }, { passive: true });
+})();
+
+/* v44 — السرعة في التنقل: أول ما تدوس على أي صفحة في القايمة بيبان إنها بتفتح فوراً (شريط تحميل فوق + الزرار بيتعلّم)،
+   ولما الماوس يقف على لينك بنجيب بيانات الصفحة دي مقدماً. ولو فيه نسخة جديدة من السيستم اتنزلت بيظهر تنبيه صغير. */
+(function () {
+  const NAV = '.sidebar a[href], .app-nav a[href], .ic-strip a[href], a.nav-item[href], a.ni[href]';
+  const internal = a => { const h = a.getAttribute('href') || ''; if (!h || h[0] === '#' || /^(javascript:|mailto:|tel:)/i.test(h) || a.target === '_blank' || a.hasAttribute('download')) return false; try { const u = new URL(a.href, location.href); return u.origin === location.origin && !/\/download\//.test(u.pathname) && !(u.pathname === location.pathname && u.search === location.search); } catch (e) { return false; } };
+  function bar() {
+    let b = document.getElementById('navProg');
+    if (!b) { b = document.createElement('div'); b.id = 'navProg'; b.style.cssText = 'position:fixed;top:0;right:0;left:0;height:3px;z-index:100000;pointer-events:none;background:linear-gradient(90deg,#FFC72C,#ff8c00);transform-origin:right;transform:scaleX(0);transition:transform 8s cubic-bezier(.1,.7,.2,1);box-shadow:0 0 8px rgba(255,199,44,.6)'; document.body.appendChild(b); }
+    b.style.transition = 'none'; b.style.transform = 'scaleX(0)'; b.offsetWidth; b.style.transition = ''; b.style.transform = 'scaleX(.92)';
+  }
+  document.addEventListener('click', e => {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const a = e.target.closest && e.target.closest(NAV); if (!a || !internal(a) || a.hasAttribute('onclick')) return;
+    const box = a.closest('.sidebar,.app-nav');
+    if (box) { box.querySelectorAll('a.active,a.on').forEach(x => { if (x !== a) x.classList.remove('active', 'on'); }); a.classList.add(box.classList.contains('app-nav') ? 'on' : 'active'); }
+    bar();
+  }, true);
+  // لو رجع للصفحة من زرار الرجوع (الصفحة متخزنة) نشيل الشريط
+  window.addEventListener('pageshow', () => { const b = document.getElementById('navProg'); if (b) b.style.transform = 'scaleX(0)'; });
+  // بيانات الصفحة قبل ما تدوس (الماوس واقف على اللينك)
+  let hv = 0;
+  document.addEventListener('mouseover', e => {
+    const a = e.target.closest && e.target.closest(NAV); if (!a || !internal(a) || !window.Store || !Store.warm) return;
+    clearTimeout(hv); hv = setTimeout(() => Store.warm(a.href), 70);
+  }, { passive: true });
+  document.addEventListener('mouseout', e => { if (e.target.closest && e.target.closest(NAV)) clearTimeout(hv); }, { passive: true });
+  // نسخة جديدة من السيستم
+  if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => {
+    if (!e.data || e.data.t !== 'apache-updated' || document.getElementById('updBar')) return;
+    const d = document.createElement('div'); d.id = 'updBar';
+    d.style.cssText = 'position:fixed;bottom:calc(76px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:99999;background:#141414;border:1px solid rgba(255,199,44,.5);color:#eee;border-radius:30px;padding:8px 8px 8px 14px;display:flex;gap:10px;align-items:center;font:700 .78rem Cairo,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.5);max-width:92vw';
+    d.innerHTML = '<i class="fas fa-rotate" style="color:#FFC72C"></i><span>فيه تحديث جديد للسيستم</span><button type="button" style="background:#FFC72C;color:#000;border:0;border-radius:20px;padding:6px 14px;font:900 .75rem Cairo,sans-serif;cursor:pointer">تحديث</button><button type="button" aria-label="قفل" style="background:none;border:0;color:#888;cursor:pointer;padding:0 6px">✕</button>';
+    d.children[2].onclick = () => location.reload(); d.children[3].onclick = () => d.remove();
+    document.body.appendChild(d);
+  });
 })();

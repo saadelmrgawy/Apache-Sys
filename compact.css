@@ -575,3 +575,13 @@ nav.tabs-wrap.tabs-wrap,.tabs-wrap.tabs-wrap{flex-wrap:wrap!important;overflow:v
   .tb-row.has-flt>.flt-tg{flex:0 0 86px!important}
   .tb-row.has-flt>.btn{flex:1 1 15%!important}
 }
+
+/* v44 — الآيفون والشاشات الصغيرة (آيفون 13 = 390px) */
+@media (max-width:430px) {
+  .card, .panel, .box { max-width:100%; }
+  .topbar .page-title h2 { font-size:1rem !important; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:60vw; }
+  .modal-box input, .modal-box select, .modal-box textarea { max-width:100%; }
+  img, video, canvas, svg { max-width:100%; }
+}
+/* الضغط على الموبايل من غير تأخير (المتصفح كان بيستنى يشوف هل دي دبل-كليك) */
+a, button, .btn, .nav-item, .tab, .fb, [onclick] { touch-action:manipulation; }

@@ -14,8 +14,8 @@
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="./icons/favicon.png">
 <title>المحادثات — إدارة شركة طلبات - شركة أباتشي</title>
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Orbitron:wght@600;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<link rel="stylesheet" href="./vendor/fonts/g.css">
+<link rel="stylesheet" href="./vendor/fa/css/all.min.css">
 <style>
 :root{
   --apache-yellow:#FFC72C;
@@ -176,6 +176,8 @@ body{overflow:hidden}
 .nbar{margin:8px 10px 0;padding:8px 10px;border-radius:10px;border:1px dashed rgba(37,211,102,.45);background:rgba(37,211,102,.06);font-size:.72rem;color:#bfe9cf;display:flex;gap:8px;align-items:center;line-height:1.6}
 .nbar button{margin-inline-start:auto;background:var(--wa);color:#04210f;font-weight:900;border-radius:8px;padding:5px 10px;font-size:.7rem;cursor:pointer;white-space:nowrap}
 .nbar .x{background:none;color:#888;padding:0 4px}
+.nbar span{flex:1;min-width:0}.nbar button{flex-shrink:0}.nbar.ios{align-items:flex-start}.nbar.ios .x{margin-inline-start:0}
+@media(max-width:430px){.nbar{margin:6px 8px 0;font-size:.7rem}.nbar #nOn,.nbar #nBat{flex:none;padding:8px 14px;font-size:.78rem}}
 .list{flex:1;overflow-y:auto;min-height:0}
 .ci{display:flex;gap:10px;align-items:center;padding:9px 12px;cursor:pointer;border-bottom:1px solid #121212;position:relative}
 .ci:hover{background:rgba(255,255,255,.03)}
@@ -1092,11 +1094,13 @@ async function drawNbar() {
   let h = '';
   if (st === 'ask') h = `<div class="nbar"><i class="fas fa-bell"></i><span>فعّل الإشعارات عشان الرسايل توصلك حتى والبرنامج مقفول</span><button id="nOn">فعّل</button></div>`;
   else if (st === 'denied') h = `<div class="nbar" style="border-color:rgba(255,26,26,.4);color:#f3b1b1;background:rgba(255,26,26,.05)"><i class="fas fa-bell-slash"></i><span>الإشعارات مقفولة من المتصفح. افتحها من علامة القفل 🔒 جنب العنوان ← الإشعارات ← سماح</span></div>`;
+  else if (st === 'none' && /iphone|ipad|ipod/i.test(navigator.userAgent) && !(matchMedia('(display-mode: standalone)').matches || navigator.standalone === true) && !localStorage.getItem('apache_ios_nx')) h = `<div class="nbar ios"><i class="fas fa-bell"></i><span><b>الإشعارات على الآيفون:</b> الآيفون مش بيسمح بالإشعارات من Safari. دوس زرار المشاركة <i class="fas fa-arrow-up-from-bracket"></i> تحت ← <b>Add to Home Screen</b> (إضافة إلى الشاشة الرئيسية)، وافتح أباتشي من الأيقونة اللي على الشاشة، وهتلاقي زرار «فعّل» هنا.</span><button class="x" id="nIx" aria-label="إخفاء"><i class="fas fa-xmark"></i></button></div>`;   // v44: آيفون من Safari
   else if (st === 'native' && !localStorage.getItem('apache_bat_ok') && !(window.ApacheApp && ApacheApp.chatBatteryOk && ApacheApp.chatBatteryOk())) h = `<div class="nbar"><i class="fas fa-battery-three-quarters"></i><span>عشان الرسايل توصلك على طول والأبلكيشن مقفول، اسمح له يشتغل في الخلفية</span><button id="nBat">اسمح</button><button class="x" id="nX"><i class="fas fa-xmark"></i></button></div>`;
   $('nbar').innerHTML = h;
   if ($('nOn')) $('nOn').onclick = async () => { try { const r = await C.enablePush(true); showToast(r === 'push' || r === 'page' ? 'الإشعارات اشتغلت ✅' : 'الإشعارات مش متاحة', r === 'push' || r === 'page' ? 'success' : 'error'); } catch (e) { showToast(e.message, 'error'); } drawNbar(); };
   if ($('nBat')) $('nBat').onclick = () => { C.battery(); localStorage.setItem('apache_bat_ok', '1'); drawNbar(); };
   if ($('nX')) $('nX').onclick = () => { localStorage.setItem('apache_bat_ok', '1'); drawNbar(); };
+  if ($('nIx')) $('nIx').onclick = () => { localStorage.setItem('apache_ios_nx', '1'); drawNbar(); };
 }
 
 /* ---------------- المشاركة من باقي السيستم / إعادة التوجيه ---------------- */

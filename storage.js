@@ -31,8 +31,8 @@ const Store = (() => {
 
     /* ---------- التوكن ---------- */
     const getToken = () => { try { return sessionStorage.getItem(SESSION_KEY) || ''; } catch (e) { return ''; } };
-    const setToken = t => { sessionStorage.setItem(SESSION_KEY, t); sessionStorage.removeItem(ME_KEY); };
-    const clearToken = () => { try { sessionStorage.removeItem(SESSION_KEY); sessionStorage.removeItem(ME_KEY); } catch (e) {} };
+    const setToken = t => { sessionStorage.setItem(SESSION_KEY, t); sessionStorage.removeItem(ME_KEY); ocClear(); };
+    const clearToken = () => { try { sessionStorage.removeItem(SESSION_KEY); sessionStorage.removeItem(ME_KEY); } catch (e) {} ocClear(); };
 
     /* ---------- الاتصال بالسيرفر (Supabase Edge Function) ----------
        text/plain ومن غير أي headers زيادة عشان المتصفح ميعملش preflight (طلب واحد بدل اتنين = أسرع) */
@@ -127,8 +127,13 @@ const Store = (() => {
     let other = new Map();
     // تبويبات تانية في نفس المتصفح بتعرف بأي تعديل
     const SCH = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('apache-store') : null;
+    // v44 (السرعة): القراءات اللي اتجابت من أقل من 20 ثانية بتتنقل مع الصفحة اللي بعدها (نفس التبويب) بدل ما تتجاب من السيرفر تاني
+    const OC = 'apache_oc:';
+    function ocGet(k) { try { const e = JSON.parse(sessionStorage.getItem(OC + k)); if (e && Date.now() - e.at < FRESH_MS) return e; } catch (e) {} return null; }
+    function ocPut(k, v) { try { const t = JSON.stringify({ at: Date.now(), v }); if (t.length < 600000) sessionStorage.setItem(OC + k, t); } catch (e) { ocClear(); } }
+    function ocClear() { try { for (let i = sessionStorage.length - 1; i >= 0; i--) { const k = sessionStorage.key(i); if (k && k.indexOf('apache_oc:') === 0) sessionStorage.removeItem(k); } } catch (e) {} }
     function dropLocal(name) {
-        other = new Map();
+        other = new Map(); ocClear();
         if (name) { delete cache[name]; unFresh(name); } else { Object.keys(cache).forEach(k => delete cache[k]); unFresh(); }
     }
     if (SCH) SCH.onmessage = e => dropLocal(e.data && e.data.name);
@@ -194,10 +199,12 @@ const Store = (() => {
     async function readOther(path, data) {
         const k = path + '|' + JSON.stringify(data || {}), hit = other.get(k);
         if (hit && Date.now() - hit.at < FRESH_MS) return clone(await hit.p);
+        const oc = ocGet(k);
+        if (oc) { other.set(k, { at: oc.at, p: Promise.resolve(oc.v) }); return clone(oc.v); }
         await chain;
         const p = batched(path, data);
         const ent = { at: Date.now(), p }; other.set(k, ent);
-        try { return clone(await p); } catch (e) { if (other.get(k) === ent) other.delete(k); throw e; }
+        try { const v = await p; if (other.get(k) === ent) ocPut(k, v); return clone(v); } catch (e) { if (other.get(k) === ent) other.delete(k); throw e; }
     }
 
     // الفرق بين النسخة المتخزنة والجديدة (بالـ id) — لو مينفعش بيرجع null والمجموعة بتتبعت كاملة
@@ -779,6 +786,20 @@ const Store = (() => {
         } catch (e) {}
     }
 
+    // v44: لما الماوس يقف على لينك في القايمة، بنجيب بيانات الصفحة دي قبل ما تدوس (فتفتح على طول)
+    const warmed = {};
+    function warm(href) {
+        try {
+            if (!getToken() || sessionStorage.getItem(INIT_KEY) !== '1') return;
+            const u = new URL(href, location.href); if (u.origin !== location.origin) return;
+            const pg = u.pathname.split('/').pop() || 'index.html';
+            if (warmed[pg] && Date.now() - warmed[pg] < FRESH_MS) return; warmed[pg] = Date.now();
+            const list = JSON.parse(localStorage.getItem(PF_KEY + pg) || '[]');
+            if (!list.length) return;
+            request('GET', '/api/me').catch(() => {});
+            list.forEach(path => { request('GET', path).catch(() => {}); });
+        } catch (e) {}
+    }
     if (typeof document !== 'undefined') {
         document.addEventListener('DOMContentLoaded', () => { ensure().catch(() => {}); });
         prefetch();
@@ -791,6 +812,6 @@ const Store = (() => {
     }
     // v29: الشات بيكلّم السيرفر على طول (من غير كاش ولا طابور الكتابة عشان يبقى لحظي)
     const chat = (method, path, data) => rpc(method, path, data);
-    return { ensure, request, versions, knownVer, clearCache: clearAllCache, NOT_LOGGED, SERVER: true, BACKEND: 'supabase', OLD_GAS_URL, putFile, getFileUrl, delFile, chat, API_URL, SUPABASE_URL,
+    return { ensure, request, warm, versions, knownVer, clearCache: clearAllCache, NOT_LOGGED, SERVER: true, BACKEND: 'supabase', OLD_GAS_URL, putFile, getFileUrl, delFile, chat, API_URL, SUPABASE_URL,
         exportBackup, inspectBackup, applyBackup, migrateFromSheet: migrateFromSheetAsAdmin, migrateSummary, exportExcel };
 })();

@@ -13,11 +13,21 @@
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="./icons/favicon.png">
 <title>المحافظ الإلكترونية — إدارة شركة طلبات - شركة أباتشي</title>
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Orbitron:wght@600;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<link rel="stylesheet" href="./vendor/fonts/g.css">
+<link rel="stylesheet" href="./vendor/fa/css/all.min.css">
 <link rel="stylesheet" href="ops.css">
 <link rel="stylesheet" href="compact.css">
 <script src="compact.js" defer></script>
+<style>
+.fbar .f.wday{flex:2 1 260px;min-width:260px;max-width:380px}
+@media(max-width:600px){.fbar .f.wday{flex-basis:100%;max-width:none;min-width:0;grid-column:1/-1}}
+.wday-in{display:flex;gap:6px;align-items:stretch}
+.wday-in select{flex:1;min-width:0}
+.wday-in .btn{padding:6px 10px;flex:none}
+.wday-in #dayDel{color:var(--apache-red-light)}
+.wday-in .btn:disabled{opacity:.4;pointer-events:none}
+.wold{display:inline-block;background:rgba(245,158,11,.15);color:#f59e0b;border-radius:6px;padding:1px 7px;font-weight:700;margin-left:4px}
+</style>
 </head>
 <body>
 <div class="bg-mesh"><div class="orb orb-yellow"></div><div class="orb orb-red"></div></div>
@@ -62,6 +72,7 @@
   <main class="content"><div class="wrap">
     <div class="card" style="padding:14px 16px">
       <div class="fbar">
+        <div class="f wday"><label>يوم المحافظ</label><div class="wday-in"><select id="fDay"><option value="">آخر يوم</option></select><button type="button" class="btn btn-ghost btn-sm ed-only" id="dayAdd" onclick="openUp()" title="إضافة ملف يوم"><i class="fas fa-plus"></i></button><button type="button" class="btn btn-ghost btn-sm ed-only" id="dayDel" onclick="delDay()" title="مسح ملف اليوم ده"><i class="fas fa-trash"></i></button></div></div>
         <div class="f"><label>رصيد عالي من (ج)</label><input id="fHigh" type="number" min="0" step="50" class="n" value="1000"></div>
         <div class="f"><label>انقطاع من (أيام)</label><input id="fGap" type="number" min="1" step="1" class="n" value="3"></div>
         <div class="f"><label>الحالة</label><select id="fSt"><option value="">الكل</option><option value="on">شغال</option><option value="left">اقاله</option></select></div>
@@ -106,7 +117,7 @@
 <div class="modal" id="upModal" onclick="if(event.target===this)closeModals()">
   <div class="modal-box">
     <h4><i class="fas fa-file-arrow-up" style="color:var(--apache-yellow)"></i> رفع ملف المحافظ</h4>
-    <div style="font-size:.76rem;color:#aaa;line-height:1.9">ارفع ملف <b>Rider details</b> زي ما بينزل من طلبات (فيه rider_id و Last wallet balance). السيستم بيجيب المشرف والحالة وآخر يوم شغل من «إدارة طلبات» والسحبة. الملف الجديد بيحل مكان القديم، والإجماليات بتتحفظ عشان تشوف الفرق بين كل ملف والتاني.</div>
+    <div style="font-size:.76rem;color:#aaa;line-height:1.9">ارفع ملف <b>Rider details</b> زي ما بينزل من طلبات (فيه rider_id و Last wallet balance). السيستم بيجيب المشرف والحالة وآخر يوم شغل من «إدارة طلبات» والسحبة. كل ملف بيتحفظ بيومه (زي السحبة اليومية) — تقدر تختار أي يوم من «يوم المحافظ» أو تمسحه، ولو رفعت ملف لنفس اليوم بيحل مكانه.</div>
     <label class="up-box" style="margin-top:12px"><i class="fas fa-file-excel"></i> <span id="upPick">اختيار الملف</span><input type="file" id="upFile" accept=".xlsx,.xls,.csv" style="display:none"></label>
     <div class="f" id="upDateF" style="margin-top:10px;display:none"><label>تاريخ المحافظ</label><input id="upDate" type="date" class="n"></div>
     <div class="prevbox" id="upPrev"></div>
@@ -133,7 +144,7 @@
 <script src="ops.js"></script>
 <script>
 const { $, esc, fmt, money, pct, n0 } = Ops;
-let SNAP = null, ALL = [], TAB = 'sum', HIST = [];
+let SNAP = null, ALL = [], TAB = 'sum', HIST = [], DAYS = [], DAY = '';
 const LSg = k => { try { return localStorage.getItem('apache_w_' + k); } catch (e) { return null; } };
 const LSs = (k, v) => { try { localStorage.setItem('apache_w_' + k, v); } catch (e) { } };
 
@@ -144,16 +155,38 @@ const LSs = (k, v) => { try { localStorage.setItem('apache_w_' + k, v); } catch 
   document.querySelectorAll('#tabs .tab').forEach(t => t.onclick = () => setTab(t.dataset.t));
   $('upFile').addEventListener('change', e => pickUp(e.target.files[0]));
   $('upDate').addEventListener('change', () => { if (UP) UP.date = $('upDate').value; });
+  $('fDay').addEventListener('change', () => { DAY = $('fDay').value; reload(); });
   await reload();
 })();
+// v44: سحبات المحافظ بالأيام — اختار يوم، أضف سحبة، امسح سحبة
+function drawDays() {
+  const sel = $('fDay'), latest = DAYS.length ? DAYS[0].date : '';
+  sel.innerHTML = '<option value="">آخر يوم' + (latest ? ' (' + Ops.fullDate(latest) + ')' : '') + '</option>'
+    + DAYS.map(d => `<option value="${esc(d.date)}">${Ops.fullDate(d.date)} · ${fmt(d.n)} مندوب</option>`).join('');
+  sel.value = DAY && DAY !== latest ? DAY : '';
+  if (DAY === latest) DAY = '';
+  $('dayDel').disabled = !SNAP;
+}
+async function delDay() {
+  if (!SNAP || !SNAP.date) return;
+  const d = SNAP.date, latest = DAYS.length ? DAYS[0].date : d;
+  if (!await Ops.confirmBox('مسح محافظ يوم', `هتمسح ملف محافظ يوم ${Ops.fullDate(d)}${d === latest && DAYS.length > 1 ? ' — ويوم ' + Ops.fullDate(DAYS[1].date) + ' هو اللي هيبقى الحالي' : ''}. متأكد؟`, 'امسح')) return;
+  try {
+    const r = await Store.request('POST', '/api/ops/wallet-del', { date: d });
+    if (!r || !r.success) throw new Error('المسح ما اكتملش — جرّب تاني');
+    DAY = ''; Ops.toast('اتمسح ملف يوم ' + Ops.fullDate(d)); await reload();
+  } catch (e) { Ops.toast(e.message, 'error'); }
+}
 function setTab(t) {
   TAB = t; document.querySelectorAll('#tabs .tab').forEach(x => x.classList.toggle('on', x.dataset.t === t));
   ['sum', 'all', 'urg', 'ana'].forEach(k => { $('t-' + k).style.display = k === t ? '' : 'none'; });
 }
 async function reload() {
   try {
-    const D = await Ops.load(['wallets', 'last']);
-    SNAP = D.wallet; HIST = D.walletHist || [];
+    const D = await Ops.load(['wallets', 'last'], DAY ? { wday: DAY } : {});
+    SNAP = D.wallet; HIST = D.walletHist || []; DAYS = D.walletDays || [];
+    if (DAY && (!SNAP || SNAP.date !== DAY)) { DAY = ''; return reload(); }   // اليوم ده اتمسح
+    drawDays();
     $('loading').style.display = 'none';
     build(); render();
   } catch (e) { $('loading').style.display = ''; $('loading').innerHTML = '<i class="fas fa-triangle-exclamation"></i>' + esc(e.message); }
@@ -212,7 +245,7 @@ function render() {
   const hi = list.filter(x => x.r.high), go = list.filter(x => x.r.gone), safe = list.filter(x => x.r.safe);
   const mx = list.reduce((a, x) => x.bal > (a ? a.bal : -Infinity) ? x : a, null);
   const unk = ALL.filter(x => !x.c).length;
-  $('meta').innerHTML = `تاريخ المحافظ <b>${Ops.fullDate(SNAP.date)}</b> · آخر بيانات تقرير <b>${Ops.fullDate(Ops.lastReportDate())}</b> · <b>الموجب = على المندوب</b>${SNAP.by ? ' · رفعه ' + esc(SNAP.by) : ''}`
+  $('meta').innerHTML = (DAY ? '<span class="wold"><i class="fas fa-clock-rotate-left"></i> يوم قديم</span> ' : '') + `تاريخ المحافظ <b>${Ops.fullDate(SNAP.date)}</b> · آخر بيانات تقرير <b>${Ops.fullDate(Ops.lastReportDate())}</b> · <b>الموجب = على المندوب</b>${SNAP.by ? ' · رفعه ' + esc(SNAP.by) : ''}`
     + (unk && Ops.data.editor ? ` · <span style="color:#f59e0b">${unk} كود مش متسجل في إدارة طلبات</span>` : '') + (Ops.data.viewer ? ' · بتشوف مناديب جهتك بس' : '');
   const K = (l, v, s, cls, on) => `<div class="kpi${on ? ' click' : ''}" ${on ? `onclick="${on}"` : ''}><div class="l">${l}</div><div class="v ${cls || ''}">${v}</div><div class="s">${s || ''}</div></div>`;
   $('kpis').innerHTML = K('عليهم (موجب)', money(owe), fmt(list.filter(x => x.bal > 0).length) + ' مندوب', 'neg', "$('fShow').value='owe';setTab('all');render()")
@@ -336,9 +369,10 @@ async function pickUp(f) {
       + (dates.size > 1 ? `<br><span style="color:#f59e0b">الملف فيه ${dates.size} أيام — اتاخد رصيد آخر يوم لكل مندوب.</span>` : '')
       + (dup ? `<br><span style="color:#f59e0b">${dup} صف مكرر لنفس المندوب — اتاخد صف آخر تاريخ.</span>` : '')
       + (bad ? `<br><span style="color:#f59e0b">${bad} صف الكود بتاعه مش أرقام — اتشال.</span>` : '')
-      + (SNAP && date && date < SNAP.date ? `<br><b style="color:var(--apache-red-light)">الملف ده أقدم من الملف الحالي (${Ops.fullDate(SNAP.date)}) — هيتسجل في المقارنة بس ومش هيغيّر الأرصدة.</b>` : '')
+      + (date && DAYS.some(x => x.date === date) ? `<br><b style="color:#f59e0b">فيه ملف محفوظ لنفس اليوم (${Ops.fullDate(date)}) — هتتبدل بالملف ده.</b>` : '')
+      + (DAYS.length && date && date < DAYS[0].date ? `<br><span style="color:#f59e0b">الملف ده أقدم من آخر يوم (${Ops.fullDate(DAYS[0].date)}) — هيتحفظ كملف يوم ${Ops.fullDate(date)} وتقدر تختاره من «يوم المحافظ».</span>` : '')
       + (unk ? `<br><span style="color:#f59e0b">${unk} كود مش متسجل في إدارة طلبات — هيظهروا «مش متسجل».</span>` : '')
-      + (SNAP && !(date && date < SNAP.date) ? `<br>الملف ده هيحل مكان ملف ${Ops.fullDate(SNAP.date)}.` : '');
+      + '';
     $('upPrev').classList.add('show'); $('upGo').disabled = false;
   } catch (e) { $('upErr').textContent = e.message; }
 }
@@ -351,7 +385,7 @@ async function doUpload() {
     // v35: الملف وإجمالياته بيتحفظوا على السيرفر في خطوة واحدة
     const r = await Store.request('POST', '/api/ops/wallet', { date: UP.date, file: UP.file, rows: UP.rows });
     if (!r || !r.success) throw new Error('الحفظ ما اكتملش — جرّب تاني');
-    closeModals(); Ops.toast(r.older ? 'الملف أقدم من الحالي — اتسجل في المقارنة بس' : 'اتحفظ ملف المحافظ (' + fmt(r.n) + ' مندوب)'); await reload();
+    DAY = UP.date; closeModals(); Ops.toast('اتحفظ ملف يوم ' + Ops.fullDate(UP.date) + ' (' + fmt(r.n) + ' مندوب)'); await reload();
   } catch (e) { $('upErr').textContent = e.message; $('upGo').disabled = false; }
 }
 function exportW() {

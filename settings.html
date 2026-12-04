@@ -4,6 +4,10 @@
 <meta charset="UTF-8">
 <script>/* v24: من غير تسجيل دخول ميظهرش أي صفحة */try{if(!sessionStorage.getItem("apache_hr_token")){document.documentElement.style.visibility="hidden";location.replace("./index.html")}}catch(e){}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
+<script>/* v44: «إدارة الحسابات والصلاحيات» نظام لوحده لمدير النظام (settings.html?sys=acc) */
+window.ACC_SYS = /[?&]sys=acc\b/.test(location.search);
+if (window.ACC_SYS) { document.documentElement.classList.add('acc-sys'); document.title = 'إدارة الحسابات والصلاحيات — أباتشي';
+  window.APP_NAV_ITEMS = [['settings.html?sys=acc#users', 'fa-users-gear', 'اليوزرز'], ['settings.html?sys=acc#dupes', 'fa-people-arrows', 'المكرر'], ['settings.html?sys=acc#sess', 'fa-mobile-screen', 'الأجهزة'], ['settings.html?sys=acc#audit', 'fa-clock-rotate-left', 'السجل'], ['chat.html', 'fa-comments', 'الشات']]; }</script>
 <!-- v21: أبلكيشن على الموبايل (PWA) -->
 <link rel="manifest" href="./manifest.json">
 <meta name="theme-color" content="#000000">
@@ -14,8 +18,8 @@
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <link rel="icon" type="image/png" href="./icons/favicon.png">
 <title>الإعدادات — إدارة شركة طلبات - شركة أباتشي</title>
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Orbitron:wght@600;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<link rel="stylesheet" href="./vendor/fonts/g.css">
+<link rel="stylesheet" href="./vendor/fa/css/all.min.css">
 <style>
 :root{
   --apache-yellow:#FFC72C;
@@ -258,6 +262,29 @@ html.is-viewer .nav-item:not(.v-ok),html.is-viewer .nav-label{display:none}
 .role-hint{font-size:.72rem;color:#bbb;line-height:1.8;background:#121212;border:1px solid #232323;border-radius:10px;padding:8px 10px;margin-top:8px}
 .chip.recruit{color:#34d399;border-color:rgba(16,185,129,.4);background:rgba(16,185,129,.1)}
 .u-card .av.recruit{background:linear-gradient(135deg,#34d399,#047857);color:#fff}
+/* v44: إدارة الحسابات والصلاحيات */
+.chip.emp{color:#c4a5ff;border-color:rgba(168,85,247,.4);background:rgba(168,85,247,.1)}
+.u-card .av.emp{background:linear-gradient(135deg,#c4a5ff,#7e22ce);color:#fff}
+.acc-only{display:none}.acc-sys .acc-only{display:inline-flex}
+.acc-sys .tab[data-p=account],.acc-sys .tab[data-p=storage],.acc-sys .hero{display:none!important}
+.acc-sys #pane-account,.acc-sys #pane-storage{display:none!important}
+.acc-moved{display:flex;align-items:center;gap:14px;margin-bottom:14px;text-decoration:none;color:inherit;border-color:rgba(239,68,68,.35)!important}
+.acc-moved>i{font-size:1.5rem;color:#f87171}.acc-moved div{flex:1;min-width:0}.acc-moved b{display:block}.acc-moved small{color:#9a9a9a;font-size:.74rem;line-height:1.7}
+.acc-bar{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px;padding-top:8px;border-top:1px dashed #2a2a2a;font-size:.72rem;color:#9a9a9a}
+.acc-bar .u-pill{font-size:.7rem}.acc-bar button{background:#151515;border:1px solid #2a2a2a;color:#ddd;border-radius:8px;padding:4px 9px;font-size:.7rem;font-weight:700;cursor:pointer;font-family:inherit;display:inline-flex;gap:5px;align-items:center}
+.acc-bar button:hover{border-color:var(--apache-yellow);color:var(--apache-yellow)}.acc-bar button.red:hover{border-color:#f87171;color:#f87171}
+.dup{border:1px solid var(--apache-border);border-radius:14px;padding:12px 14px;margin-top:10px;background:rgba(255,255,255,.02)}
+.dup.weak{border-style:dashed;border-color:rgba(245,158,11,.4)}
+.dup-h{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-weight:800}.dup-h small{color:#9a9a9a;font-weight:600}
+.dup-a{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:7px 0;border-top:1px solid #1d1d1d;font-size:.78rem}
+.dup-a:first-of-type{border-top:0}.dup-a label{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;cursor:pointer;flex:1;min-width:0}
+.dup-a .tg{white-space:nowrap}.dup-a .un{word-break:break-all}
+.dup-a .un{direction:ltr;color:#9a9a9a;font-size:.72rem}.dup-a .tg{font-size:.65rem;padding:1px 8px;border-radius:20px;border:1px solid #333;color:#bbb}
+.dup-a .tg.k{border-color:rgba(52,211,153,.5);color:#34d399}.dup-a .tg.d{border-color:rgba(248,113,113,.5);color:#f87171}
+.dup-f{display:flex;gap:8px;justify-content:flex-end;margin-top:6px;flex-wrap:wrap}
+.ss-t{width:100%;border-collapse:collapse;font-size:.78rem}.ss-t th{color:#8a8a8a;text-align:right;padding:8px;font-weight:700}.ss-t td{padding:8px;border-top:1px solid #1f1f1f;vertical-align:top}
+.ss-on{display:inline-flex;gap:5px;align-items:center;color:#34d399;font-weight:800}.ss-off{color:#666}
+@media(max-width:700px){.acc-moved{flex-wrap:wrap}.acc-moved .btn{width:100%;justify-content:center}}
 .perms-grid{display:flex;flex-direction:column;gap:6px;margin-top:4px}
 .pg-row{display:flex;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--apache-border);border-radius:10px;background:rgba(255,255,255,.02)}
 .pg-row .pg-n{flex:1;font-weight:800;font-size:.8rem;display:flex;align-items:center;gap:7px;min-width:0}
@@ -361,6 +388,22 @@ html.is-viewer .nav-item:not(.v-ok),html.is-viewer .nav-label{display:none}
   </div>
 </aside>
 
+<script>/* v44: قائمة «إدارة الحسابات والصلاحيات» */
+if (window.ACC_SYS) (function () {
+  var sb = document.getElementById('sidebar'), foot = sb.querySelector('.sidebar-foot');
+  [].slice.call(sb.children).forEach(function (el) { if (el.matches('.nav-label,a.nav-item')) el.remove(); });
+  var it = function (h, ic, t, ex) { return '<a href="' + h + '" class="nav-item v-ok' + (ex || '') + '"><i class="fas ' + ic + '"></i><span>' + t + '</span></a>'; };
+  foot.insertAdjacentHTML('beforebegin', '<div class="nav-label">إدارة الحسابات والصلاحيات</div>'
+    + it('./settings.html?sys=acc#users', 'fa-users-gear', 'اليوزرز والصلاحيات', ' acc-nav') + it('./settings.html?sys=acc#dupes', 'fa-people-arrows', 'الحسابات المكررة', ' acc-nav')
+    + it('./settings.html?sys=acc#sess', 'fa-mobile-screen', 'الأجهزة والدخول', ' acc-nav') + it('./settings.html?sys=acc#audit', 'fa-clock-rotate-left', 'سجل التغييرات', ' acc-nav')
+    + it('./settings.html?sys=acc#chat', 'fa-comments', 'صلاحيات الشات', ' acc-nav') + it('./settings.html?sys=acc#backup', 'fa-cloud-arrow-down', 'النسخ الاحتياطي', ' acc-nav')
+    + it('./settings.html?sys=acc#reset', 'fa-triangle-exclamation', 'إعادة الضبط', ' acc-nav')
+    + '<div class="nav-label">النظام</div>' + it('./chat.html', 'fa-comments', 'المحادثات') + it('./settings.html', 'fa-user-gear', 'حسابي')
+    + '<a href="./index.html" class="nav-item v-ok" onclick="logout(event)"><i class="fas fa-right-from-bracket"></i><span>تسجيل الخروج</span></a>');
+  document.addEventListener('DOMContentLoaded', function () { var h2 = document.querySelector('.page-title h2'), p = document.querySelector('.page-title p');
+    if (h2) h2.textContent = 'إدارة الحسابات والصلاحيات'; if (p) p.textContent = 'كل اليوزرز وصلاحياتهم، سجل التغييرات، الأجهزة، والدمج والحذف — لمدير النظام بس'; });
+})();</script>
+
 <!-- MAIN -->
 <div class="main">
   <header class="topbar">
@@ -386,12 +429,17 @@ html.is-viewer .nav-item:not(.v-ok),html.is-viewer .nav-label{display:none}
     <nav class="tabs" id="tabs">
       <div class="tab on" data-p="account"><i class="fas fa-user-gear"></i> حسابي</div>
       <div class="tab" data-p="users" id="tabUsers" style="display:none"><i class="fas fa-users-gear"></i> المستخدمون <span class="n" id="usersN">0</span></div>
+      <div class="tab" data-p="dupes" id="tabDupes" style="display:none"><i class="fas fa-people-arrows"></i> الحسابات المكررة <span class="n" id="dupN">…</span></div>
+      <div class="tab" data-p="sess" id="tabSess" style="display:none"><i class="fas fa-mobile-screen"></i> الأجهزة والدخول</div>
       <div class="tab" data-p="storage"><i class="fas fa-database"></i> التخزين</div>
       <div class="tab" data-p="backup" id="tabBackup" style="display:none"><i class="fas fa-cloud-arrow-down"></i> النسخ الاحتياطي</div>
       <div class="tab" data-p="audit" id="tabAudit" style="display:none"><i class="fas fa-clock-rotate-left"></i> سجل العمليات</div>
       <div class="tab" data-p="chat" id="tabChat" style="display:none"><i class="fas fa-comments"></i> الشات</div>
       <div class="tab" data-p="reset" id="tabReset" style="display:none;color:var(--apache-red-light)"><i class="fas fa-triangle-exclamation"></i> إعادة الضبط</div>
     </nav>
+
+    <!-- v44: إدارة المستخدمين اتنقلت لنظام لوحده -->
+    <a class="card acc-moved" id="accMoved" href="./settings.html?sys=acc#users" style="display:none"><i class="fas fa-user-shield"></i><div><b>إدارة المستخدمين والصلاحيات بقت نظام لوحده</b><small>اليوزرز والصلاحيات، سجل التغييرات، الأجهزة المفتوحة، دمج الحسابات المكررة، والنسخ الاحتياطي — من «إدارة الحسابات والصلاحيات»</small></div><span class="btn btn-primary">افتح <i class="fas fa-arrow-left"></i></span></a>
 
     <!-- حسابي -->
     <section class="pane on" id="pane-account"><form class="card" onsubmit="saveSettings(event)">
@@ -443,7 +491,7 @@ html.is-viewer .nav-item:not(.v-ok),html.is-viewer .nav-label{display:none}
         </div>
       </div>
       <div class="filter-row" id="userFilter">
-        <span class="fb on" data-r="">الكل</span><span class="fb" data-r="admin">مدير النظام</span><span class="fb" data-r="user">محرر النظام</span><span class="fb" data-r="viewer">حساب جهة</span><span class="fb" data-r="custom">صلاحيات أخرى (مخصص)</span><span class="fb" data-r="recruit">الاستقطاب</span>
+        <span class="fb on" data-r="">الكل</span><span class="fb" data-r="admin">مدير النظام</span><span class="fb" data-r="user">محرر النظام</span><span class="fb" data-r="viewer">حساب جهة</span><span class="fb" data-r="custom">صلاحيات أخرى (مخصص)</span><span class="fb" data-r="recruit">الاستقطاب</span><span class="fb acc-only" data-r="emp">موظفين</span>
       </div>
       <div class="users-grid" id="usersList"></div>
     </div></section>
@@ -525,6 +573,29 @@ html.is-viewer .nav-item:not(.v-ok),html.is-viewer .nav-label{display:none}
     </div></section>
 
     <!-- v14: إعادة ضبط السيستم -->
+    <!-- v44: الحسابات المكررة -->
+    <section class="pane" id="pane-dupes"><div class="card">
+      <div class="card-head"><div><h3><span class="bar"></span> الحسابات المكررة (حساب واحد لكل شخص)</h3>
+        <p>أي حد ليه حساب «موظف» في الموارد البشرية وحساب تاني (متابعة، مسوّق، مشرف، مخصص...) بيتجمعوا في حساب واحد.</p></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-ghost" onclick="dupLoad()"><i class="fas fa-rotate"></i> تحديث</button><button class="btn btn-primary" id="dupAllBtn" onclick="dupAll()" disabled><i class="fas fa-people-arrows"></i> ادمج كل المؤكد</button></div></div>
+      <div class="perm-box" style="line-height:1.9">
+        <b><i class="fas fa-shield-halved" style="color:var(--apache-yellow)"></i> الدمج آمن:</b>
+        مفيش أي باسورد بيتغير · اسم الدخول والباسورد بتوع الحساب القديم <b>بيفضلوا شغالين</b> وبيدخّلوا على الحساب الموحّد · الأجهزة المفتوحة بتفضل مفتوحة · الشات والصورة بيتنقلوا · الحساب الموحّد بيشوف صفحته في الموارد البشرية + كل اللي كان شايفه.<br>
+        <b><i class="fas fa-wand-magic-sparkles" style="color:#34d399"></i> بعد أول «ادمج كل المؤكد»:</b> أي تكرار جديد (لما تضيف موظف أو حساب) بيتصلّح لوحده.
+        <div id="dupAuto" style="margin-top:6px"></div>
+      </div>
+      <div id="dupList"><div class="hint">جاري التحميل...</div></div>
+    </div></section>
+
+    <!-- v44: الأجهزة والدخول -->
+    <section class="pane" id="pane-sess"><div class="card">
+      <div class="card-head"><div><h3><span class="bar"></span> الأجهزة والدخول</h3><p>مين فاتح السيستم على كام جهاز دلوقتي، وآخر دخول وآخر ظهور، وأسماء الدخول القديمة (من الحسابات المدموجة).</p></div>
+        <button class="btn btn-ghost" onclick="sessLoad()"><i class="fas fa-rotate"></i> تحديث</button></div>
+      <div class="filter-row"><input class="input-field" id="sessQ" placeholder="بحث بالاسم أو اليوزر..." style="max-width:260px;padding:8px 12px" oninput="sessRender()">
+        <span class="fb on" data-s="">الكل</span><span class="fb" data-s="on">فاتحين دلوقتي</span><span class="fb" data-s="al">ليهم اسم دخول قديم</span></div>
+      <div id="sessList"><div class="hint">جاري التحميل...</div></div>
+    </div></section>
+
     <section class="pane" id="pane-reset"><div class="card danger-card">
       <div class="card-head"><div><h3><span class="bar" style="background:var(--apache-red)"></span> إعادة ضبط السيستم بالكامل</h3><p>بيمسح <b>كل البيانات</b>: المناديب، الهيكلة (المقرات والزونات والمكاتب والمشرفين والمتابعة)، السحبات، التارجت، والإعدادات — والسيستم يرجع فاضي.</p></div></div>
       <div class="perm-box" style="border-color:rgba(255,26,26,.35)">
@@ -863,7 +934,10 @@ window.addEventListener('DOMContentLoaded', async () => {
     $('setPhone').value = showPhone(acc.phone); $('nidWarn').style.display = /^\d{14}$/.test(acc.nationalId || '') ? 'none' : 'flex';
     renderUser(ME, acc);
   } catch (err) { showToast(err.message, 'error'); }
-  if (ME.role === 'admin') { $('tabUsers').style.display = 'flex'; $('tabBackup').style.display = 'flex'; $('tabAudit').style.display = 'flex'; $('tabChat').style.display = 'flex'; $('tabReset').style.display = 'flex'; loadUsers(); }
+  // v44: إدارة المستخدمين والصلاحيات والسجل والنسخ الاحتياطي بقوا نظام لوحده للمدير بس (settings.html?sys=acc)
+  if (window.ACC_SYS && ME.role !== 'admin') { location.replace('./systems.html'); return; }
+  if (ME.role === 'admin' && window.ACC_SYS) { ['tabUsers', 'tabDupes', 'tabSess', 'tabBackup', 'tabAudit', 'tabChat', 'tabReset'].forEach(id => $(id).style.display = 'flex'); loadUsers(); accInit(); }
+  else if (ME.role === 'admin') $('accMoved').style.display = 'flex';
 });
 
 async function saveSettings(e) {
@@ -1011,7 +1085,7 @@ function userPhone(u) {
   }
   return '';
 }
-const ROLE_IC = { admin: 'fa-user-shield', user: 'fa-pen-to-square', viewer: 'fa-eye', custom: 'fa-sliders', recruit: 'fa-user-plus' };
+const ROLE_IC = { admin: 'fa-user-shield', user: 'fa-pen-to-square', viewer: 'fa-eye', custom: 'fa-sliders', recruit: 'fa-user-plus', emp: 'fa-id-card' };
 const RC_SUB_L = { rcMgr: 'مسؤول التسويق', rcMk: 'مسوّق', rcPrep: 'مسؤول تحضير', rcComm: 'مسؤول تواصل' };   // v38
 /* v37: صلاحيات مخصصة لكل قسم */
 const PERM_LIST = [['dashboard', 'لوحة التحكم', 'fa-gauge-high'], ['couriers', 'إدارة طلبات', 'fa-motorcycle'], ['shifts', 'سحبة طلبات', 'fa-file-arrow-up'],
@@ -1060,14 +1134,15 @@ async function loadUsers() {
   try {
     const { users } = await AuthModule.call('GET', '/api/users');
     await loadOrg();
-    USERS = users.filter(u => u.role !== 'emp'); EMPN = users.length - USERS.length;   // v40: حسابات الموظفين بتتدار من الموارد البشرية
+    USERS = window.ACC_SYS ? users : users.filter(u => u.role !== 'emp'); EMPN = users.length - users.filter(u => u.role !== 'emp').length;   // v44: في إدارة الحسابات بيظهر الكل (حتى حسابات الموظفين)
+    if (window.ACC_SYS && typeof sessLoad === 'function' && !SESS) sessLoad(true);
     $('usersN').textContent = USERS.length; renderUsers();
   } catch (err) { showToast(err.message, 'error'); }
 }
 function renderUsers() {
   const list = USERS.filter(u => !UFILTER || u.role === UFILTER);
   $('usersList').innerHTML = list.map(u => {
-    const nm = u.fullName || u.username, cls = u.role === 'admin' ? 'admin' : u.role === 'viewer' ? 'viewer' : u.role === 'custom' ? 'custom' : u.role === 'recruit' ? 'recruit' : 'user';
+    const nm = u.fullName || u.username, cls = u.role === 'admin' ? 'admin' : u.role === 'viewer' ? 'viewer' : u.role === 'custom' ? 'custom' : u.role === 'recruit' ? 'recruit' : u.role === 'emp' ? 'emp' : 'user';
     return `<div class="u-card"><div class="av ${cls === 'admin' ? '' : cls}">${esc(initials(nm))}</div>
       <div class="info"><div class="nm">${esc(nm)}</div><div class="un">${esc(u.username)}</div>
       ${u.position ? `<div class="pos"><i class="fas fa-briefcase"></i> ${esc(u.position)}</div>` : ''}
@@ -1075,10 +1150,10 @@ function renderUsers() {
       ${u.role === 'viewer' ? `<div class="scope"><i class="fas fa-link"></i> ${esc(scopeText(u))}</div>` : ''}${u.role === 'custom' ? `<div class="perms"><i class="fas fa-sliders"></i> ${permsText(u)}</div>` : ''}${u.role === 'recruit' ? `<div class="scope"><i class="fas fa-user-plus"></i> ${esc((RC_SUB_L[u.scopeType] || '') + (u.scopeName && u.scopeName !== '*' ? ': ' + u.scopeName : ''))}</div>` : ''}
       <div class="sysl">${(u.systems || []).map(k => `<i>${SYS_L[k]}</i>`).join('') || '<i style="color:#f87171">مفيش أنظمة</i>'}${u.sys ? '<i style="color:#fbbf24" title="المدير محدد الأنظمة بنفسه">محددة يدوي</i>' : ''}${u.link ? '<i style="color:#c4a5ff"><i class="fas fa-link"></i> مربوط بموظف</i>' : ''}</div></div>
       <div class="acts">${u.id === ME.id ? '<span class="me-tag">أنت</span>' : ''}
-        <div class="edit" title="تعديل الصلاحية / كلمة المرور" onclick="openEdit(${Number(u.id)})"><i class="fas fa-pen"></i></div>
+        ${u.role === 'emp' ? `<div class="edit" title="باسورد / موبايل" onclick="openPw(${Number(u.id)})"><i class="fas fa-key"></i></div>` : `<div class="edit" title="تعديل الصلاحية / كلمة المرور" onclick="openEdit(${Number(u.id)})"><i class="fas fa-pen"></i></div>`}
         ${u.id === ME.id ? '' : `<div class="del" title="حذف" onclick="askDel(${Number(u.id)}, this.dataset.n)" data-n="${esc(nm)}"><i class="fas fa-trash"></i></div>`}</div>
-      ${userBar(u, nm)}</div>`;
-  }).join('') + (EMPN && !UFILTER ? `<div class="hint" style="margin-top:8px"><i class="fas fa-id-card"></i> وكمان ${EMPN} حساب موظف (مشاهدة بس لحضوره وأداءه) — بيتداروا من <a href="./hr/settings.html" style="color:#c4a5ff">الموارد البشرية ← الإعدادات ← حسابات الموظفين</a></div>` : '') || '<div class="hint">مفيش مستخدمين بالصلاحية دي</div>';
+      ${userBar(u, nm)}${window.ACC_SYS ? accBar(u, nm) : ''}</div>`;
+  }).join('') + (EMPN && !UFILTER && !window.ACC_SYS ? `<div class="hint" style="margin-top:8px"><i class="fas fa-id-card"></i> وكمان ${EMPN} حساب موظف (مشاهدة بس لحضوره وأداءه) — بيتداروا من <a href="./hr/settings.html" style="color:#c4a5ff">الموارد البشرية ← الإعدادات ← حسابات الموظفين</a></div>` : '') || '<div class="hint">مفيش مستخدمين بالصلاحية دي</div>';
 }
 function userBar(u, nm) {
   const ph = userPhone(u), id = Number(u.id);
@@ -1377,6 +1452,108 @@ async function doRestore() {
 }
 
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (!window._restoring) closeModals(); }; });
+
+/* ================= v44: «إدارة الحسابات والصلاحيات» (المدير بس) ================= */
+let SESS = null, SESSF = '', DUP = null;
+const accAgo = t => { if (!t) return '—'; const m = Math.round((Date.now() - new Date(t)) / 60000); return m < 2 ? 'من لحظات' : m < 60 ? 'من ' + m + ' دقيقة' : m < 1440 ? 'من ' + Math.round(m / 60) + ' ساعة' : 'من ' + Math.round(m / 1440) + ' يوم'; };
+function accTab(p) {
+  const t = document.querySelector('.tab[data-p="' + p + '"]'); if (!t || t.style.display === 'none') return;
+  t.click();
+  document.querySelectorAll('.sidebar a.acc-nav').forEach(a => a.classList.toggle('active', a.getAttribute('href').endsWith('#' + p)));
+  if ($('sidebar').classList.contains('open')) toggleSidebar();
+}
+function accInit() {
+  document.querySelectorAll('.tab[data-p=account],.tab[data-p=storage]').forEach(t => { t.style.display = 'none'; t.classList.remove('on'); });
+  const go = () => accTab((location.hash || '#users').slice(1) || 'users');
+  window.addEventListener('hashchange', go); go();
+  document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => {
+    const p = t.dataset.p; if (('#' + p) !== location.hash) history.replaceState(null, '', '#' + p);
+    document.querySelectorAll('.sidebar a.acc-nav').forEach(a => a.classList.toggle('active', a.getAttribute('href').endsWith('#' + p)));
+    if (p === 'dupes' && !DUP) dupLoad(); if (p === 'sess') sessLoad();
+  }));
+  document.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { SESSF = b.dataset.s; document.querySelectorAll('[data-s]').forEach(x => x.classList.toggle('on', x === b)); sessRender(); });
+  dupLoad(true);
+}
+// شريط إضافي في كارت كل يوزر: الأجهزة + أسماء الدخول القديمة + السجل + خروج من كل الأجهزة
+function accBar(u, nm) {
+  const s = SESS && SESS[u.id], n = s ? s.n : 0;
+  return `<div class="acc-bar">
+    <span class="u-pill" title="عدد الأجهزة الفاتحة بالحساب ده دلوقتي"><i class="fas fa-mobile-screen"></i> ${SESS ? (n ? `<b style="color:#34d399">${n} جهاز</b>` : 'مش فاتح') : '…'}</span>
+    ${s && s.seen ? `<span class="u-pill" title="آخر ظهور"><i class="fas fa-clock"></i> ${accAgo(s.seen)}</span>` : ''}
+    ${s && s.aliases.length ? `<span class="u-pill" title="أسماء دخول قديمة شغالة لنفس الحساب (من حسابات اتدمجت)"><i class="fas fa-right-to-bracket"></i> <span dir="ltr">${s.aliases.map(a => esc(a.username)).join(' · ')}</span></span>` : ''}
+    <span style="flex:1"></span>
+    <button type="button" onclick="accLog(this.dataset.u)" data-u="${esc(u.username)}" title="كل التغييرات اللي حصلت على الحساب ده"><i class="fas fa-clock-rotate-left"></i> السجل</button>
+    ${n ? `<button type="button" class="red" onclick="accKick(${Number(u.id)}, this.dataset.n)" data-n="${esc(nm)}" title="يقفل السيستم على كل الأجهزة المفتوحة بالحساب ده"><i class="fas fa-power-off"></i> خروج من الأجهزة</button>` : ''}
+  </div>`;
+}
+function accLog(un) { location.hash = '#audit'; accTab('audit'); $('auQ').value = un; if (AUDIT) renderAudit(); else loadAudit(); }
+async function accKick(id, name) {
+  if (!confirm(`هيتعمل خروج للحساب «${name}» من كل الأجهزة المفتوحة دلوقتي (هيحتاج يدخل باليوزر والباسورد تاني). تكمل؟`)) return;
+  try { const r = await AuthModule.call('POST', '/api/acc/kick', { id }); showToast(`اتعمل خروج من ${r.n} جهاز`); AUDIT = null; await sessLoad(true); renderUsers(); } catch (e) { showToast(e.message, 'error'); }
+}
+async function sessLoad(quiet) {
+  try {
+    const r = await AuthModule.call('GET', '/api/acc/sessions');
+    SESS = {}; r.list.forEach(x => { SESS[x.id] = x; });
+    if (USERS.length) renderUsers(); sessRender();
+  } catch (e) { if (!quiet) showToast(e.message, 'error'); if ($('sessList')) $('sessList').innerHTML = `<div class="hint" style="color:var(--apache-red-light)">${esc(e.message)}</div>`; }
+}
+function sessRender() {
+  if (!SESS || !$('sessList')) return;
+  const q = ($('sessQ').value || '').trim().toLowerCase();
+  let rows = USERS.map(u => ({ u, s: SESS[u.id] || { n: 0, aliases: [] } }));
+  if (SESSF === 'on') rows = rows.filter(r => r.s.n); else if (SESSF === 'al') rows = rows.filter(r => r.s.aliases.length);
+  if (q) rows = rows.filter(r => `${r.u.fullName} ${r.u.username} ${r.s.aliases.map(a => a.username).join(' ')}`.toLowerCase().includes(q));
+  rows.sort((a, b) => (b.s.n - a.s.n) || (new Date(b.s.seen || 0) - new Date(a.s.seen || 0)));
+  const on = USERS.filter(u => SESS[u.id] && SESS[u.id].n).length;
+  $('sessList').innerHTML = `<div class="hint" style="margin-bottom:8px">${on} حساب فاتح دلوقتي من ${USERS.length}.</div>` + (rows.length ? `<div style="overflow-x:auto"><table class="ss-t no-cards" data-pg="own"><thead><tr><th>الحساب</th><th>الأجهزة دلوقتي</th><th>آخر دخول</th><th>آخر ظهور</th><th>أسماء دخول قديمة</th><th></th></tr></thead><tbody>${rows.map(({ u, s }) => `<tr>
+    <td><b>${esc(u.fullName || u.username)}</b><div style="color:#8a8a8a;font-size:.7rem;direction:ltr;text-align:right">${esc(u.username)}</div><div style="color:#8a8a8a;font-size:.68rem">${esc(roleLabel(u.role))}${u.position ? ' · ' + esc(u.position) : ''}</div></td>
+    <td>${s.n ? `<span class="ss-on"><i class="fas fa-circle" style="font-size:.5rem"></i> ${s.n}</span>` : '<span class="ss-off">—</span>'}</td>
+    <td>${s.n && s.last ? accAgo(s.last) : '<span class="ss-off">—</span>'}</td>
+    <td>${s.seen ? accAgo(s.seen) + (s.dev ? `<div style="color:#8a8a8a;font-size:.68rem">${esc(DEV_L[s.dev] || s.dev)}</div>` : '') : '<span class="ss-off">—</span>'}</td>
+    <td>${s.aliases.length ? s.aliases.map(a => `<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><code dir="ltr">${esc(a.username)}</code>${a.pw ? `<code dir="ltr" style="color:#f59e0b">${esc(a.pw)}</code>` : ''}<button class="u-ib" title="إلغاء اسم الدخول ده" onclick="accAliasDel(this.dataset.a)" data-a="${esc(a.username)}"><i class="fas fa-xmark"></i></button></div>`).join('') : '<span class="ss-off">—</span>'}</td>
+    <td style="white-space:nowrap"><button class="btn btn-ghost sm" onclick="accLog(this.dataset.u)" data-u="${esc(u.username)}"><i class="fas fa-clock-rotate-left"></i></button>
+      ${s.n ? `<button class="btn btn-ghost sm" onclick="accKick(${Number(u.id)}, this.dataset.n)" data-n="${esc(u.fullName || u.username)}" title="خروج من كل الأجهزة"><i class="fas fa-power-off"></i></button>` : ''}</td></tr>`).join('')}</tbody></table></div>` : '<div class="hint">مفيش نتايج</div>');
+}
+async function accAliasDel(un) {
+  if (!confirm(`اسم الدخول «${un}» هيبطل يدخّل على الحساب ده (الأجهزة المفتوحة بيه دلوقتي بتفضل مفتوحة). تكمل؟`)) return;
+  try { await AuthModule.call('POST', '/api/acc/alias-del', { username: un }); showToast('اتلغى'); AUDIT = null; sessLoad(); } catch (e) { showToast(e.message, 'error'); }
+}
+/* ---- الحسابات المكررة ---- */
+async function dupLoad(quiet) {
+  if (!quiet) $('dupList').innerHTML = '<div class="hint">جاري الفحص...</div>';
+  try { DUP = await AuthModule.call('GET', '/api/acc/dupes'); dupRender(); }
+  catch (e) { $('dupList').innerHTML = `<div class="hint" style="color:var(--apache-red-light)">${esc(e.message)}${/غير موجود/.test(e.message) ? ' — حدّث كود السيرفر (index.ts) في Supabase الأول' : ''}</div>`; $('dupN').textContent = '!'; }
+}
+const dupAuto = g => g.strong && g.keep.role !== 'emp' && g.drop.length;
+function dupRender() {
+  const G = DUP.groups || [], sure = G.filter(dupAuto);
+  $('dupN').textContent = G.length; $('dupAllBtn').disabled = !sure.length;
+  $('dupAllBtn').innerHTML = `<i class="fas fa-people-arrows"></i> ادمج كل المؤكد (${sure.length})`;
+  $('dupAuto').innerHTML = DUP.auto ? '<span style="color:#34d399"><i class="fas fa-circle-check"></i> الدمج التلقائي شغال: أي تكرار جديد بيتصلّح لوحده.</span>' : '<span style="color:#fbbf24"><i class="fas fa-circle-info"></i> الدمج التلقائي هيشتغل بعد ما تدوس «ادمج كل المؤكد» أول مرة.</span>';
+  if (!G.length) { $('dupList').innerHTML = '<div class="hint" style="padding:14px 0"><i class="fas fa-circle-check" style="color:#34d399"></i> مفيش حسابات مكررة — كل شخص ليه حساب واحد.</div>'; return; }
+  const acc = (a, gi, kind) => `<div class="dup-a"><label><input type="radio" name="dk${gi}" value="${a.id}" ${kind === 'k' ? 'checked' : ''}> <b>${esc(a.name)}</b> <span class="un">${esc(a.username)}</span> <span class="tg">${esc(a.roleTxt)}</span>${a.position ? ` <span class="tg">${esc(a.position)}</span>` : ''}</label>
+      <span class="tg ${kind === 'k' ? 'k' : kind === 'd' ? 'd' : ''}">${kind === 'k' ? 'الحساب الأساسي' : kind === 'd' ? 'هيتدمج' : 'حساب تاني — قرارك'}</span><span style="color:#777;font-size:.66rem">${esc(a.by || '')}</span></div>`;
+  $('dupList').innerHTML = G.map((g, gi) => `<div class="dup ${g.strong ? '' : 'weak'}">
+    <div class="dup-h"><i class="fas fa-user" style="color:var(--apache-yellow)"></i> ${esc(g.emp.name || '—')} <small>— ${g.drop.length + g.others.length + 1} حسابات${g.emp.left ? ' · منتهية خدمته' : ''}${g.strong ? '' : ' · مطابقة بالاسم بس، اتأكد قبل الدمج'}</small></div>
+    ${acc(g.keep, gi, 'k')}${g.drop.map(a => acc(a, gi, 'd')).join('')}${g.others.map(a => acc(a, gi, 'o')).join('')}
+    <div class="dup-f"><span class="hint" style="margin:0 auto 0 0;font-size:.7rem">اختار «الحساب الأساسي» (اللي هيفضل)، والباقي هيتدمج فيه.</span><button class="btn btn-primary sm" onclick="dupOne(${gi})"><i class="fas fa-people-arrows"></i> ادمجهم</button></div></div>`).join('');
+}
+async function dupOne(gi) {
+  const g = DUP.groups[gi], all = [g.keep].concat(g.drop, g.others), r = document.querySelector(`input[name=dk${gi}]:checked`);
+  const keep = r ? Number(r.value) : g.keep.id, k = all.find(a => a.id === keep), drop = all.filter(a => a.id !== keep);
+  if (k.role === 'emp' && drop.some(a => a.role !== 'emp')) return showToast('اختار الحساب اللي فيه الصلاحيات (مش حساب الموظف) يبقى الأساسي', 'error');
+  if (!confirm(`هيفضل حساب «${k.name}» (${k.username}) بس، وهيتدمج فيه: ${drop.map(a => a.username).join('، ')}.\n\n• مفيش باسورد بيتغير\n• اليوزر والباسورد القدام هيفضلوا يدخّلوا على الحساب ده\n• الأجهزة المفتوحة هتفضل مفتوحة\n\nتكمل؟`)) return;
+  try { await AuthModule.call('POST', '/api/acc/merge', { keep, drop: drop.map(a => a.id), hid: g.hid }); showToast('اتدمجوا في حساب واحد ✅'); AUDIT = null; await dupLoad(true); loadUsers(); sessLoad(true); }
+  catch (e) { showToast(e.message, 'error'); }
+}
+async function dupAll() {
+  const n = (DUP.groups || []).filter(dupAuto).length; if (!n) return;
+  if (!confirm(`هيتدمج ${n} شخص (كل واحد ليه حساب موظف + حساب تاني) في حساب واحد لكل شخص.\n\n• مفيش باسورد بيتغير\n• اليوزر والباسورد القدام هيفضلوا شغالين\n• الأجهزة المفتوحة هتفضل مفتوحة\n• وبعد كده أي تكرار جديد بيتصلّح لوحده\n\nتكمل؟`)) return;
+  $('dupAllBtn').disabled = true;
+  try { const r = await AuthModule.call('POST', '/api/acc/merge', { all: true }); showToast(`اتدمج ${r.merged} حساب في ${r.groups} شخص ✅`); AUDIT = null; await dupLoad(true); loadUsers(); sessLoad(true); }
+  catch (e) { showToast(e.message, 'error'); $('dupAllBtn').disabled = false; }
+}
 </script>
 </body>
 </html>
