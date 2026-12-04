@@ -148,7 +148,7 @@ window.APP_NAV_ITEMS=[['dashboard.html','fa-chart-pie','الرئيسية'],['emp
 <script src="auth.js"></script>
 <script src="db.js"></script>
 <script src="paycore.js"></script>
-<script src="attdev.js?v=454"></script>
+<script src="attdev.js?v=455"></script>
 <script src="printkit.js"></script>
 <script>
 /* هذه الصفحة ثابتة: بدون تأمينات (النظام الثاني) */
@@ -1583,7 +1583,9 @@ function impShiftAuto(raw){
   const k=impN(raw.shift);
   const byN=k&&CFG.shifts.find(s=>impN(s.n)===k);if(byN)return byN.id;
   const a=impTime(raw.shIn).t,b=impTime(raw.shOut).t;
-  if(a&&b){const s=CFG.shifts.find(s=>s.start===a&&s.end===b);if(s)return s.id}
+  if(a&&b){const fx=CFG.shifts.filter(s=>!s.flex),s=fx.find(s=>s.start===a&&s.end===b);if(s)return s.id;
+    /* v45.5: الجهاز ساعات بيكتب نهاية الشيفت بنظام 12 ساعة (Morning 09:00 → 06:00 = 06:00 م) */
+    const ta=tm(a),tb=tm(b);if(ta!=null&&tb!=null&&(((tb-ta)%1440)+1440)%1440>960){const b2=pad(Math.floor((tb+720)%1440/60))+':'+pad((tb+720)%60),s2=fx.find(s=>s.start===a&&s.end===b2);if(s2)return s2.id}}
   return '';
 }
 const impShKey=raw=>impN(raw.shift)||((raw.shIn||'')+'-'+(raw.shOut||''));
@@ -1628,6 +1630,16 @@ function impResolve(){
     let note=r.note;
     if(st==='p'){
       let ti=r.in.t,to=r.out.t;
+      /* v45.5: ملف الجهاز — البصمة بتتحسب دخول أو خروج حسب قربها من بداية/نهاية شيفت اليوم (نفس اليوم، من غير نقل ولا اختراع) */
+      if(r.dev&&!open&&(ti||to)){
+        const pos=t=>((((tm(t)-S.st+180)%1440)+1440)%1440)-180,isIn=t=>pos(t)<S.len/2;
+        const P=[ti,to].filter(Boolean),A=P.filter(isIn).sort((x,y)=>pos(x)-pos(y)),D=P.filter(t=>!isIn(t)).sort((x,y)=>pos(x)-pos(y));
+        const ni=A.length?A[0]:'',no=D.length?D[D.length-1]:'';
+        if(A.length>1)x.w.push('بصمتين وقت الحضور ('+A.join(' و ')+') — اتاخد الأولى حضور ومفيش انصراف');
+        if(D.length>1)x.w.push('بصمتين وقت الانصراف ('+D.join(' و ')+') — اتاخدت الأخيرة انصراف ومفيش حضور');
+        if(ni!==ti||no!==to){x.info.push('في الملف: Clock In '+(ti||'—')+' / Clock Out '+(to||'—')+' ← اتحسب دخول '+(ni||'—')+' وخروج '+(no||'—')+' حسب الشيفت');note=(note?note+' — ':'')+'في الملف: دخول '+(ti||'—')+' خروج '+(to||'—')}
+        ti=ni;to=no;
+      }
       if(r.in.bad)x.w.push('وقت الحضور «'+r.in.bad+'» غير مفهوم — اتساب فاضي');
       if(r.out.bad)x.w.push('وقت الانصراف «'+r.out.bad+'» غير مفهوم — اتساب فاضي');
       if(!ti&&!to&&!note&&!open){x.skip='مفيش وقت حضور ولا انصراف';return}

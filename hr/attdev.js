@@ -32,10 +32,10 @@
       if (!name || !ds) return;
       if (!seen.has(name)) { seen.add(name); info.emps++; }
       const ti = tmin(g('cin')), to = tmin(g('cout')), notes = [];
-      const o = { dateRaw: ds, ds, name, shift: '', shIn: '', shOut: '', absType: '', adv: '', ded: '', dedWhy: '', bonus: '', comm: '', ot: '', note: '' };
+      const on = tmin(g('on')), off = tmin(g('off'));   // شيفت اليوم من الملف (On duty / Off duty)
+      const o = { dateRaw: ds, ds, name, dev: true, shift: g('tt'), shIn: on != null ? hm(on) : '', shOut: off != null ? hm(off) : '', absType: '', adv: '', ded: '', dedWhy: '', bonus: '', comm: '', ot: '', note: '' };
       if (ti != null || to != null) {
         o.status = 'حاضر'; o.in = { t: ti != null ? hm(ti) : '' }; o.out = { t: to != null ? hm(to) : '' };
-        if (ti == null) notes.push('مفيش بصمة حضور'); if (to == null) notes.push('مفيش بصمة انصراف');
         if (ti == null || to == null) info.odd++;
         info.p++;
       } else {

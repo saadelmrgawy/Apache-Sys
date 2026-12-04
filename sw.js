@@ -2,7 +2,7 @@
    v44: ملفات الموقع (الصفحات و js و css والخطوط) بتفتح على طول من الجهاز، والنسخة الجديدة بتتجاب من النت في الخلفية
    (وأول ما تتغير على GitHub بتظهر من الفتحة اللي بعدها). قبل كده كل ضغطة في القايمة كانت بتستنى النت يجيب كل الملفات من الأول.
    البيانات (Supabase) عمرها ما بتتخزن هنا: دايماً بتيجي من السيرفر مباشرة. */
-const CACHE = 'apache-shell-v45-4';
+const CACHE = 'apache-shell-v45-5';
 const SHELL = ['./', './index.html', './dashboard.html', './couriers.html', './shifts.html', './supervisors.html', './month-targets.html', './settings.html', './chat.html', './bookings.html', './custody.html', './wallets.html', './install.html', './chat.js',
   './recruit/index.html', './recruit/home.html', './recruit/cands.html', './recruit/perf.html', './recruit/targets.html', './recruit/staff.html', './recruit/rc.js', './recruit/rc.css',
   './systems.html', './team.html', './photo.js', './hr/dashboard.html', './hr/hrx.css', './hr/employees.html', './hr/payroll.html', './hr/payroll2.html', './hr/me.html', './hr/performance.html', './hr/perfview.js', './fin/dashboard.html', './fin/income.html', './fin/expenses.html', './fin/auth.js', './fin/fincore.js', './hr/reports.html', './hr/policies.html', './hr/settings.html', './hr/storage.js', './hr/auth.js', './hr/db.js', './hr/paycore.js', './hr/printkit.js',
