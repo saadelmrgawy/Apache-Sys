@@ -410,11 +410,11 @@ async function saveDay(){
   for(const tr of rows){
     if(tr.style.opacity)continue;
     const r=readRow(tr),name=tr.querySelector('b').textContent;
-    if(r.st==='ae'&&!r.reason)return toast('اكتب سبب العذر للموظف: '+name,1);
-    if(r.st==='ac'&&(!(r.amt>0)||!r.reason))return toast('حدد مبلغ الخصم وسببه للموظف: '+name,1);
-    if(r.st==='p'&&r.in&&r.out&&r.in===r.out)return toast('وقت الحضور يساوي وقت الانصراف للموظف: '+name,1);
+    if(r.st==='ae'&&!r.reason)r.reason='غياب بعذر';
+    if(r.st==='ac'&&!(r.amt>0))return toast('حدد مبلغ الخصم للموظف: '+name,1);if(r.st==='ac'&&!r.reason)r.reason='خصم مبلغ';
+    if(r.st==='p'&&r.in&&r.out&&r.in===r.out)r.out='';
     if(r.st==='p'&&r.in&&r.out){const S=shInfo(shiftById(r.sh));if(S.st+S.len<1440&&tm(r.out)<tm(r.in))rev.push(name)}
-    if(r.st==='wo'){const wm=await woCheck(tr.dataset.e,[[ATTD,'wo']]);if(wm)return toast(name+': '+wm,1)}
+    if(r.st==='wo'){const wm=await woCheck(tr.dataset.e,[[ATTD,'wo']]);if(wm&&!confirm(name+': '+wm+'\n\nتحفظ برضه؟'))return}
     upd.push([tr.dataset.e,r]);
   }
   if(rev.length&&!confirm('الانصراف قبل الحضور (أو بعد نص الليل) عند:\n- '+rev.join('\n- ')+'\n\nتحفظ زي ما هو؟'))return;
@@ -493,6 +493,7 @@ function drawMon(){
    <select id="monE">${EMPS.map(x=>`<option value="${esc(x.id)}"${String(x.id)===MON_E?' selected':''}>${esc(x.nameAr)}</option>`).join('')}</select>
    <button class="btn" data-a="monGo" data-i="1" title="الموظف التالي"><i class="fas fa-chevron-left"></i></button>
    <div class="sp"></div>
+   <button class="btn" data-a="monAuto" ${cl?'disabled':''} title="بيحط مواعيد الشيفت في أيام الحضور اللي مفيهاش دخول ولا خروج بس"><i class="fas fa-wand-magic-sparkles"></i> تعبئة تلقائية</button>
    <button class="btn p" data-a="monSave" ${cl?'disabled':''}><i class="fas fa-save"></i> حفظ أيام الموظف</button>
    <button class="btn d" data-a="monX"><i class="fas fa-xmark"></i> إغلاق</button></div>
    <div class="mbd">${cl?'<div class="banner e"><i class="fas fa-lock"></i> الشهر مغلق ومعتمد — للتعديل أعد فتحه من تبويب «مرتبات الشهر».</div>':''}
@@ -620,6 +621,12 @@ async function monFile(f){
     monLoad();
   }catch(e){toast(e.message||'مقدرتش أقرا الملف',1)}
 }
+function monAutoFill(){
+  let n=0;document.querySelectorAll('#monT tr[data-d]').forEach(tr=>{if(tr.style.opacity)return;
+    if(tr.querySelector('.st').value!=='p'||tr.querySelector('.ti').value||tr.querySelector('.to').value)return;
+    const S=shiftById(tr.querySelector('.sh').value);if(S.flex)return;tr.querySelector('.ti').value=S.start;tr.querySelector('.to').value=S.end;n++;updMonRow(tr)});
+  if(n){MDIRTY=true;updMonSum()}toast(n?'اتملى '+n+' يوم فاضي بمواعيد الشيفت — راجع وبعدين احفظ':'مفيش أيام حضور فاضية تتملى');
+}
 function monOpen(){const v=($('monPick')||{}).value;if(!v)return toast('اختار الموظف الأول',1);MON_E=String(v);MONP=[];openMon()}
 function openMon(){
   if(DIRTY&&!confirm('فيه تعديلات حضور لم تُحفظ في الشاشة اليومية. هتضيع لو فتحت نافذة الشهر. تكمل؟'))return;
@@ -655,15 +662,15 @@ async function saveMon(){
   for(const tr of document.querySelectorAll('#monT tr[data-d]')){
     if(tr.style.opacity)continue;
     const r=readRow(tr),ds=tr.dataset.d,nm='يوم '+fd(ds);
-    if(r.st==='ae'&&!r.reason)return toast('اكتب سبب العذر في '+nm,1);
-    if(r.st==='ac'&&(!(r.amt>0)||!r.reason))return toast('حدد مبلغ الخصم وسببه في '+nm,1);
-    if(r.st==='p'&&r.in&&r.out&&r.in===r.out)return toast('وقت الحضور يساوي وقت الانصراف في '+nm,1);
+    if(r.st==='ae'&&!r.reason)r.reason='غياب بعذر';
+    if(r.st==='ac'&&!(r.amt>0))return toast('حدد مبلغ الخصم في '+nm,1);if(r.st==='ac'&&!r.reason)r.reason='خصم مبلغ';
+    if(r.st==='p'&&r.in&&r.out&&r.in===r.out)r.out='';
     if(r.st==='p'&&r.in&&r.out){const S=shInfo(shiftById(r.sh));if(S.st+S.len<1440&&tm(r.out)<tm(r.in))rev.push(nm)}
     if(typeof LVT!=='undefined'&&LVT[r.st]&&typeof leaveCheck==='function'){const w=leaveCheck(e,ds,r.st);if(w.length&&!confirm('تنبيه '+nm+':\n- '+w.join('\n- ')+'\n\nتسجّل الإجازة رغم كده؟'))return}
     upd.push([ds,r]);
   }
   if(rev.length&&!confirm('الانصراف قبل الحضور (أو بعد نص الليل) في:\n- '+rev.join('\n- ')+'\n\nتحفظ زي ما هو؟'))return;
-  const msg=await woCheck(id,upd.map(([ds,r])=>[ds,r.st]));if(msg)return toast(msg,1);
+  const msg=await woCheck(id,upd.map(([ds,r])=>[ds,r.st]));if(msg&&!confirm(msg+'\n\nتحفظ برضه؟'))return;
   const ok=await mutM(c=>{upd.forEach(([ds,r])=>{
     const sh=(CFG.prof[id]||{}).shift||CFG.shifts[0].id,rec={st:r.st};
     if(r.sh!==sh)rec.sh=r.sh;if(r.reason)rec.reason=r.reason;
@@ -1017,7 +1024,7 @@ function waGo(){const x=WAQ[WAI];if(!x)return;if(WAK==='close'&&x.msg)hrnDeliver
 
 /* ================= الأحداث ================= */
 const A={
-  tab:b=>go(b.dataset.t),txPick:b=>txPick(b.dataset.id),exp:exportSum,scope:async b=>{await setScope(b.dataset.i,b.dataset.c);if(TAB!=='sum')go('sum')},fill:fillShift,mon:openMon,monX:closeMon,monFill,monOpen,monRead:monLoad,monSave:saveMon,monGo,saveDay,resetMonth:resetMonthAtt,saveShifts,addTx,print:()=>window.print(),close:closeMonth,reopen:reopenMonth,
+  tab:b=>go(b.dataset.t),txPick:b=>txPick(b.dataset.id),exp:exportSum,scope:async b=>{await setScope(b.dataset.i,b.dataset.c);if(TAB!=='sum')go('sum')},fill:fillShift,mon:openMon,monX:closeMon,monFill,monOpen,monAuto:monAutoFill,monRead:monLoad,monSave:saveMon,monGo,saveDay,resetMonth:resetMonthAtt,saveShifts,addTx,print:()=>window.print(),close:closeMonth,reopen:reopenMonth,
   delTx:async b=>{if(!confirm('حذف هذه الحركة؟'))return;if(await mutM(c=>{c.tx=c.tx.filter(t=>t.id!==b.dataset.i)}))rTx()},
   openRec:b=>{RECSEL=b.dataset.id;RECMO=MONTH;go('rec')},
   recMo:b=>{RECMO=b.dataset.mo;rRec()},
@@ -1563,7 +1570,7 @@ document.addEventListener('change',e=>{
   else if(t.closest('#p_wages tr[data-e]'))wageChange(t.closest('tr'));
   else if(t.classList.contains('sh')&&(t.closest('#p_att tr[data-e]')||t.closest('#monT tr[data-d]'))){
     const tr=t.closest('tr'),mon=!!tr.dataset.d,S=shiftById(t.value);
-    if(tr.querySelector('.st').value==='p'){tr.querySelector('.ti').value=S.flex?'':S.start;tr.querySelector('.to').value=S.flex?'':S.end}
+    /* v45.11: تغيير الشيفت مش بيغيّر الأوقات — التعبئة بزرار «تعبئة تلقائية» بس */
     if(mon){MDIRTY=true;updMonRow(tr);updMonSum()}else{DIRTY=true;tr.dataset.shEdit='1';updRow(tr);shChg()}}
 });
 const START=()=>CFG.startMonth||'2026-10';
