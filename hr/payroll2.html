@@ -324,7 +324,11 @@ function rAtt(){
   const first=MONTH+'-01',dim=new Date(+MONTH.slice(0,4),+MONTH.slice(5,7),0).getDate(),last=MONTH+'-'+pad(dim);
   if(!ATTD||ATTD.slice(0,7)!==MONTH){const t=todayStr();ATTD=t.slice(0,7)===MONTH?t:first}
   const [y,m,d]=ATTD.split('-').map(Number),fri=false;
-  let h=`<div class="card"><div class="row"><div class="f"><label>تاريخ اليوم</label><input type="date" id="attDate" value="${ATTD}" min="${first}" max="${last}"></div>
+  let h=`<div class="card" style="border-color:var(--y)"><h3 style="margin-top:0"><i class="fas fa-user-clock"></i> حضور موظف — الشهر كله (30 يوم)</h3><div class="row" style="align-items:flex-end">
+   <div class="f"><label>اختار الموظف</label><select id="monPick"><option value="">— اختار —</option>${EMPS.map(x=>`<option value="${esc(x.id)}">${esc(x.nameAr)}</option>`).join('')}</select></div>
+   <button class="btn p" data-a="monOpen"><i class="fas fa-calendar-days"></i> افتح أيام الشهر</button>
+   <div class="mut" style="font-size:.76rem;flex-basis:100%">هيفتحلك كل أيام الشهر للموظف ده: تدخل كل يوم يدوي (دخول / خروج / الحالة)، أو ترفع / تلصق جدوله من «إدخال الشهر من جدول» فوق الأيام، وبعدين «حفظ أيام الموظف».</div></div></div>
+   <div class="card"><div class="row"><div class="f"><label>تاريخ اليوم</label><input type="date" id="attDate" value="${ATTD}" min="${first}" max="${last}"></div>
    <button class="btn" data-a="fill" ${lock()}${fri?' disabled':''}>تعبئة مواعيد الشيفت لمن لم يُسجَّل (حضر وانصرف في الموعد)</button>
    <button class="btn p" data-a="saveDay" ${lock()}${fri?' disabled':''}><i class="fas fa-save"></i> حفظ اليوم</button><button class="btn p" id="shSaveBtn" data-a="saveShifts" style="display:none" ${lock()}></button><button class="btn" data-a="imp" ${lock()}><i class="fas fa-file-import"></i> استيراد من جدول الحضور</button><button class="btn" data-a="mon"><i class="fas fa-table-list"></i> عرض الشهر وتعديل الأيام</button><button class="btn" data-a="resetMonth" ${lock()} style="color:var(--rl);border-color:var(--r)" title="مسح حضور كل أيام الشهر الحالي للتسجيل من جديد"><i class="fas fa-rotate-left"></i> إعادة ضبط حضور الشهر كله</button></div>
    </div>`;
@@ -494,7 +498,7 @@ function drawMon(){
    <div class="mbd">${cl?'<div class="banner e"><i class="fas fa-lock"></i> الشهر مغلق ومعتمد — للتعديل أعد فتحه من تبويب «مرتبات الشهر».</div>':''}
    <div class="mut" style="font-size:.76rem;margin-bottom:8px">${esc(e.title||'')} — الإجازة الأسبوعية يوم واحد فقط في الأسبوع (من السبت للجمعة) وتكون مدفوعة بدون خصم.</div>
    <div class="kpis" id="monS" style="margin-bottom:12px"></div>
-   ${cl?'':`<details class="card" style="margin-bottom:12px"${MONP.length?' open':''}><summary style="cursor:pointer;font-weight:800"><i class="fas fa-paste"></i> إدخال الشهر من جدول (لصق أو ملف) — للموظف ده بس</summary>
+   ${cl?'':`<details class="card" style="margin-bottom:12px" open><summary style="cursor:pointer;font-weight:800"><i class="fas fa-paste"></i> إدخال الشهر من جدول (لصق أو ملف) — للموظف ده بس</summary>
     <div class="mut" style="font-size:.74rem;margin:8px 0">الصق صفوف الموظف من الإكسيل (أو ارفع ملف الجهاز كله واختار اسمه). الأيام بتتملى تحت زي الجدول بالظبط من غير أي تعديل، ومفيش حاجة بتتحفظ غير لما تدوس «حفظ أيام الموظف». ينفع: ملف الجهاز (Name · Date · On duty · Off duty · Clock In · Clock Out) أو 3 أعمدة: التاريخ · الدخول · الخروج.</div>
     <textarea id="monTx" rows="5" style="width:100%;direction:ltr;font-family:monospace;font-size:.75rem" placeholder="2026-11-01&#9;19:03&#9;04:05" spellcheck="false"></textarea>
     <div class="row" style="margin-top:8px;align-items:flex-end"><div class="f"><label>أو ملف (إكسيل / CSV)</label><input type="file" id="monF" accept=".csv,.tsv,.txt,.xls,.xlsx"></div><div class="f" id="monNmB"></div>
@@ -613,6 +617,7 @@ async function monFile(f){
     monLoad();
   }catch(e){toast(e.message||'مقدرتش أقرا الملف',1)}
 }
+function monOpen(){const v=($('monPick')||{}).value;if(!v)return toast('اختار الموظف الأول',1);MON_E=String(v);MONP=[];openMon()}
 function openMon(){
   if(DIRTY&&!confirm('فيه تعديلات حضور لم تُحفظ في الشاشة اليومية. هتضيع لو فتحت نافذة الشهر. تكمل؟'))return;
   DIRTY=false;
@@ -1009,7 +1014,7 @@ function waGo(){const x=WAQ[WAI];if(!x)return;if(WAK==='close'&&x.msg)hrnDeliver
 
 /* ================= الأحداث ================= */
 const A={
-  tab:b=>go(b.dataset.t),txPick:b=>txPick(b.dataset.id),exp:exportSum,scope:async b=>{await setScope(b.dataset.i,b.dataset.c);if(TAB!=='sum')go('sum')},fill:fillShift,mon:openMon,monX:closeMon,monFill,monRead:monLoad,monSave:saveMon,monGo,saveDay,resetMonth:resetMonthAtt,saveShifts,addTx,print:()=>window.print(),close:closeMonth,reopen:reopenMonth,
+  tab:b=>go(b.dataset.t),txPick:b=>txPick(b.dataset.id),exp:exportSum,scope:async b=>{await setScope(b.dataset.i,b.dataset.c);if(TAB!=='sum')go('sum')},fill:fillShift,mon:openMon,monX:closeMon,monFill,monOpen,monRead:monLoad,monSave:saveMon,monGo,saveDay,resetMonth:resetMonthAtt,saveShifts,addTx,print:()=>window.print(),close:closeMonth,reopen:reopenMonth,
   delTx:async b=>{if(!confirm('حذف هذه الحركة؟'))return;if(await mutM(c=>{c.tx=c.tx.filter(t=>t.id!==b.dataset.i)}))rTx()},
   openRec:b=>{RECSEL=b.dataset.id;RECMO=MONTH;go('rec')},
   recMo:b=>{RECMO=b.dataset.mo;rRec()},
