@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
+<link rel="manifest" href="../manifest.json">
+<meta name="theme-color" content="#000000">
+<link rel="icon" type="image/png" href="../icons/favicon.png">
+<title>أباتشي — سجّل حضور / انصراف</title>
+<script>
+try { if (!sessionStorage.getItem('apache_hr_token')) location.replace('../index.html'); } catch (e) {}
+</script>
+<link rel="stylesheet" href="../vendor/fonts/g.css">
+<link rel="stylesheet" href="../vendor/fa/css/all.min.css">
+<style>
+:root{--y:#FFC72C;--p:#a855f7;--g:#22c55e;--r:#D22630;--card:#0f0f0f;--bd:#2a2a2a;--mut:#8a8a8a}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#000;color:#fff;font-family:Cairo,Tahoma,sans-serif;min-height:100vh;padding:16px 16px calc(24px + env(safe-area-inset-bottom));
+  background-image:radial-gradient(circle at 85% -10%,rgba(168,85,247,.14),transparent 45%)}
+.wrap{max-width:520px;margin:0 auto}
+.top{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.top img{width:40px;height:40px;border-radius:12px}.top b{display:block;font-weight:900;letter-spacing:1px}.top small{color:var(--mut);font-size:.72rem;font-weight:700}
+.sp{flex:1}
+.btn{background:transparent;border:1px solid var(--bd);color:#ddd;border-radius:12px;padding:8px 12px;font:inherit;font-size:.8rem;font-weight:800;cursor:pointer;display:inline-flex;gap:6px;align-items:center;justify-content:center;text-decoration:none}
+.btn.p{background:var(--p);border-color:var(--p);color:#fff}
+.btn:disabled{opacity:.5}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:18px;padding:14px;margin-bottom:12px}
+.hi{font-size:1.05rem;font-weight:900}.hi small{display:block;color:var(--mut);font-size:.75rem;font-weight:700}
+#clk{font-size:2.4rem;font-weight:900;color:var(--y);font-variant-numeric:tabular-nums;text-align:center;margin:6px 0 2px}
+#dt{text-align:center;color:#aaa;font-weight:800;font-size:.85rem;margin-bottom:12px}
+.big{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.big button{border:none;border-radius:20px;padding:22px 8px;font:inherit;font-weight:900;font-size:1.15rem;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:8px;color:#fff}
+.big button i{font-size:1.8rem}
+.big .in{background:linear-gradient(160deg,#16a34a,#14532d)}.big .out{background:linear-gradient(160deg,#dc2626,#7f1d1d)}
+.big button.sug{outline:3px solid var(--y);outline-offset:2px}
+.big button:disabled{opacity:.4}
+.req{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-bottom:12px}
+.req span{font-size:.72rem;font-weight:800;color:#ccc;background:#111;border:1px solid #262626;border-radius:20px;padding:3px 10px}
+.req span i{color:var(--y);margin-left:4px}
+.note{color:#d6d6d6;font-size:.8rem;font-weight:600;line-height:1.9;background:#111;border:1px solid #222;border-radius:12px;padding:10px 12px;margin-bottom:12px}
+.note.w{border-color:#f59e0b55;background:#1a1405;color:#fcd34d}.note.e{border-color:#D2263066;background:#1a0a0b;color:#fca5a5}
+.rc{display:flex;justify-content:space-between;padding:8px 2px;border-top:1px solid #1c1c1c;font-size:.85rem;font-weight:800}.rc:first-of-type{border-top:0}
+.rc .k-in{color:#4ade80}.rc .k-out{color:#f87171}
+h3{font-size:.85rem;font-weight:900;color:var(--y);margin-bottom:6px}
+/* الكاميرا */
+#ov{position:fixed;inset:0;background:#000;z-index:50;display:none;flex-direction:column;align-items:center;justify-content:center;padding:16px;gap:12px}
+#ov.on{display:flex}
+.cam{position:relative;width:min(92vw,440px);aspect-ratio:3/4;border-radius:22px;overflow:hidden;background:#111}
+.cam video{width:100%;height:100%;object-fit:cover}
+.cam.selfie video{transform:scaleX(-1)}
+.frame{position:absolute;inset:18%;border:3px solid var(--y);border-radius:18px;box-shadow:0 0 0 999px rgba(0,0,0,.35)}
+.cam.selfie .frame{inset:10% 16%;border-radius:50%;border-color:#fff}
+#ovT{font-weight:900;font-size:1.05rem;text-align:center;line-height:1.7}
+#ovS{color:#bbb;font-size:.8rem;font-weight:700;text-align:center;min-height:20px;line-height:1.7}
+#ovGo{font-size:1.05rem;padding:14px 22px;border-radius:16px}
+.steps{display:flex;gap:6px}.steps i{width:30px;height:5px;border-radius:5px;background:#333}.steps i.on{background:var(--y)}
+#done{position:fixed;inset:0;z-index:60;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:20px;text-align:center}
+#done.on{display:flex}
+#done .ic{font-size:5rem}
+#done h2{font-size:1.6rem;font-weight:900}#done p{color:#ddd;font-weight:800;line-height:1.8}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><img src="../icons/icon-192.png" alt=""><div><b>APACHE</b><small>بصمة الحضور والانصراف</small></div><div class="sp"></div><a class="btn" href="./me.html"><i class="fas fa-user"></i> صفحتي</a></div>
+  <div class="card"><div class="hi" id="nm">...<small>جاري التحميل</small></div><div id="clk">--:--</div><div id="dt"></div>
+    <div class="req" id="req"></div>
+    <div class="big"><button class="in" id="bIn" disabled><i class="fas fa-right-to-bracket"></i> حضور</button><button class="out" id="bOut" disabled><i class="fas fa-right-from-bracket"></i> انصراف</button></div>
+    <div id="msg"></div>
+  </div>
+  <div class="card" id="devC"></div>
+  <div class="card"><h3><i class="fas fa-clock-rotate-left"></i> آخر بصماتك</h3><div id="rec"><div style="color:#777;font-size:.8rem">—</div></div></div>
+</div>
+<div id="ov"><div class="steps" id="stp"></div><div id="ovT"></div><div class="cam" id="cam"><video id="vid" playsinline muted autoplay></video><div class="frame"></div></div><div id="ovS"></div>
+  <button class="btn p hide" id="ovGo"></button><button class="btn" id="ovX"><i class="fas fa-xmark"></i> إلغاء</button></div>
+<div id="done"><div class="ic" id="dIc"></div><h2 id="dH"></h2><p id="dP"></p><button class="btn p" id="dX" style="margin-top:10px;padding:12px 26px">تمام</button></div>
+<canvas id="cv" class="hide"></canvas>
+<script src="../passkey.js"></script>
+<script src="../vendor/qr/jsQR.js"></script>
+<script>
+(function () {
+  const API = window.APACHE_API_URL || 'https://vapzbbivmambpfqbeavg.supabase.co/functions/v1/api';
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const tok = () => { try { return sessionStorage.getItem('apache_hr_token') || ''; } catch (e) { return ''; } };
+  async function api(method, path, data) {
+    let r; try { r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ method, path, data: data || {}, token: tok() }) }); }
+    catch (e) { throw new Error('مفيش نت — اتأكد من الإنترنت وجرّب تاني'); }
+    const j = await r.json().catch(() => ({ error: 'السيرفر مردّش' }));
+    if (!j.ok) { if (/غير مسجل/.test(j.error || '')) location.replace('../index.html'); throw new Error(j.error || 'حصلت مشكلة'); }
+    return j.result;
+  }
+  const enc = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const dec = s => { s = String(s).replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; return Uint8Array.from(atob(s), c => c.charCodeAt(0)); };
+  const devName = () => { const ua = navigator.userAgent; return /iPhone/.test(ua) ? 'iPhone' : /iPad/.test(ua) ? 'iPad' : /Android/.test(ua) ? ((/;\s*([^;)]+)\s+Build\//.exec(ua) || [])[1] || 'Android') : /Mac/.test(ua) ? 'Mac' : /Windows/.test(ua) ? 'Windows' : 'جهاز'; };
+  const devId = () => { try { let d = localStorage.getItem('apache_att_dev'); if (!d) { d = enc(crypto.getRandomValues(new Uint8Array(16))); localStorage.setItem('apache_att_dev', d); } return d; } catch (e) { return ''; } };
+  const t12 = s => { const m = /^(\d{1,2}):(\d{2})/.exec(s || ''); if (!m) return s || '—'; const h = +m[1]; return (h % 12 || 12) + ':' + m[2] + (h < 12 ? ' ص' : ' م'); };
+  let I = null, off = 0, hashQ = '', AUTO = '';
+  { const m = /[?&]k=(in|out)\b/.exec(location.search); if (m) { AUTO = m[1]; window.__attBack = 1; history.replaceState(null, '', location.pathname + location.hash); } }   // v47.2: جاي من «سجل حضور اليوم»
+  { const m = /[#&]q=([\w.-]+)/.exec(location.hash); if (m) { hashQ = m[1]; history.replaceState(null, '', location.pathname); } }
+
+  // الساعة بوقت السيرفر
+  const WD = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'], MN = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+  function tick() {
+    const p = {}; new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Cairo', hour: 'numeric', minute: '2-digit', hour12: true, day: 'numeric', month: 'numeric', year: 'numeric' }).formatToParts(new Date(Date.now() + off)).forEach(x => { p[x.type] = x.value; });
+    $('clk').textContent = p.hour + ':' + p.minute + ' ' + (/pm/i.test(p.dayPeriod) ? 'م' : 'ص');
+    $('dt').textContent = WD[new Date(Date.UTC(+p.year, +p.month - 1, +p.day)).getUTCDay()] + ' ' + p.day + ' ' + MN[+p.month - 1];
+  }
+  setInterval(tick, 5000);
+
+  function msg(t, cls) { $('msg').innerHTML = t ? `<div class="note ${cls || ''}">${t}</div>` : ''; }
+  async function load() {
+    try {
+      const t0 = Date.now();
+      I = await api('GET', '/api/hr/att/mine');
+      off = I.now + (Date.now() - t0) / 2 - Date.now(); tick();
+      render();
+      if (hashQ && I.cfg.on) msg('صوّرت كود الفرع ✔ — دوس <b>حضور</b> أو <b>انصراف</b>');
+      if (AUTO && I.cfg.on) { const k = AUTO; AUTO = ''; if (I.creds.length) punch(k); else { AFTER = k; msg('أول مرة: فعّل البصمة على موبايلك من الزرار اللي تحت، وبعدها هيكمّل تسجيل ' + (k === 'out' ? 'الانصراف' : 'الحضور') + ' لوحده.', 'w'); } }
+    } catch (e) { $('nm').innerHTML = 'مقدرناش نفتح الصفحة'; msg(esc(e.message), 'e'); }
+  }
+  function render() {
+    const c = I.cfg;
+    $('nm').innerHTML = esc(I.name) + `<small>${esc(c.branch || '')}</small>`;
+    const R = [];
+    if (c.qr) R.push('<span><i class="fas fa-qrcode"></i>كود شاشة الفرع</span>');
+    R.push('<span><i class="fas fa-fingerprint"></i>بصمتك من موبايلك</span>');
+    if (c.gps) R.push(`<span><i class="fas fa-location-dot"></i>جوه الفرع (${c.radius} متر)</span>`);
+    if (c.selfie) R.push('<span><i class="fas fa-camera"></i>سيلفي</span>');
+    $('req').innerHTML = R.join('');
+    const last = (I.recent || [])[0], sug = last && last.ds === I.today && last.kind === 'in' ? 'out' : 'in';
+    $('bIn').classList.toggle('sug', sug === 'in'); $('bOut').classList.toggle('sug', sug === 'out');
+    const can = c.on && I.creds.length;
+    $('bIn').disabled = $('bOut').disabled = !c.on;
+    if (!c.on) msg('تسجيل الحضور من الموبايل مقفول دلوقتي — كلّم الإدارة.', 'w');
+    // الموبايل المربوط
+    const mine = window.ApachePK && ApachePK.credOf(I.username);
+    let h = '<h3><i class="fas fa-mobile-screen"></i> موبايلك</h3>';
+    if (I.bound) {
+      const here = mine && mine === I.bound.cred;
+      h += `<div class="note ${here ? '' : 'w'}" style="margin:0">${here ? '✔ الموبايل ده هو المربوط بحضورك' : 'حضورك مربوط بموبايل: <b>' + esc(I.bound.device || '—') + '</b>. لو ده موبايل جديد كلّم الإدارة تفك الربط القديم الأول.'}</div>`;
+    } else if (!I.creds.length) {
+      h += `<div class="note w">لازم تفعّل البصمة (بصمة الصباع أو الوش) على موبايلك مرة واحدة بس. أول بصمة حضور هتربط الموبايل ده بيك، ومحدش يقدر يبصم بدالك.</div><button class="btn p" id="reg" style="width:100%;padding:12px"><i class="fas fa-fingerprint"></i> فعّل البصمة على الموبايل ده</button>`;
+    } else {
+      h += `<div class="note" style="margin:0">أول بصمة حضور هتربط موبايلك ده بحسابك، وبعد كده التسجيل هيشتغل منه بس.${mine ? '' : ' <br><button class="btn" id="reg" style="margin-top:6px"><i class="fas fa-fingerprint"></i> فعّل البصمة على الموبايل ده</button>'}</div>`;
+    }
+    $('devC').innerHTML = h;
+    if ($('reg')) { if (window.ApachePK) ApachePK.prep('reg').catch(() => {}); $('reg').onclick = regPk; }
+    $('rec').innerHTML = (I.recent || []).length ? I.recent.map(r => `<div class="rc"><span class="k-${r.kind}">${r.kind === 'out' ? 'انصراف' : 'حضور'}</span><span>${r.ds === I.today ? 'النهارده' : r.ds.slice(8) + '/' + r.ds.slice(5, 7)} — ${t12(r.t)}</span></div>`).join('') : '<div style="color:#777;font-size:.8rem">لسه مفيش</div>';
+    if (!can && c.on && !I.creds.length) { $('bIn').disabled = $('bOut').disabled = true; }
+  }
+  let AFTER = '', BACK = !!window.__attBack || document.referrer.indexOf('systems.html') >= 0;
+  async function regPk() {
+    const b = $('reg'); b.disabled = true;
+    try { await ApachePK.register(I.username); msg('اتفعّلت البصمة ✔ دلوقتي تقدر تسجّل حضورك'); await load(); if (AFTER) { const k = AFTER; AFTER = ''; punch(k); } }
+    catch (e) { msg(esc(e.message), 'e'); b.disabled = false; }
+  }
+
+  /* ---------- الموقع ---------- */
+  let geo = null;
+  function startGeo() {
+    if (!navigator.geolocation) return Promise.resolve({ err: 'الموبايل ده مش بيدعم الموقع' });
+    let best = null, wid = null;
+    return new Promise(ok => {
+      const fin = () => { if (wid != null) navigator.geolocation.clearWatch(wid); ok(best || { err: 'مقدرناش نجيب موقعك — شغّل الـ GPS واسمح للمتصفح بالموقع' }); };
+      const t = setTimeout(fin, 20000);
+      wid = navigator.geolocation.watchPosition(p => {
+        const c = p.coords; if (!best || best.err || c.accuracy < best.acc) best = { lat: c.latitude, lng: c.longitude, acc: c.accuracy };
+        if (c.accuracy <= 25) { clearTimeout(t); fin(); }
+      }, e => { if (!best) best = { err: e.code === 1 ? 'لازم تسمح للأبلكيشن بالموقع (من إعدادات المتصفح ← الموقع ← سماح)' : 'مقدرناش نجيب موقعك — شغّل الـ GPS' }; if (e.code === 1) { clearTimeout(t); fin(); } },
+        { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 });
+    });
+  }
+
+  /* ---------- الكاميرا ---------- */
+  let stream = null, raf = 0, F = null;
+  function stopCam() { cancelAnimationFrame(raf); if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; $('vid').srcObject = null; }
+  async function cam(face) {
+    stopCam();
+    try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: face, width: { ideal: 1280 }, height: { ideal: 960 } }, audio: false }); }
+    catch (e) { throw new Error(e && e.name === 'NotAllowedError' ? 'لازم تسمح للأبلكيشن بالكاميرا (من إعدادات المتصفح)' : 'مقدرناش نفتح الكاميرا'); }
+    const v = $('vid'); v.srcObject = stream; await v.play().catch(() => {});
+    $('cam').classList.toggle('selfie', face === 'user');
+  }
+  function steps(n, all) { $('stp').innerHTML = Array.from({ length: all }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join(''); }
+  function ov(on) { $('ov').classList.toggle('on', on); if (!on) stopCam(); }
+  function scanQr() {
+    return new Promise((ok, no) => {
+      const v = $('vid'), cv = $('cv'), cx = cv.getContext('2d', { willReadFrequently: true });
+      let lastT = 0;
+      const loop = t => {
+        if (!stream) return no(new Error('cancel'));
+        if (t - lastT > 180 && v.videoWidth) {
+          lastT = t;
+          const w = 480, h = Math.round(v.videoHeight * w / v.videoWidth); cv.width = w; cv.height = h; cx.drawImage(v, 0, 0, w, h);
+          const r = jsQR(cx.getImageData(0, 0, w, h).data, w, h, { inversionAttempts: 'dontInvert' });
+          if (r && r.data) { const m = /[#&?]q=([\w.-]+)/.exec(r.data) || /^([\w-]{6,40}\.\d{6,14}\.[0-9a-f]{20})$/.exec(r.data.trim()); if (m) return ok(m[1]); $('ovS').textContent = 'ده مش كود الفرع — صوّر الكود اللي على شاشة الفرع'; }
+        }
+        raf = requestAnimationFrame(loop);
+      };
+      raf = requestAnimationFrame(loop);
+    });
+  }
+  function shot() {
+    const v = $('vid'), cv = $('cv'), w = 360, h = Math.round(v.videoHeight * w / (v.videoWidth || 1)) || 480;
+    cv.width = w; cv.height = h; const cx = cv.getContext('2d'); cx.translate(w, 0); cx.scale(-1, 1); cx.drawImage(v, 0, 0, w, h); cx.setTransform(1, 0, 0, 1, 0, 0);
+    return cv.toDataURL('image/jpeg', 0.6);
+  }
+
+  /* ---------- التسجيل ---------- */
+  async function punch(kind) {
+    const c = I.cfg, all = (c.qr ? 1 : 0) + 2; let st = 0;
+    F = { kind, cancel: false };
+    msg('');
+    geo = c.gps ? startGeo() : Promise.resolve(null);
+    $('ovGo').classList.add('hide'); $('ovS').textContent = ''; $('cam').classList.remove('hide');
+    ov(true);
+    try {
+      let qr = '';
+      if (c.qr) {
+        steps(++st, all);
+        if (hashQ) { qr = hashQ; hashQ = ''; }
+        else {
+          $('ovT').innerHTML = (kind === 'out' ? 'انصراف' : 'حضور') + ' — صوّر الكود اللي على شاشة الفرع';
+          await cam('environment');
+          qr = await scanQr();
+        }
+        stopCam(); $('ovS').textContent = 'جاري التأكد من الكود...';
+      }
+      const S = await api('POST', '/api/hr/att/start', { qr });
+      if (!S.creds.length) throw new Error('فعّل البصمة على الموبايل ده الأول (من الصفحة دي)');
+      steps(++st, all);
+      if (c.selfie) {
+        $('ovT').innerHTML = 'بص للكاميرا ودوس الزرار';
+        $('ovS').textContent = '';
+        await cam('user');
+      } else { $('cam').classList.add('hide'); $('ovT').innerHTML = 'أكّد إنك إنت'; $('ovS').textContent = ''; }
+      const go = $('ovGo'); go.classList.remove('hide'); go.disabled = false;
+      go.innerHTML = c.selfie ? '<i class="fas fa-camera"></i> صوّرني وأكّد ببصمتي' : '<i class="fas fa-fingerprint"></i> أكّد ببصمتي';
+      // لازم البصمة تبدأ من الدوسة نفسها (الآيفون)
+      const res = await new Promise((ok, no) => {
+        F.no = no;
+        go.onclick = () => {
+          const selfie = c.selfie ? shot() : '';
+          go.disabled = true;
+          navigator.credentials.get({ publicKey: { challenge: dec(S.challenge), rpId: location.hostname, userVerification: 'required', timeout: 60000,
+            allowCredentials: S.creds.map(id => ({ type: 'public-key', id: dec(id), transports: ['internal'] })) } })
+            .then(a => ok({ a, selfie }), e => { go.disabled = false; no(new Error(e && e.name === 'NotAllowedError' ? 'البصمة اتلغت أو الموبايل ده مفيهوش بصمتك المتسجلة' : (e && e.message) || 'البصمة مشتغلتش')); });
+        };
+      });
+      stopCam(); $('cam').classList.add('hide'); go.classList.add('hide');
+      steps(all, all);
+      $('ovT').innerHTML = '<i class="fas fa-spinner fa-spin"></i> جاري التسجيل...';
+      $('ovS').textContent = c.gps ? 'بنتأكد من موقعك...' : '';
+      const g = await geo;
+      if (c.gps && (!g || g.err)) throw new Error((g && g.err) || 'مقدرناش نجيب موقعك');
+      const r = res.a.response;
+      const out = await api('POST', '/api/hr/att/punch', { id: S.id, kind, credId: res.a.id, clientDataJSON: enc(r.clientDataJSON), authenticatorData: enc(r.authenticatorData), signature: enc(r.signature),
+        lat: g && g.lat, lng: g && g.lng, acc: g && g.acc, selfie: res.selfie, dev: devId(), device: devName() });
+      ov(false);
+      if (window.ApachePK && !ApachePK.credOf(I.username)) ApachePK.setCred(I.username, res.a.id);
+      done(true, (kind === 'out' ? 'اتسجل انصرافك' : 'اتسجل حضورك'), 'الساعة <b>' + t12(out.t) + '</b>' + (out.flags && out.flags.length ? '<br><small style="color:#fbbf24">' + esc(out.flags.join('، ')) + '</small>' : ''));
+      load();
+    } catch (e) {
+      ov(false);
+      if (e && e.message === 'cancel') return;
+      done(false, 'متسجلتش', esc(e.message || 'حصلت مشكلة'));
+    }
+  }
+  function done(ok, h, p) {
+    $('dIc').innerHTML = ok ? '<i class="fas fa-circle-check" style="color:#22c55e"></i>' : '<i class="fas fa-circle-xmark" style="color:#ef4444"></i>';
+    $('dH').textContent = h; $('dP').innerHTML = p; $('done').style.background = ok ? '#03140a' : '#170506'; $('done').classList.add('on');
+    if (ok && navigator.vibrate) navigator.vibrate(120);
+  }
+  $('dX').onclick = () => { $('done').classList.remove('on'); if (BACK && $('dIc').querySelector('.fa-circle-check')) location.href = '../systems.html'; };
+  $('ovX').onclick = () => { stopCam(); ov(false); if (F && F.no) F.no(new Error('cancel')); };
+  $('bIn').onclick = () => punch('in');
+  $('bOut').onclick = () => punch('out');
+  load();
+})();
+</script>
+</body>
+</html>

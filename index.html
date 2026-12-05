@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
+<script>/* v47.2: التابلت ده شاشة بصمة الفرع — بيفتح الكود على طول */try { if (localStorage.getItem('apache_att_kiosk') && !/[?&]nokiosk/.test(location.search)) location.replace('./hr/kiosk.html'); } catch (e) {}</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
 <!-- v21: أبلكيشن على الموبايل (PWA) -->
@@ -620,7 +621,7 @@ async function afterLogin(user, typed) {
   if (!rem) { PK.forget(typed); return; }
   const u = typed;
   PK.save({ u, n: user && (user.fullName || user.name) || u, r: AuthModule.roleLabel(user && user.role) });
-  if (!BIO_OK || PK.credOf(u)) return;
+  if (!BIO_OK || PK.credOf(u) || (user && user.role === 'kiosk')) return;   // v47.2: حساب شاشة الفرع مش محتاج بصمة
   let asked = {}; try { asked = JSON.parse(localStorage.getItem('apache_bio_asked') || '{}'); } catch (e) {}
   if (asked[u.toLowerCase()]) return;
   await new Promise(done => {
@@ -702,6 +703,7 @@ document.getElementById('forgotModal').addEventListener('click', function(e) {
 let countdownTimer = null;
 function startRedirect() {
   // v39: بعد الدخول على طول صفحة الترحيب واختيار النظام (ولو الحساب ليه نظام واحد بيدخله على طول)
+  { const k = AuthModule.lastUser(); if (k && k.role === 'kiosk') { window.location.href = './hr/kiosk.html'; return; } }   // v47.2: حساب شاشة الفرع
   window.location.href = './systems.html'; return;
   const lu = AuthModule.lastUser();
   if (lu && (lu.role === 'viewer' || lu.role === 'custom' || lu.role === 'recruit')) { goTo(AuthModule.homeFor(lu)); return; }
@@ -734,6 +736,7 @@ function startRedirect() {
 
 function goTo(url) {
   if(countdownTimer) clearInterval(countdownTimer);
+  { const k = AuthModule.lastUser(); if (k && k.role === 'kiosk') { window.location.href = './hr/kiosk.html'; return; } }   // v47.2
   if (/dashboard\.html$/.test(url)) url = './systems.html';   // v39: صفحة اختيار النظام
   // المشاهد (مشرف/مكتب/مقر/متابعة) بيروح على صفحة التارجت بتاعه بس
   const u = AuthModule.lastUser();

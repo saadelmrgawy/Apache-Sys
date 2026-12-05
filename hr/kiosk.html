@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<link rel="icon" type="image/png" href="../icons/favicon.png">
+<title>أباتشي — شاشة بصمة الفرع</title>
+<link rel="stylesheet" href="../vendor/fonts/g.css">
+<link rel="stylesheet" href="../vendor/fa/css/all.min.css">
+<style>
+/* v47: شاشة الفرع — بتعرض كود الحضور اللي بيتغير كل 15 ثانية. الموظف لازم يصوّره من الأبلكيشن عشان يبصم */
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:#000;color:#fff;font-family:Cairo,Tahoma,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px;overflow:hidden;
+  background-image:radial-gradient(circle at 80% -10%,rgba(255,199,44,.14),transparent 45%)}
+.br{display:flex;align-items:center;gap:10px}.br img{width:44px;height:44px;border-radius:12px}.br b{font-size:1.3rem;font-weight:900;letter-spacing:1px}.br small{display:block;color:#aaa;font-size:.8rem;font-weight:700}
+#clk{font-size:clamp(2.2rem,7vw,4.2rem);font-weight:900;font-variant-numeric:tabular-nums;line-height:1;color:#FFC72C}
+#dt{color:#bbb;font-weight:800;font-size:1rem}
+.qrw{position:relative;background:#fff;border-radius:22px;padding:14px;width:min(78vmin,520px);aspect-ratio:1}
+#qr{width:100%;height:100%}#qr svg{width:100%;height:100%;display:block}
+.bar{position:absolute;left:14px;right:14px;bottom:6px;height:5px;border-radius:5px;background:#eee;overflow:hidden}.bar i{display:block;height:100%;background:#FFC72C;width:100%;transition:width 1s linear}
+.hint{color:#ddd;font-weight:800;font-size:clamp(.9rem,2.4vw,1.15rem);text-align:center;line-height:1.7}
+#rec{display:flex;flex-direction:column;gap:6px;min-height:40px;align-items:center}
+.ok{background:rgba(34,197,94,.14);border:1px solid #22c55e66;color:#4ade80;border-radius:14px;padding:6px 16px;font-weight:900;font-size:1.05rem;animation:pop .35s}
+@keyframes pop{from{transform:scale(.8);opacity:0}to{transform:none;opacity:1}}
+.err{background:#2a0b0d;border:1px solid #D2263066;color:#f87171;border-radius:14px;padding:10px 16px;font-weight:800;text-align:center;max-width:560px;line-height:1.8}
+.tools{position:fixed;top:10px;left:10px;display:flex;gap:6px}
+.tools button{background:#111;border:1px solid #2a2a2a;color:#aaa;border-radius:10px;width:38px;height:38px;cursor:pointer}
+.off .qrw{filter:blur(8px) grayscale(1);opacity:.35}
+</style>
+</head>
+<body>
+<div class="tools"><button id="fs" title="ملء الشاشة"><i class="fas fa-expand"></i></button><button id="ex" title="خروج من شاشة البصمة"><i class="fas fa-right-from-bracket"></i></button></div>
+<div class="br"><img src="../icons/icon-192.png" alt=""><div><b>APACHE</b><small id="kn">بصمة الحضور والانصراف</small></div></div>
+<div id="clk">--:--</div><div id="dt"></div>
+<div class="qrw"><div id="qr"></div><div class="bar"><i id="bar"></i></div></div>
+<div class="hint" id="hint">افتح الأبلكيشن ← «سجّل حضور / انصراف» ← صوّر الكود ده</div>
+<div id="rec"></div>
+<script src="../vendor/qr/qrcode.js"></script>
+<script>
+(function () {
+  const API = window.APACHE_API_URL || 'https://vapzbbivmambpfqbeavg.supabase.co/functions/v1/api';
+  const KEY = 'apache_att_kiosk', $ = id => document.getElementById(id);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  // أول مرة: الرابط فيه #k=... بنحفظه على الشاشة دي ونشيله من العنوان
+  const m = /[#&]k=([\w-]{20,80})/.exec(location.hash);
+  if (m) { try { localStorage.setItem(KEY, m[1]); } catch (e) {} history.replaceState(null, '', location.pathname); }
+  let tok = ''; try { tok = localStorage.getItem(KEY) || ''; } catch (e) {}
+  let off = 0, timer = 0, lastCode = '', fails = 0;
+  const WD = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+  const MN = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+  function tick() {   // الساعة بوقت السيرفر (مصر)
+    const d = new Date(Date.now() + off);
+    const p = {}; new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Cairo', hour: 'numeric', minute: '2-digit', second: '2-digit', hour12: true, weekday: 'short', day: 'numeric', month: 'numeric', year: 'numeric' })
+      .formatToParts(d).forEach(x => { p[x.type] = x.value; });
+    $('clk').textContent = p.hour + ':' + p.minute + ':' + p.second + ' ' + (/pm/i.test(p.dayPeriod) ? 'م' : 'ص');
+    const cd = new Date(Date.UTC(+p.year, +p.month - 1, +p.day));
+    $('dt').textContent = WD[cd.getUTCDay()] + ' ' + p.day + ' ' + MN[+p.month - 1] + ' ' + p.year;
+  }
+  setInterval(tick, 1000); tick();
+  function err(t, login) { document.body.classList.add('off'); $('rec').innerHTML = `<div class="err">${t}${login ? '<br><a href="../index.html" style="display:inline-block;margin-top:8px;background:#FFC72C;color:#000;border-radius:10px;padding:6px 16px;text-decoration:none;font-weight:900">سجّل دخول بحساب الشاشة</a>' : ''}</div>`; }
+  // v47.2: دخول بحساب «شاشة الفرع» من صفحة الدخول العادية — بياخد مفتاح الشاشة ويحفظه على التابلت ده
+  async function fromAccount() {
+    let s = ''; try { s = sessionStorage.getItem('apache_hr_token') || ''; } catch (e) {}
+    if (!s) return false;
+    try {
+      const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ method: 'POST', path: '/api/hr/att/kioskme', data: {}, token: s }) });
+      const j = await r.json();
+      if (!j.ok) { if (!/الصفحة دي لحساب/.test(j.error || '')) err(esc(j.error || 'حصلت مشكلة'), 1); return false; }
+      tok = j.result.token; try { localStorage.setItem(KEY, tok); } catch (e) {}
+      return true;
+    } catch (e) { return false; }
+  }
+  function draw(code) {
+    const url = location.origin + location.pathname.replace(/kiosk\.html$/, 'clock.html') + '#q=' + code;
+    const q = qrcode(0, 'M'); q.addData(url); q.make();
+    $('qr').innerHTML = q.createSvgTag({ cellSize: 6, margin: 2, scalable: true });
+  }
+  async function load() {
+    clearTimeout(timer);
+    if (!tok && !(await fromAccount())) { if (!$('rec').innerHTML) err('الشاشة دي لسه مش متسجلة.<br>ادخل الأبلكيشن على التابلت ده بـ <b>حساب الشاشة</b> اللي عملته من «إدارة بصمة الأبلكيشن».', 1); return; }
+    let wait = 5000;
+    try {
+      const t0 = Date.now();
+      const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ method: 'POST', path: '/api/hr/att/qr', data: { kiosk: tok } }) });
+      const j = await r.json();
+      if (!j.ok) {
+        if (/اتلغت|مش متسجلة/.test(j.error || '')) { try { localStorage.removeItem(KEY); } catch (e) {} tok = ''; try { sessionStorage.removeItem('apache_hr_token'); } catch (e) {} err('الشاشة دي اتفتحت على جهاز تاني أو اتلغت — ادخل تاني بحساب الشاشة.', 1); return; }
+        err(esc(j.error || 'حصلت مشكلة')); timer = setTimeout(load, 15000); return;
+      }
+      const x = j.result; fails = 0;
+      off = x.now + (Date.now() - t0) / 2 - Date.now();
+      $('kn').textContent = (x.branch ? x.branch + ' — ' : '') + x.name;
+      if (!x.on) { err('تسجيل الحضور من الموبايل مقفول دلوقتي — بيتفتح من صفحة إدارة بصمة الأبلكيشن.'); timer = setTimeout(load, 30000); return; }
+      document.body.classList.remove('off');
+      if (x.code !== lastCode) { draw(x.code); lastCode = x.code; }
+      const bar = $('bar'); bar.style.transition = 'none'; bar.style.width = (x.ttl / x.step * 100) + '%'; void bar.offsetWidth; bar.style.transition = 'width ' + x.ttl + 's linear'; bar.style.width = '0%';
+      $('rec').innerHTML = (x.recent || []).map(p => `<div class="ok"><i class="fas fa-circle-check"></i> ${esc(p.name)} — ${p.kind === 'out' ? 'انصراف' : 'حضور'} ${esc(p.t)}</div>`).join('');
+      wait = Math.max(1500, Math.min(x.ttl * 1000 + 300, 8000));
+    } catch (e) {
+      fails++; if (fails > 1) err('مفيش نت على الشاشة دي — الكود مش هيشتغل لحد ما النت يرجع');
+    }
+    timer = setTimeout(load, wait);
+  }
+  load();
+  // الشاشة متطفيش
+  let lock = null;
+  async function wake() { try { if ('wakeLock' in navigator && document.visibilityState === 'visible') lock = await navigator.wakeLock.request('screen'); } catch (e) {} }
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { wake(); load(); } });
+  wake();
+  $('ex').onclick = async () => {
+    if (!confirm('تقفل شاشة البصمة على التابلت ده؟ الكود هيختفي لحد ما حد يدخل بحساب الشاشة تاني.')) return;
+    let s = ''; try { s = sessionStorage.getItem('apache_hr_token') || ''; localStorage.removeItem(KEY); sessionStorage.removeItem('apache_hr_token'); sessionStorage.removeItem('apache_hr_session'); } catch (e) {}
+    if (s) try { await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ method: 'POST', path: '/api/logout', data: {}, token: s }) }); } catch (e) {}
+    location.replace('../index.html');
+  };
+  $('fs').onclick = () => { const d = document.documentElement; (document.fullscreenElement ? document.exitFullscreen() : (d.requestFullscreen || d.webkitRequestFullscreen).call(d)); wake(); };
+})();
+</script>
+</body>
+</html>

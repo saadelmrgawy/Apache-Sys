@@ -1134,7 +1134,7 @@ const SYS_L = { ops: 'تشغيل طلبات', rc: 'مرشحين طلبات', hr:
 const permsText = u => PERM_LIST.filter(([k]) => u.perms && u.perms[k]).map(([k, n]) => `${esc(n)}: <b>${PERM_LV[u.perms[k]]}</b>`).join(' · ') || 'مفيش أقسام';
 async function loadUsers() {
   try {
-    const { users } = await AuthModule.call('GET', '/api/users');
+    const users = (await AuthModule.call('GET', '/api/users')).users.filter(u => u.role !== 'kiosk');   // v47.2: حسابات شاشة البصمة بتتدار من «إدارة بصمة الأبلكيشن»
     await loadOrg();
     USERS = window.ACC_SYS ? users : users.filter(u => u.role !== 'emp'); EMPN = users.length - users.filter(u => u.role !== 'emp').length;   // v44: في إدارة الحسابات بيظهر الكل (حتى حسابات الموظفين)
     if (window.ACC_SYS && typeof sessLoad === 'function' && !SESS) sessLoad(true);

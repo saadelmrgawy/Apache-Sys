@@ -131,10 +131,41 @@ function hrefOf(k, u) {
   if (k === 'hr' && (u.role === 'emp' || u.hrSelf)) return './hr/me.html';   // v40/v41: صفحة الموظف (حضوره وأداءه)
   return SYS[k].href;
 }
+/* v47.2: سجل حضور اليوم — زرار حضور وزرار انصراف، كل واحد بيفتح الكاميرا والبصمة على طول */
+async function attCard(u) {
+  if (!u || !(u.role === 'emp' || u.hrSelf)) return false;
+  let I = null;
+  try {
+    const r = await fetch(window.APACHE_API_URL || 'https://vapzbbivmambpfqbeavg.supabase.co/functions/v1/api', { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ method: 'GET', path: '/api/hr/att/mine', data: {}, token: sessionStorage.getItem('apache_hr_token') || '' }) });
+    const j = await r.json(); if (!j.ok) return false; I = j.result;
+  } catch (e) { return false; }
+  if (!I || !I.cfg || !I.cfg.on) return false;
+  const t12 = s => { const m = /^(\d{1,2}):(\d{2})/.exec(s || ''); if (!m) return '—'; const h = +m[1]; return (h % 12 || 12) + ':' + m[2] + (h < 12 ? ' ص' : ' م'); };
+  const td = (I.recent || []).filter(x => x.ds === I.today).slice().reverse();
+  const fi = td.find(x => x.kind === 'in'), lo = td.filter(x => x.kind === 'out').pop();
+  const sug = td.length && td[td.length - 1].kind === 'in' ? 'out' : 'in';
+  const el = document.createElement('div'); el.className = 'attc';
+  el.innerHTML = `<div class="ah"><i class="fas fa-fingerprint"></i> سجل حضور اليوم<span class="sp"></span><a href="./hr/me.html">حضوري</a></div>
+    <div class="ab"><a class="ain${sug === 'in' ? ' sug' : ''}" href="./hr/clock.html?k=in"><i class="fas fa-right-to-bracket"></i><b>حضور</b><small>${fi ? 'اتسجل ' + t12(fi.t) : 'لسه'}</small></a>
+    <a class="aout${sug === 'out' ? ' sug' : ''}" href="./hr/clock.html?k=out"><i class="fas fa-right-from-bracket"></i><b>انصراف</b><small>${lo ? 'اتسجل ' + t12(lo.t) : 'لسه'}</small></a></div>
+    ${!I.creds.length ? '<div class="an">أول مرة: هيطلب منك تفعّل البصمة على موبايلك.</div>' : ''}`;
+  const st = document.createElement('style');
+  st.textContent = `.attc{background:#0d0d0d;border:1px solid #2a2a2a;border-radius:20px;padding:14px;margin-bottom:16px}
+    .attc .ah{display:flex;align-items:center;gap:8px;font-weight:900;color:#FFC72C;margin-bottom:10px}.attc .ah a{color:#aaa;font-size:.75rem;text-decoration:none;border:1px solid #2a2a2a;border-radius:10px;padding:3px 10px}
+    .attc .ab{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .attc .ab a{border-radius:18px;padding:18px 8px;display:flex;flex-direction:column;align-items:center;gap:4px;color:#fff;text-decoration:none}
+    .attc .ab a i{font-size:1.7rem}.attc .ab a b{font-size:1.15rem;font-weight:900}.attc .ab a small{font-size:.75rem;font-weight:800;opacity:.85}
+    .attc .ain{background:linear-gradient(160deg,#16a34a,#14532d)}.attc .aout{background:linear-gradient(160deg,#dc2626,#7f1d1d)}
+    .attc .sug{outline:3px solid #FFC72C;outline-offset:2px}.attc .an{color:#fcd34d;font-size:.78rem;font-weight:700;margin-top:10px;text-align:center}`;
+  document.head.appendChild(st);
+  const box = document.getElementById('list'); box.parentNode.insertBefore(el, box);
+  return true;
+}
 function go(k, u) { try { localStorage.setItem('apache_last_sys', k); } catch (e) {} location.href = hrefOf(k, u); }
 (async () => {
   try { sessionStorage.removeItem('apache_hr_me'); } catch (e) {}   // نجيب الأنظمة المسموحة من السيرفر دايماً
   const u = await AuthModule.me();
+  if (u && u.role === 'kiosk') { location.replace('./hr/kiosk.html'); return; }   // v47.2: حساب شاشة الفرع
   if (!u) { location.replace('./index.html'); return; }
   try { sessionStorage.setItem('apache_hr_session', JSON.stringify({ success: true, user: u })); } catch (e) {}
   try { document.querySelector('#today span').textContent = new Date().toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long' }); } catch (e) {}
@@ -142,7 +173,8 @@ function go(k, u) { try { localStorage.setItem('apache_last_sys', k); } catch (e
   document.getElementById('hi').innerHTML = `${greet()} يا <span>${esc(nm)}</span> 👋`;
   const list = ORDER.filter(k => k === 'acc' ? u.role === 'admin' : (u.systems || ['ops']).includes(k));
   const stay = /[?&]pick=1/.test(location.search);
-  if (list.length === 1 && !stay) { location.replace(hrefOf(list[0], u)); return; }
+  const att = await attCard(u);   // v47.2: الموظف بيشوف «سجل حضور اليوم» أول ما يدخل
+  if (list.length === 1 && !stay && !att) { location.replace(hrefOf(list[0], u)); return; }
   let last = ''; try { last = localStorage.getItem('apache_last_sys') || ''; } catch (e) {}
   const box = document.getElementById('list');
   if (!list.length) { box.innerHTML = '<div class="none"><i class="fas fa-lock" style="color:var(--y)"></i><br>حسابك لسه مش مربوط بأي نظام.<br>كلّم مدير النظام يحدد صلاحياتك.</div>'; return; }

@@ -28,7 +28,8 @@ const sql = postgres(DB_URL, { prepare: false, ssl: /@(localhost|127\.0\.0\.1)[:
 var NOT_LOGGED = 'غير مسجل الدخول';
 var SESSION_SEC = 24 * 3600;
 var FAIL_MAX = 5, LOCK_SEC = 30;
-var ROLES = ['admin', 'user', 'viewer', 'custom', 'recruit', 'emp'];  // v40: emp = موظف في الموارد البشرية (مشاهد لنفسه بس: حضوره وانصرافه وأداؤه)
+var ROLES = ['admin', 'user', 'viewer', 'custom', 'recruit', 'emp', 'kiosk'];   // v47.2: kiosk = حساب شاشة الفرع (بيعرض كود الحضور بس)
+  // v40: emp = موظف في الموارد البشرية (مشاهد لنفسه بس: حضوره وانصرافه وأداؤه)
   // v38: recruit = حساب نظام الاستقطاب بس (مسوّق / تحضير / تواصل / مسؤول تسويق)  // user = محرر ، viewer = مشاهد لجهة واحدة ، custom = صلاحيات مخصصة لكل قسم (v37)
 var SCOPE_TYPES = ['supervisor', 'office', 'followup', 'zone', 'hub', 'areaManager', 'governorate', 'ops', 'perf'];
 var ALL_SCOPE = '*';                                  // مشاهد «كل الفريق» (مثلاً فريق المتابعة كله)
@@ -462,6 +463,7 @@ function roleTxt(u) {
   if (u.role === 'user') return 'محرر النظام';
   if (u.role === 'recruit') return RC_SUB_LBL[u.scopeType] || 'الاستقطاب';
   if (u.role === 'viewer') return (SCOPE_LBL_AR[u.scopeType] || 'جهة') + (u.scopeName && u.scopeName !== ALL_SCOPE ? ' — ' + splitScope(u.scopeName).join('، ') : '');
+  if (u.role === 'kiosk') return 'شاشة بصمة الفرع';
   if (u.role === 'emp') return 'موظف';
   return 'صلاحيات مخصصة';
 }
@@ -471,7 +473,7 @@ async function teamRoute(me, key, d) {
     var ph = {}; (await S.db`select user_id, thumb, ver from apache.user_photo`).forEach(function (r) { ph[Number(r.user_id)] = r; });
     var people = {}; try { (await hrPeople(sql, true)).forEach(function (p) { people[p.hid] = p; }); } catch (e) {}
     var units = orgUnits(), staff = rcStaffList();
-    return { me: me.id, admin: me.role === 'admin', list: readUsers().map(function (u) {
+    return { me: me.id, admin: me.role === 'admin', list: readUsers().filter(function (u) { return u.role !== 'kiosk'; }).map(function (u) {
       var lk = hrLinkFrom(u, units, staff), p = lk && people[lk];
       return { id: u.id, name: u.fullName || u.username, position: u.position || (p && p.title) || roleTxt(u), role: roleTxt(u), dept: (p && p.department) || '',
         systems: userSystems(u, lk), thumb: ph[u.id] ? ph[u.id].thumb : '', pv: ph[u.id] ? ph[u.id].ver : '', since: String(u.createdAt || '').slice(0, 10) };
@@ -498,7 +500,7 @@ async function teamRoute(me, key, d) {
 }
 
 var RESET_WORD = 'امسح كل حاجة';
-var SERVER_VER = 45;   // v45.2   // الصفحات بتتأكد إن السيرفر متحدّث قبل العمليات المهمة
+var SERVER_VER = 47;   // v47.1 (بصمة الموبايل بتتسجل في الحضور لوحدها)   // v45.2   // الصفحات بتتأكد إن السيرفر متحدّث قبل العمليات المهمة
 async function systemReset(me, d) {
   var nw = function (s) { return String(s || '').replace(/[ةه]/g, 'ه').replace(/[أإآ]/g, 'ا').replace(/\s+/g, ' ').trim(); };   // «حاجه» = «حاجة»
   if (nw(d.confirm) !== nw(RESET_WORD)) fail('اكتب «' + RESET_WORD + '» عشان تأكد');
@@ -702,6 +704,7 @@ async function route(req, meIn) {
   // ---- لازم تسجيل دخول ----
   var me = meIn || await authUser(req.token);
   AUDIT_BY = (me.fullName ? me.fullName + ' — ' : '') + me.username; AUDIT_HOW = '';
+  if (me.role === 'kiosk' && key !== 'GET /api/me') fail('حساب شاشة الفرع بيعرض كود الحضور بس');   // v47.2
   // v45: الدخول بالبصمة / الوش / قفل الموبايل (Passkey) — تسجيله على الجهاز من حسابك
   if (key === 'POST /api/passkey/reg-start') return pkStart(me.id);
   if (key === 'POST /api/passkey/reg-finish') { AUDIT_HOW = 'تفعيل الدخول بالبصمة'; return pkRegFinish(me, data); }
@@ -2774,7 +2777,7 @@ var CH_LBL = { governorate: 'محافظة', hub: 'مقر', areaManager: 'مدي�
 var CH_FLAGS = ['on', 'grp', 'ann', 'media', 'all'];
 async function chUsers() {
   var rows = await sql`select u.id, u.username, u.full_name, u.role, u.scope_type, u.scope_name, u.pass_hash, u.position, coalesce(p.flags, '{}') as flags, coalesce(ph.thumb, '') as thumb
-    from apache.users u left join chat.perm p on p.user_id = u.id left join apache.user_photo ph on ph.user_id = u.id order by u.id`;   // v41: الكل في الشات (حتى حسابات الموظفين) + المسمى والصورة
+    from apache.users u left join chat.perm p on p.user_id = u.id left join apache.user_photo ph on ph.user_id = u.id where u.role <> 'kiosk' order by u.id`;   // v41: الكل في الشات (حتى حسابات الموظفين) + المسمى والصورة
   return rows.map(function (r) {
     var role = ROLES.indexOf(r.role) >= 0 ? r.role : 'viewer', f = {};
     try { f = JSON.parse(r.flags) || {}; } catch (e) {}
@@ -2826,6 +2829,7 @@ function chMeets(a, b) {
 function chMod(u) { return !!u && (u.role === 'admin' || u.role === 'user'); }   // v41: مدير النظام ومحرر النظام = مشرفين إجباري في كل جروب
 function chSub(u) {
   if (u.pos) return u.pos;
+  if (u.role === 'kiosk') return 'شاشة بصمة الفرع';
   if (u.role === 'emp') return 'موظف';
   if (u.role === 'admin') return 'مدير النظام';
   if (u.role === 'user') return 'محرر النظام';
@@ -3480,6 +3484,7 @@ async function chatHandle(req) {
   var fn = CHAT_ROUTES[key];
   if (!fn) fail('غير موجود');
   var me = await chAuth(req.token);
+  if (me && me.role === 'kiosk') fail('حساب شاشة الفرع بيعرض كود الحضور بس');   // v47.2
   rcTickMaybe();
   await chKey();
   var sig0 = CH.dirSig, D = chDir(await chUsers(), await chOrg());
@@ -4253,9 +4258,24 @@ create table if not exists apache.hr_hist (n bigserial primary key, ws text not 
 create index if not exists hr_hist_idx on apache.hr_hist (ws, name, n);
 alter table apache.hr_kv enable row level security;
 alter table apache.hr_hist enable row level security;
+create table if not exists apache.att_punch (n bigserial primary key, at timestamptz not null default now(), user_id integer not null, ws text not null, emp_id text not null,
+  name text not null default '', kind text not null default '', lat double precision, lng double precision, acc double precision, dist double precision,
+  kiosk text not null default '', qr_age integer not null default 0, cred_id text not null default '', dev text not null default '', device text not null default '',
+  flags text not null default '', selfie text not null default '');
+create index if not exists att_punch_at_idx on apache.att_punch (ws, at);
+create index if not exists att_punch_uid_idx on apache.att_punch (user_id, n);
+create table if not exists apache.att_kiosk (id text primary key, name text not null, tok_hash text not null, off boolean not null default false,
+  created_at timestamptz not null default now(), last_seen timestamptz);
+create table if not exists apache.att_bind (user_id integer primary key, cred_id text not null, dev_id text not null default '', device text not null default '', at timestamptz not null default now());
+create index if not exists att_bind_dev_idx on apache.att_bind (dev_id);
+create table if not exists apache.att_chal (id text primary key, chal text not null, user_id integer not null, kiosk text not null default '', qr_age integer not null default 0, exp timestamptz not null);
+alter table apache.att_punch enable row level security;
+alter table apache.att_kiosk enable row level security;
+alter table apache.att_bind enable row level security;
+alter table apache.att_chal enable row level security;
 do $$ begin
   if exists (select 1 from pg_roles where rolname = 'anon') then
-    execute 'revoke all on apache.hr_kv, apache.hr_hist from anon, authenticated';
+    execute 'revoke all on apache.hr_kv, apache.hr_hist, apache.att_punch, apache.att_kiosk, apache.att_bind, apache.att_chal from anon, authenticated';
   end if;
 end $$;
 `;
@@ -4894,6 +4914,364 @@ HR_ROUTES['POST /api/hr/accounts'] = async function (u, P, ws, d) { if (!P.admin
 // v40: نظام الحسابات بيقرا إجمالي المرتبات المقفولة
 HR_ROUTES['GET /api/hr/finsal'] = async function (u, P, ws) { if (ws !== 'f' || P.finEd) fail('مش مسموح'); return { sal: await hrFinSal() }; };
 
+/* ================= v47: تسجيل الحضور والانصراف من موبايل الموظف (مضمون ضد التلاعب) =================
+   كل بصمة لازم تعدّي على كل الأقفال اللي المدير مفعّلها:
+   1) البصمة/الوش (Passkey) من نفس الموبايل المربوط بالموظف — محدش يقدر يبصم لزميله
+   2) QR بيتغير كل 15 ثانية على شاشة الفرع — لازم يكون واقف قدامها (صورة الكود بتبوظ بعد ثواني)
+   3) الموقع (GPS) جوه دايرة الفرع
+   4) سيلفي وقت البصمة بيتحفظ للمراجعة
+   5) الوقت من السيرفر نفسه (تغيير ساعة الموبايل مالوش أي تأثير)
+   البصمات بتتسحب في صفحة المرتبات من «استيراد ← بصمات الأبلكيشن» زي ملف جهاز البصمة بالظبط. */
+var ATT_STEP = 15;            // QR بيتغير كل كام ثانية
+var ATT_KEEP_PHOTO = 120;     // السيلفي بيتمسح بعد كام يوم (البصمة نفسها بتفضل)
+var ATT_DEF = { on: false, qr: true, gps: true, selfie: true, lat: null, lng: null, radius: 150, maxAcc: 150, gap: 3, branch: '' };
+async function attMeta(k) { var r = await sql`select value from apache.meta where key = ${k}`; return r.length ? r[0].value : null; }
+async function attCfg() {
+  var v = await attMeta('attCfg'), c = {}; try { c = v ? JSON.parse(v) : {}; } catch (e) { c = {}; }
+  return Object.assign({}, ATT_DEF, isPlain(c) ? c : {});
+}
+async function attSecret() {
+  var s = await attMeta('attSecret');
+  if (s) return s;
+  s = randomBytes(32).toString('hex');
+  await sql`insert into apache.meta (key, value) values ('attSecret', ${s}) on conflict (key) do nothing`;
+  return await attMeta('attSecret');
+}
+function attHmac(sec, msg) { return createHash('sha256').update(sec + '|' + msg).digest('hex').slice(0, 20); }
+function attWin() { return Math.floor(Date.now() / 1000 / ATT_STEP); }
+function attDist(a1, o1, a2, o2) {   // بالمتر
+  var R = 6371000, r = Math.PI / 180, dA = (a2 - a1) * r, dO = (o2 - o1) * r;
+  var x = Math.sin(dA / 2) * Math.sin(dA / 2) + Math.cos(a1 * r) * Math.cos(a2 * r) * Math.sin(dO / 2) * Math.sin(dO / 2);
+  return 2 * R * Math.asin(Math.min(1, Math.sqrt(x)));
+}
+function attTok() { return randomBytes(24).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+// شاشة الفرع: من غير تسجيل دخول — بالتوكن بتاع الشاشة بس
+async function attKioskOf(tok) {
+  tok = String(tok || ''); if (tok.length < 20 || tok.length > 80) fail('الشاشة دي مش متسجلة — افتح الرابط من صفحة إدارة البصمة');
+  var r = await sql`select id, name, off from apache.att_kiosk where tok_hash = ${sha(tok)}`;
+  if (!r.length || r[0].off) fail('الشاشة دي اتلغت أو مش متسجلة — افتح الرابط الجديد من صفحة إدارة البصمة');
+  return r[0];
+}
+async function attQr(d) {
+  var k = await attKioskOf(d.kiosk), sec = await attSecret(), w = attWin();
+  await sql`update apache.att_kiosk set last_seen = now() where id = ${k.id}`;
+  var recent = await sql`select name, kind, to_char(at at time zone ${TZ}, 'HH24:MI') as t from apache.att_punch where kiosk = ${k.id} and at > now() - interval '90 seconds' order by n desc limit 6`;
+  var cfg = await attCfg();
+  return { code: k.id + '.' + w + '.' + attHmac(sec, k.id + '.' + w), ttl: ATT_STEP - (Math.floor(Date.now() / 1000) % ATT_STEP), step: ATT_STEP,
+    name: k.name, branch: cfg.branch || '', now: Date.now(), on: !!cfg.on, recent: recent.map(function (x) { return { name: x.name, kind: x.kind, t: x.t }; }) };
+}
+// QR صالح = الكود الحالي أو اللي قبله (يعني عمره أقل من 30 ثانية)
+async function attQrCheck(code) {
+  var m = /^([\w-]{6,40})\.(\d{6,14})\.([0-9a-f]{20})$/.exec(String(code || '').trim());
+  if (!m) fail('ده مش كود الحضور بتاع الفرع — صوّر الكود اللي على شاشة الفرع');
+  var w = Number(m[2]), now = attWin(), sec = await attSecret();
+  if (!safeEq(attHmac(sec, m[1] + '.' + w), m[3])) fail('كود الفرع مش سليم — صوّر الكود اللي على الشاشة');
+  if (w > now + 1 || now - w > 1) fail('الكود ده قديم (بيتغير كل ' + ATT_STEP + ' ثانية) — صوّر الكود اللي على الشاشة دلوقتي');
+  var k = await sql`select id, name, off from apache.att_kiosk where id = ${m[1]}`;
+  if (!k.length || k[0].off) fail('شاشة الفرع دي اتلغت');
+  return { id: k[0].id, name: k[0].name, age: Math.max(0, Math.round(Date.now() / 1000 - w * ATT_STEP)) };
+}
+async function attBindOf(uid) { var r = await sql`select cred_id, dev_id, device, at from apache.att_bind where user_id = ${uid}`; return r.length ? r[0] : null; }
+async function attCredsOf(uid, bind) {
+  if (bind) return [bind.cred_id];
+  return (await sql`select cred_id from apache.passkey where user_id = ${uid} order by coalesce(last_used, created_at) desc limit 10`).map(function (r) { return r.cred_id; });
+}
+// التأكد من البصمة (Passkey) — نفس فحص الدخول بالبصمة
+async function attPkVerify(u, d, chal) {
+  var credId = String(d.credId || '');
+  var rows = await sql`select user_id, pubkey, alg, rp_id, sign_count from apache.passkey where cred_id = ${credId}`;
+  if (!rows.length) fail('البصمة دي مش متسجلة — فعّل البصمة على الموبايل ده من نفس الصفحة');
+  var c = rows[0];
+  if (Number(c.user_id) !== u.id) fail('البصمة دي مش بتاعة حسابك');
+  var host = pkClient(d, 'webauthn.get', chal);
+  if (host !== c.rp_id) fail('البصمة دي متسجلة على موقع تاني');
+  var ad = pkB64.dec(d.authenticatorData);
+  if (ad.length < 37) fail('بيانات البصمة غلط');
+  var rpHash = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(c.rp_id)));
+  for (var i = 0; i < 32; i++) if (ad[i] !== rpHash[i]) fail('بيانات البصمة غلط');
+  if (!(ad[32] & 0x01) || !(ad[32] & 0x04)) fail('لازم تأكيد بالبصمة أو الوش أو قفل الموبايل');
+  var cnt = ((ad[33] << 24) >>> 0) + (ad[34] << 16) + (ad[35] << 8) + ad[36];
+  var cdHash = new Uint8Array(await crypto.subtle.digest('SHA-256', pkB64.dec(d.clientDataJSON)));
+  var msg = new Uint8Array(ad.length + 32); msg.set(ad, 0); msg.set(cdHash, ad.length);
+  var key = await pkKey(c.pubkey, Number(c.alg)), sig = pkB64.dec(d.signature), ok = false;
+  try { ok = Number(c.alg) === -7 ? await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, key, derToRaw(sig), msg) : await crypto.subtle.verify({ name: 'RSASSA-PKCS1-v1_5' }, key, sig, msg); } catch (e) { ok = false; }
+  if (!ok) fail('البصمة مش مطابقة');
+  if (cnt && Number(c.sign_count) && cnt <= Number(c.sign_count)) fail('البصمة دي اتنسخت — كلّم الإدارة');
+  await sql`update apache.passkey set sign_count = ${cnt}, last_used = now() where cred_id = ${credId}`;
+  return credId;
+}
+function attPub(cfg) { return { on: !!cfg.on, qr: !!cfg.qr, gps: !!cfg.gps, selfie: !!cfg.selfie, radius: Number(cfg.radius) || 150, branch: cfg.branch || '', placeSet: cfg.lat != null && cfg.lng != null }; }
+
+EMP_HR['GET /api/hr/att/mine'] = async function (u, d, link) {
+  var R = await hrEmpOf(u, link), cfg = await attCfg(), bind = await attBindOf(u.id);
+  var today = await sql`select n, kind, to_char(at at time zone ${TZ}, 'HH24:MI') as t, to_char(at at time zone ${TZ}, 'YYYY-MM-DD') as ds from apache.att_punch
+    where user_id = ${u.id} and at > now() - interval '36 hours' order by n desc limit 12`;
+  return { cfg: attPub(cfg), name: R.e.nameAr || R.e.name || u.fullName || u.username, username: u.username,
+    bound: bind ? { device: bind.device, at: bind.at, cred: bind.cred_id } : null, creds: await attCredsOf(u.id, bind),
+    today: cairoDate(new Date(), true), recent: today.map(function (x) { return { kind: x.kind, t: x.t, ds: x.ds }; }), now: Date.now() };
+};
+EMP_HR['POST /api/hr/att/start'] = async function (u, d, link) {
+  var cfg = await attCfg();
+  if (!cfg.on) fail('تسجيل الحضور من الموبايل مقفول — كلّم الإدارة');
+  await hrEmpOf(u, link);
+  var kiosk = '', age = 0;
+  if (cfg.qr) { var q = await attQrCheck(d.qr); kiosk = q.id; age = q.age; }
+  var id = pkB64.enc(crypto.getRandomValues(new Uint8Array(12))), chal = pkB64.enc(crypto.getRandomValues(new Uint8Array(32)));
+  await sql`delete from apache.att_chal where exp < now()`;
+  await sql`insert into apache.att_chal (id, chal, user_id, kiosk, qr_age, exp) values (${id}, ${chal}, ${u.id}, ${kiosk}, ${age}, now() + interval '150 seconds')`;
+  var bind = await attBindOf(u.id);
+  return { id: id, challenge: chal, creds: await attCredsOf(u.id, bind) };
+};
+EMP_HR['POST /api/hr/att/punch'] = async function (u, d, link) {
+  var cfg = await attCfg();
+  if (!cfg.on) fail('تسجيل الحضور من الموبايل مقفول — كلّم الإدارة');
+  var kind = d.kind === 'out' ? 'out' : 'in';
+  var ch = await sql`delete from apache.att_chal where id = ${String(d.id || '')} returning chal, user_id, kiosk, qr_age, exp > now() as ok`;
+  if (!ch.length || !ch[0].ok || Number(ch[0].user_id) !== u.id) fail('خلص الوقت — صوّر كود الفرع تاني');
+  if (cfg.qr && !ch[0].kiosk) fail('لازم تصوّر كود الفرع الأول');
+  var R = await hrEmpOf(u, link), flags = [];
+  // 1) البصمة من الموبايل المربوط
+  var credId = await attPkVerify(u, d, ch[0].chal), dev = String(d.dev || '').replace(/[^\w-]/g, '').slice(0, 40), device = String(d.device || '').slice(0, 80);
+  var bind = await attBindOf(u.id);
+  if (bind && bind.cred_id !== credId) fail('الموبايل ده مش المربوط بحضورك (المربوط: ' + (bind.device || 'موبايل تاني') + ') — لو غيّرت موبايلك كلّم الإدارة تفك الربط');
+  if (dev) {
+    var other = await sql`select b.user_id, u.full_name from apache.att_bind b left join apache.users u on u.id = b.user_id where b.dev_id = ${dev} and b.user_id <> ${u.id} limit 1`;
+    if (other.length) fail('الموبايل ده متسجل عليه حضور موظف تاني (' + (other[0].full_name || '—') + ') — كل موظف يبصم من موبايله هو');
+  }
+  // 2) الموقع
+  var lat = Number(d.lat), lng = Number(d.lng), acc = Number(d.acc), dist = null;
+  var hasLoc = isFinite(lat) && isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 && !(lat === 0 && lng === 0);
+  if (cfg.gps) {
+    if (cfg.lat == null || cfg.lng == null) fail('مكان الفرع لسه متحددش — كلّم الإدارة');
+    if (!hasLoc) fail('لازم تفتح الموقع (GPS) وتسمح للأبلكيشن بيه');
+    dist = attDist(lat, lng, Number(cfg.lat), Number(cfg.lng));
+    var slack = Math.min(isFinite(acc) ? acc : 0, 50);
+    if (isFinite(acc) && acc > (Number(cfg.maxAcc) || 150)) fail(acc > 1000 ? 'الموبايل بيدّي موقع تقريبي بس (' + Math.round(acc) + ' متر) — فعّل «الموقع الدقيق» للمتصفح: آيفون: الإعدادات ← الخصوصية ← خدمات الموقع ← Safari ← الموقع الدقيق. أندرويد: اسمح بـ «الموقع الدقيق» لما يسألك' : 'الموقع مش دقيق (' + Math.round(acc) + ' متر) — شغّل الـ GPS واطلع قريب من شباك وجرّب تاني');
+    if (dist - slack > (Number(cfg.radius) || 150)) fail('إنت بعيد عن الفرع ' + Math.round(dist) + ' متر — لازم تكون جوه الفرع');
+  } else if (hasLoc && cfg.lat != null) dist = attDist(lat, lng, Number(cfg.lat), Number(cfg.lng));
+  // 3) السيلفي
+  var selfie = String(d.selfie || '');
+  if (selfie && (!/^data:image\/(jpeg|webp|png);base64,[A-Za-z0-9+/=]+$/.test(selfie) || selfie.length > 400000)) selfie = '';
+  if (cfg.selfie && !selfie) fail('لازم صورة سيلفي مع البصمة');
+  // 4) مايتكررش في نفس الدقايق
+  var gap = Math.max(1, Number(cfg.gap) || 3);
+  var last = await sql`select kind, extract(epoch from now() - at)::int as s from apache.att_punch where user_id = ${u.id} order by n desc limit 1`;
+  if (last.length && last[0].s < gap * 60) fail('اتسجلت بصمة ليك من ' + Math.max(1, Math.round(last[0].s / 60)) + ' دقيقة — مش محتاج تبصم تاني');
+  if (last.length && last[0].kind === kind && last[0].s < 10 * 3600) flags.push(kind === 'in' ? 'حضور مرتين ورا بعض' : 'انصراف مرتين ورا بعض');
+  if (!bind) { flags.push('أول بصمة — الموبايل اتربط'); await sql`insert into apache.att_bind (user_id, cred_id, dev_id, device) values (${u.id}, ${credId}, ${dev}, ${device}) on conflict (user_id) do nothing`; }
+  else if (dev && !bind.dev_id) await sql`update apache.att_bind set dev_id = ${dev} where user_id = ${u.id}`;
+  var name = String(R.e.nameAr || R.e.name || u.fullName || u.username).slice(0, 120);
+  var dayNote = '';   // v47.1: البصمة بتتسجل لوحدها في يومه في الحضور
+  try { dayNote = await attToDay(R.ws, String(R.e.id), Date.now(), kind); } catch (e) { dayNote = 'مااتسجلتش في الحضور: ' + String((e && e.message) || e).slice(0, 120); }
+  if (dayNote) flags.push(dayNote);
+  var ins = await sql`insert into apache.att_punch (user_id, ws, emp_id, name, kind, lat, lng, acc, dist, kiosk, qr_age, cred_id, dev, device, flags, selfie)
+    values (${u.id}, ${R.ws}, ${String(R.e.id)}, ${name}, ${kind}, ${hasLoc ? lat : null}, ${hasLoc ? lng : null}, ${isFinite(acc) ? acc : null}, ${dist}, ${ch[0].kiosk || ''}, ${Number(ch[0].qr_age) || 0},
+      ${credId}, ${dev}, ${device}, ${flags.join('، ')}, ${selfie})
+    returning n, to_char(at at time zone ${TZ}, 'HH24:MI') as t, to_char(at at time zone ${TZ}, 'YYYY-MM-DD') as ds`;
+  if (Math.random() < 0.05) later(sql`update apache.att_punch set selfie = '' where selfie <> '' and at < now() - make_interval(days => ${ATT_KEEP_PHOTO})`);
+  return { success: true, kind: kind, t: ins[0].t, ds: ins[0].ds, name: name, dist: dist == null ? null : Math.round(dist), flags: flags };
+};
+
+/* v47.1: كل بصمة بتتسجل لوحدها في يوم الموظف في الحضور (pay_YYYY-MM) — حسب شيفته:
+   الحضور = أول بصمة حضور في اليوم، والانصراف = آخر بصمة انصراف. الشيفت الليلي: انصراف 2 بالليل بيتحسب لليوم اللي قبله. */
+function attParts(ms) {
+  var p = {}; new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+    .formatToParts(new Date(ms)).forEach(function (x) { p[x.type] = x.value; });
+  return { ds: p.year + '-' + p.month + '-' + p.day, t: (Number(p.hour) % 24) * 60 + Number(p.minute) };
+}
+function attDsAdd(ds, n) { var d = new Date(ds + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
+function attTm(s) { var m = /^(\d{1,2}):(\d{2})/.exec(String(s || '')); return m ? Number(m[1]) * 60 + Number(m[2]) : null; }
+function attHm(t) { return String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0'); }
+var ST_LBL = { ad: 'غياب بخصم', ac: 'غياب بخصم مبلغ', ae: 'غياب بعذر', wo: 'إجازة أسبوعية', vn: 'إجازة اعتيادية', vc: 'إجازة عارضة', vs: 'إجازة مرضية', vo: 'إجازة بأجر' };
+// C = { cfg, months: { 'YYYY-MM': pm }, dirty: {} } — بيحط بصمة واحدة في يومها. بيرجع ملاحظة لو مااتحطتش
+async function attPlace(db, ws, C, empId, ms, kind) {
+  if (!C.cfg) C.cfg = (await hrRead(db, ws, 'payrollCfg')) || {};
+  var cfg = C.cfg, shifts = (Array.isArray(cfg.shifts) ? cfg.shifts : []).filter(isPlain);
+  var prof = isPlain(cfg.prof) ? (cfg.prof[empId] || {}) : {};
+  var sh = shifts.find(function (s) { return s.id === prof.shift; }) || shifts[0];
+  var P = attParts(ms), ds = P.ds, t = P.t;
+  var getM = async function (mo) {
+    if (!C.months[mo]) { var v = await hrRead(db, ws, 'pay_' + mo); C.months[mo] = isPlain(v) ? v : { att: {}, tx: [], closed: null }; C.months[mo].att = isPlain(C.months[mo].att) ? C.months[mo].att : {}; }
+    return C.months[mo];
+  };
+  var rec = async function (d) { var m = await getM(d.slice(0, 7)); return isPlain(m.att[empId]) ? m.att[empId][d] : undefined; };
+  var st = sh && !sh.flex && !prof.open ? attTm(sh.start) : null, en = sh && !sh.flex && !prof.open ? attTm(sh.end) : null;
+  if (st != null && en != null) {
+    var len = (((en - st) % 1440) + 1440) % 1440 || 1440, ref = kind === 'in' ? st : st + len, prev = attDsAdd(ds, -1);
+    if (Math.abs(t + 1440 - ref) < Math.abs(t - ref)) ds = prev;
+  } else if (kind === 'out' && t < 12 * 60) {   // شيفت مرن: انصراف بعد نص الليل ومفيش حضور النهارده = انصراف امبارح
+    var td = await rec(ds), y = await rec(attDsAdd(ds, -1));
+    if (!(td && td.in) && y && y.in && !y.out) ds = attDsAdd(ds, -1);
+  }
+  var mo = ds.slice(0, 7), M = await getM(mo);
+  if (M.closed) return 'شهر ' + mo + ' مقفول — البصمة مااتحطتش في الحضور';
+  var A = M.att[empId] = isPlain(M.att[empId]) ? M.att[empId] : {};
+  var r = isPlain(A[ds]) ? A[ds] : null;
+  if (r && r.st && r.st !== 'p') return 'يوم ' + ds.slice(8) + '/' + ds.slice(5, 7) + ' متسجل «' + (ST_LBL[r.st] || r.st) + '» — البصمة مااتحطتش عليه';
+  r = r || {}; r.st = 'p';
+  var hm = attHm(t);
+  if (kind === 'in') { if (!r.in) r.in = hm; }
+  else r.out = hm;
+  A[ds] = r; C.dirty[mo] = 1;
+  return '';
+}
+async function attSave(db, ws, C) {
+  var ms = Object.keys(C.dirty);
+  for (var i = 0; i < ms.length; i++) {   // كتابة مباشرة من غير نسخة في السجل (البصمات نفسها هي السجل)
+    var txt = JSON.stringify(C.months[ms[i]]);
+    await db`insert into apache.hr_kv (ws, name, value, ver, size, updated_at, updated_by) values (${ws}, ${'pay_' + ms[i]}, ${txt}, ${newVer()}, ${txt.length}, now(), ${'بصمة الأبلكيشن'})
+      on conflict (ws, name) do update set value = excluded.value, ver = excluded.ver, size = excluded.size, updated_at = now(), updated_by = excluded.updated_by`;
+  }
+  if (ms.length) {
+    var ix = await hrRead(db, ws, 'payMonths'); ix = Array.isArray(ix) ? ix.slice() : [];
+    var add = ms.filter(function (m) { return ix.indexOf(m) < 0; });
+    if (add.length) { ix = ix.concat(add).sort(); var t2 = JSON.stringify(ix); await db`insert into apache.hr_kv (ws, name, value, ver, size, updated_at, updated_by) values (${ws}, 'payMonths', ${t2}, ${newVer()}, ${t2.length}, now(), ${'بصمة الأبلكيشن'})
+      on conflict (ws, name) do update set value = excluded.value, ver = excluded.ver, size = excluded.size, updated_at = now(), updated_by = excluded.updated_by`; }
+  }
+}
+async function attToDay(ws, empId, ms, kind) {
+  return sql.begin(async function (tx) {
+    await tx`select pg_advisory_xact_lock(${HR_LOCK})`;
+    var C = { months: {}, dirty: {} }, note = await attPlace(tx, ws, C, String(empId), ms, kind);
+    await attSave(tx, ws, C);
+    return note;
+  });
+}
+// إعادة تسجيل بصمات شهر كامل في الحضور (لو حد مسح يوم بالغلط أو الصفحة كانت مفتوحة بنسخة قديمة)
+HR_ROUTES['POST /api/hr/att/sync'] = async function (u, P, ws, d) {
+  if (hrLvl(P, ws, 'hrPay') !== 'e' && !P.admin) fail('صلاحيتك عرض بس');
+  var mo = /^\d{4}-\d{2}$/.test(String(d.month || '')) ? String(d.month) : cairoDate(new Date());
+  var from = attDsAdd(mo + '-01', -1), to = attDsAdd(attDsAdd(mo + '-28', 6).slice(0, 7) + '-01', 1);
+  var rows = await sql`select emp_id, kind, (extract(epoch from at) * 1000)::bigint as ms from apache.att_punch
+    where ws = ${ws} and at >= (${from}::date)::timestamp at time zone ${TZ} and at < (${to}::date)::timestamp at time zone ${TZ} order by at`;
+  var notes = [];
+  await sql.begin(async function (tx) {
+    await tx`select pg_advisory_xact_lock(${HR_LOCK})`;
+    var C = { months: {}, dirty: {} };
+    for (var i = 0; i < rows.length; i++) {
+      var ms = Number(rows[i].ms);
+      if (attParts(ms).ds.slice(0, 7) !== mo && attParts(ms + 86400000).ds.slice(0, 7) !== mo && attParts(ms - 86400000).ds.slice(0, 7) !== mo) continue;
+      var n = await attPlace(tx, ws, C, String(rows[i].emp_id), ms, rows[i].kind);
+      if (n) notes.push(n);
+    }
+    Object.keys(C.dirty).forEach(function (m) { if (m !== mo) delete C.dirty[m]; });   // الشهر المطلوب بس
+    await attSave(tx, ws, C);
+  });
+  await hrOpLog(sql, ws, 'إعادة تسجيل بصمات الأبلكيشن في الحضور', { 'الشهر': mo, 'البصمات': String(rows.length) }, (u.fullName || u.username));
+  return { success: true, n: rows.length, notes: notes.slice(0, 50) };
+};
+
+
+/* v47.2: حساب «شاشة الفرع» — التابلت بيدخل بيه من صفحة الدخول العادية فيفتح الكود بس.
+   أول ما يدخل بياخد مفتاح جديد للشاشة (والمفتاح القديم بيبطل) — يعني آخر جهاز دخل بالحساب هو بس اللي الكود بيشتغل عليه */
+EMP_HR['POST /api/hr/att/kioskme'] = async function (u) {
+  if (u.role !== 'kiosk') fail('الصفحة دي لحساب شاشة الفرع بس');
+  var t = attTok(), r = await sql`update apache.att_kiosk set tok_hash = ${sha(t)}, off = false where id = ${String(u.scopeName || '')} returning id, name`;
+  if (!r.length) fail('الشاشة المربوطة بالحساب ده اتمسحت — كلّم مدير النظام');
+  return { token: t, name: r[0].name };
+};
+HR_ROUTES['POST /api/hr/att/kacc'] = async function (u, P, ws, d) {
+  if (!P.admin) fail('صلاحية المدير فقط');
+  var kid = String(d.kiosk || ''), k = await sql`select id, name from apache.att_kiosk where id = ${kid}`;
+  if (!k.length) fail('الشاشة مش موجودة');
+  var username = String(d.username || '').trim();
+  return hrMainTx(async function () {
+    var users = readUsers(), cur = users.find(function (x) { return x.role === 'kiosk' && x.scopeName === kid; });
+    if (d.del) { if (cur) { writeUsers(users.filter(function (x) { return x !== cur; })); await S.db`delete from apache.sessions where user_id = ${cur.id}`; } return { success: true }; }
+    if (!HASH_RE.test(String(d.passHash || '')) || String(d.passPlain || '').length < 6) fail('كلمة المرور لازم 6 حروف أو أرقام على الأقل');
+    if (!NAME_RE.test(username)) fail('اسم المستخدم: حروف إنجليزي وأرقام بس (من غير مسافات)');
+    if (users.some(function (x) { return x !== cur && same(x.username, username); })) fail('اسم المستخدم ده موجود — اختار اسم تاني');
+    if (cur) { cur.username = username; setPw(cur, d); }
+    else users.push({ id: nextUserId(users), username: username, fullName: 'شاشة الفرع — ' + k[0].name, role: 'kiosk', nationalId: '', passHash: String(d.passHash), passEnc: encPw(d.passPlain),
+      phone: '', createdAt: new Date().toISOString(), scopeType: 'kiosk', scopeName: kid, sys: '-' });
+    writeUsers(users);
+    if (cur) await S.db`delete from apache.sessions where user_id = ${cur.id}`;
+    return { success: true, username: username };
+  }, (u.fullName ? u.fullName + ' — ' : '') + u.username, 'حساب شاشة بصمة الفرع');
+};
+
+// ---- الإدارة ----
+function attRead(P, ws) { if (!hrLvl(P, ws, 'hrPay') && !P.admin) fail('مش مسموحلك ببصمات الموظفين'); }
+HR_ROUTES['GET /api/hr/att/admin'] = async function (u, P, ws) {
+  attRead(P, ws);
+  var cfg = await attCfg();
+  var kiosks = await sql`select id, name, off, created_at, last_seen from apache.att_kiosk order by created_at`;
+  var kacc = {}; (await sql`select username, scope_name from apache.users where role = 'kiosk'`).forEach(function (r) { kacc[r.scope_name] = r.username; });
+  var binds = await sql`select b.user_id, b.device, b.at, u.full_name, u.username from apache.att_bind b left join apache.users u on u.id = b.user_id order by u.full_name`;
+  return { cfg: cfg, admin: !!P.admin, step: ATT_STEP,
+    kiosks: kiosks.map(function (k) { return { id: k.id, name: k.name, off: k.off, created: k.created_at, seen: k.last_seen, acc: kacc[k.id] || '' }; }),
+    binds: binds.map(function (b) { return { uid: Number(b.user_id), name: b.full_name || b.username || '—', device: b.device, at: b.at }; }) };
+};
+HR_ROUTES['POST /api/hr/att/cfg'] = async function (u, P, ws, d) {
+  if (!P.admin) fail('صلاحية المدير فقط');
+  var c = await attCfg(), n = function (v, lo, hi, def) { v = Number(v); return isFinite(v) && v >= lo && v <= hi ? v : def; };
+  ['on', 'qr', 'gps', 'selfie'].forEach(function (k) { if (d[k] !== undefined) c[k] = !!d[k]; });
+  if (d.lat !== undefined) c.lat = d.lat === null || d.lat === '' ? null : n(d.lat, -90, 90, c.lat);
+  if (d.lng !== undefined) c.lng = d.lng === null || d.lng === '' ? null : n(d.lng, -180, 180, c.lng);
+  if (d.radius !== undefined) c.radius = Math.round(n(d.radius, 20, 2000, c.radius));
+  if (d.maxAcc !== undefined) c.maxAcc = Math.round(n(d.maxAcc, 20, 1000, c.maxAcc));
+  if (d.gap !== undefined) c.gap = Math.round(n(d.gap, 1, 120, c.gap));
+  if (d.branch !== undefined) c.branch = String(d.branch || '').slice(0, 80);
+  if (c.on && c.gps && (c.lat == null || c.lng == null)) fail('حدد مكان الفرع الأول (أو اقفل شرط الموقع)');
+  if (c.on && !c.qr && !c.gps) fail('لازم يبقى فيه شرط واحد على الأقل يثبت إن الموظف في الفرع: كود الفرع أو الموقع');
+  await sql`insert into apache.meta (key, value) values ('attCfg', ${JSON.stringify(c)}) on conflict (key) do update set value = excluded.value`;
+  await hrOpLog(sql, 'a', 'إعدادات بصمة الأبلكيشن', { 'مفعّل': c.on ? 'آه' : 'لأ', 'كود الفرع': c.qr ? 'آه' : 'لأ', 'الموقع': c.gps ? 'آه (' + c.radius + ' متر)' : 'لأ', 'سيلفي': c.selfie ? 'آه' : 'لأ' }, (u.fullName || u.username));
+  return { success: true, cfg: c };
+};
+HR_ROUTES['POST /api/hr/att/kiosk'] = async function (u, P, ws, d) {
+  if (!P.admin) fail('صلاحية المدير فقط');
+  if (d.del) {
+    await sql`delete from apache.att_kiosk where id = ${String(d.del)}`;
+    var kd = String(d.del);
+    await hrMainTx(async function () { var us = readUsers(), gone = us.filter(function (x) { return x.role === 'kiosk' && x.scopeName === kd; }); if (gone.length) { writeUsers(us.filter(function (x) { return gone.indexOf(x) < 0; })); await S.db`delete from apache.sessions where user_id = any(${gone.map(function (x) { return x.id; })})`; } return true; }, (u.fullName || u.username), 'مسح شاشة بصمة الفرع');
+    return { success: true };
+  }
+  if (d.renew) {
+    var t2 = attTok(), r2 = await sql`update apache.att_kiosk set tok_hash = ${sha(t2)}, off = false where id = ${String(d.renew)} returning id`;
+    if (!r2.length) fail('الشاشة مش موجودة');
+    return { success: true, id: r2[0].id, token: t2 };
+  }
+  var name = String(d.name || '').trim().slice(0, 60) || 'شاشة الفرع';
+  var n0 = await sql`select count(*)::int as n from apache.att_kiosk`; if (n0[0].n >= 20) fail('أقصى عدد 20 شاشة');
+  var id = 'k' + randomBytes(5).toString('hex'), tok = attTok();
+  await sql`insert into apache.att_kiosk (id, name, tok_hash) values (${id}, ${name}, ${sha(tok)})`;
+  await hrOpLog(sql, 'a', 'شاشة بصمة جديدة', { 'الاسم': name }, (u.fullName || u.username));
+  return { success: true, id: id, token: tok };
+};
+HR_ROUTES['POST /api/hr/att/unbind'] = async function (u, P, ws, d) {
+  if (!P.admin) fail('صلاحية المدير فقط');
+  var r = await sql`delete from apache.att_bind where user_id = ${Number(d.uid) || 0} returning user_id`;
+  if (r.length) await hrOpLog(sql, 'a', 'فك ربط موبايل بصمة', { 'الحساب': String(d.name || d.uid) }, (u.fullName || u.username));
+  return { success: true, n: r.length };
+};
+HR_ROUTES['GET /api/hr/att/list'] = async function (u, P, ws, d) {
+  attRead(P, ws);
+  var from, to;
+  if (/^\d{4}-\d{2}$/.test(String(d.month || ''))) {   // الشهر + يوم قبله ويوم بعده (الشيفت الليلي)
+    from = String(d.month) + '-01';
+    var y = Number(from.slice(0, 4)), mo = Number(from.slice(5, 7));
+    to = (mo === 12 ? (y + 1) + '-01' : y + '-' + String(mo + 1).padStart(2, '0')) + '-01';
+    from = (await sql`select to_char(${from}::date - 1, 'YYYY-MM-DD') as d`)[0].d;
+    to = (await sql`select to_char(${to}::date + 1, 'YYYY-MM-DD') as d`)[0].d;
+  } else {
+    from = /^\d{4}-\d{2}-\d{2}$/.test(String(d.from || '')) ? String(d.from) : cairoDate(new Date(), true);
+    to = /^\d{4}-\d{2}-\d{2}$/.test(String(d.to || '')) ? String(d.to) : from;
+    to = (await sql`select to_char(${to}::date + 1, 'YYYY-MM-DD') as d`)[0].d;
+  }
+  var rows = await sql`select p.n, p.emp_id, p.name, p.kind, p.dist, p.acc, p.kiosk, p.qr_age, p.device, p.flags, (p.selfie <> '') as ph,
+      to_char(p.at at time zone ${TZ}, 'YYYY-MM-DD HH24:MI') as at, k.name as kname
+    from apache.att_punch p left join apache.att_kiosk k on k.id = p.kiosk
+    where p.ws = ${ws} and p.at >= (${from}::date)::timestamp at time zone ${TZ} and p.at < (${to}::date)::timestamp at time zone ${TZ}
+    order by p.at limit 30000`;
+  return { from: from, to: to, punches: rows.map(function (r) { return { n: Number(r.n), emp: r.emp_id, name: r.name, kind: r.kind, at: r.at, dist: r.dist == null ? null : Math.round(r.dist),
+    acc: r.acc == null ? null : Math.round(r.acc), kiosk: r.kname || '', qrAge: r.qr_age, device: r.device, flags: r.flags, ph: !!r.ph }; }) };
+};
+HR_ROUTES['POST /api/hr/att/photo'] = async function (u, P, ws, d) {
+  attRead(P, ws);
+  var r = await sql`select selfie from apache.att_punch where n = ${Number(d.n) || 0} and ws = ${ws}`;
+  return { img: r.length ? r[0].selfie : '' };
+};
+
 // موظفين الموارد البشرية للاختيار منهم في «فريق المتابعة» و«سجلات الاستقطاب» (اسم وتليفون ووظيفة بس — من غير مرتبات)
 async function hrPeopleRoute(req) {
   var u = await hrAuth(req.token);
@@ -4907,6 +5285,7 @@ async function hrHandle(req) {
   await ensureSchema();
   var method = String(req.method || '').toUpperCase(), path = String(req.path || '').split('?')[0], key = method + ' ' + path, d = req.data || {};
   if (key === 'GET /api/hr/people' || key === 'POST /api/hr/people') return hrPeopleRoute(req);
+  if (key === 'POST /api/hr/att/qr') return attQr(d);   // v47: شاشة الفرع (من غير تسجيل دخول — بتوكن الشاشة)
   var fn = HR_ROUTES[key];
   if (!fn && !EMP_HR[key]) fail('غير موجود');
   var u = await hrAuth(req.token);

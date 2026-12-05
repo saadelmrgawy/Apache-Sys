@@ -610,3 +610,6 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 
 /* v46.1: مفيش صفحة تبقى أعرض من الشاشة على الموبايل */
 @media(max-width:1024px){html,body{max-width:100%;overflow-x:clip}}
+
+/* v47.3: شريط التنقل بتاع الموبايل والنوافذ العايمة مش بيظهروا في أي طباعة */
+@media print{.app-nav,.ap-nav,.app-ios-tip,.tp-sheet,.hrx-ov,.acct-ov,.bio-ov{display:none!important}body{padding-bottom:0!important}}

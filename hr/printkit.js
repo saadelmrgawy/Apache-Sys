@@ -5,6 +5,7 @@
  *   <script src="printkit.js"></script>
  *   PrintKit.config({ by: () => 'اسم المستخدم', doc() { return { title, sub, ref, orient, meta:[[label,value]], kpis:[[label,value]] }; } });
  * وبعدها أي طباعة (زرار أو Ctrl+P) بتطلع بالتنسيق الرسمي تلقائيًا.
+ * v47.3: شريط التنقل بتاع الموبايل (والقوايم والنوافذ اللي فوق الصفحة) مش بيظهر في الطباعة + نائب رئيس مجلس الإدارة في التوقيعات
  */
 const PrintKit = (() => {
     const cfg = {
@@ -16,7 +17,7 @@ const PrintKit = (() => {
         signers: [
             { title: 'رئيس مجلس الإدارة', name: 'مستر محمود محمد نصار' },
             { title: 'مدير الموارد البشرية', name: 'مستر سعد شكري المرجاوي' },
-            { title: 'مدير الحسابات', name: 'أستاذ أحمد كمال خليفة' }
+            { title: 'نائب رئيس مجلس الإدارة', name: 'أستاذ أحمد كمال خليفة' }
         ],
         by: () => '',
         doc: () => ({ title: document.title || '', orient: 'landscape' })
@@ -34,8 +35,9 @@ const PrintKit = (() => {
 @media print{
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   html,body{background:#fff!important;color:${INK}!important}
-  body{min-height:0;overflow:visible;font-size:9pt}
+  body{min-height:0;overflow:visible;font-size:9pt;padding-bottom:0!important}
   .sidebar,.top,.tabs,.btn,.noprint,.ptitle,.banner,#toast,#waBox,.dp-btn,.txdd{display:none!important}
+  .app-nav,.ap-nav,.hrx-ov,.acct-ov,.bio-ov,.tour,.dev-credit,.chat-fab,.ch-fab,.ch-toast,.app-install,.login-install{display:none!important}
   .main{margin:0!important;min-height:0}
   .wrap{padding:0!important;max-width:none!important}
   .panel{display:none!important}.panel.on{display:block!important}

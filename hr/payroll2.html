@@ -419,7 +419,8 @@ async function saveDay(){
     upd.push([tr.dataset.e,r]);
   }
   if(rev.length&&!confirm('الانصراف قبل الحضور (أو بعد نص الليل) عند:\n- '+rev.join('\n- ')+'\n\nتحفظ زي ما هو؟'))return;
-  const ok=await mutM(c=>{upd.forEach(([id,r])=>{
+  const M0=M;const ok=await mutM(c=>{upd.forEach(([id,r])=>{
+    {const sv=(c.att[id]||{})[ATTD],o0=((M0&&M0.att&&M0.att[id])||{})[ATTD]||{};if(r.st==='p'&&sv&&sv.st==='p'){if(!r.in&&sv.in&&!o0.in)r.in=sv.in;if(!r.out&&sv.out&&!o0.out)r.out=sv.out}}   /* v47.1: بصمة اتسجلت من الأبلكيشن وانت فاتح الصفحة — متتمسحش */
     const sh=(CFG.prof[id]||{}).shift||CFG.shifts[0].id,rec={st:r.st};
     if(r.sh!==sh)rec.sh=r.sh;if(r.reason)rec.reason=r.reason;
     if(r.st==='p'){if(!r.in&&!r.out&&!r.reason&&!(isOpen(ALL.find(x=>String(x.id)===String(id)))||shiftById(r.sh).flex)){c.att[id]&&delete c.att[id][ATTD];return}rec.in=r.in;rec.out=r.out}
@@ -1828,7 +1829,8 @@ function impDraw(){
     back.style.display='none';go.style.display='none';
     b.innerHTML=`<div class="banner w">انسخ جدول الحضور كله من إكسل (بالعناوين) والصقه هنا، أو ارفع ملف CSV. هيتوزّع على الأيام لوحده بعد ما تراجع المعاينة. الشهر الحالي: <b>${esc(mLabel(MONTH))}</b> — الأيام من شهور تانية بتتجاهل.</div>
      <textarea id="impT" placeholder="الصق الجدول هنا…" spellcheck="false"></textarea>
-     <div class="row" style="margin-top:10px"><div class="f"><label>أو ملف CSV / إكسيل / ملف جهاز البصمة</label><input type="file" id="impF" accept=".csv,.tsv,.txt,.xls,.xlsx,text/plain,text/csv"></div><button class="btn p" data-a="impParse"><i class="fas fa-magnifying-glass"></i> تحليل ومعاينة</button></div>`;
+     <div class="row" style="margin-top:10px"><div class="f"><label>أو ملف CSV / إكسيل / ملف جهاز البصمة</label><input type="file" id="impF" accept=".csv,.tsv,.txt,.xls,.xlsx,text/plain,text/csv"></div><button class="btn p" data-a="impParse"><i class="fas fa-magnifying-glass"></i> تحليل ومعاينة</button></div>
+     <div class="banner w" style="margin-top:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span style="flex:1;min-width:200px"><i class="fas fa-fingerprint"></i> <b>بصمات الأبلكيشن</b> بتتسجل لوحدها في يوم كل موظف أول ما يبصم. لو يوم اتمسح أو اتعدّل بالغلط، الزرار ده بيرجّع بصمات شهر ${esc(mLabel(MONTH))} كلها في أيامها.</span><button class="btn p" id="impAppBtn" data-a="impApp"><i class="fas fa-rotate"></i> إعادة تسجيل بصمات الأبلكيشن</button><a class="btn" href="./attapp.html?ws=b"><i class="fas fa-gear"></i> إدارة بصمة الأبلكيشن</a></div>`;
     return;
   }
   back.style.display='';impPrev();
@@ -1943,7 +1945,17 @@ async function impCommit(){
   impClose();toast('تم استيراد '+fin.length+' يوم'+(txs.length?' و '+txs.length+' حركة مالية':'')+(bad.size?' — وتخطي '+bad.size+' إجازة أسبوعية':''));
   if(TAB==='att')rAtt();
 }
-Object.assign(A,{imp:openImp,impX:impClose,impParse:impParseGo,impGo:impCommit,impBack:()=>{IMP.stage=0;impDraw()}});
+/* v47.1: بصمات الأبلكيشن بتتسجل لوحدها في يوم الموظف — الزرار ده بيعيد تسجيل بصمات الشهر كله (لو يوم اتمسح أو اتعدّل بالغلط) */
+async function impApp(){
+  const b=$('impAppBtn'),h=b?b.innerHTML:'';if(b){b.disabled=true;b.innerHTML='<i class="fas fa-spinner fa-spin"></i> جاري التسجيل…'}
+  try{
+    const r=await Store.api('POST','/api/hr/att/sync',{ws:(Store.currentWs&&Store.currentWs())||'b',month:MONTH});
+    await loadMonth();impClose();(R[TAB]||rAtt)();
+    toast(r.n?'اتسجلت '+r.n+' بصمة من الأبلكيشن في أيام شهر '+mLabel(MONTH)+(r.notes&&r.notes.length?' — '+r.notes.length+' يوم متسجل قبل كده بحالة تانية (مااتغيرش)':''):'مفيش بصمات من الأبلكيشن في شهر '+mLabel(MONTH),!r.n);
+  }catch(e){toast(/غير موجود/.test(e.message||'')?'السيرفر لسه نسخة قديمة — اعمل Deploy لملف index.ts الجديد':(e.message||'حصلت مشكلة'),1)}
+  finally{if(b&&document.body.contains(b)){b.disabled=false;b.innerHTML=h}}
+}
+Object.assign(A,{imp:openImp,impX:impClose,impParse:impParseGo,impApp,impGo:impCommit,impBack:()=>{IMP.stage=0;impDraw()}});
 document.addEventListener('change',e=>{
   const t=e.target;if(!t.closest||!t.closest('#imp'))return;
   if(t.id==='impF'){const f=t.files&&t.files[0];if(!f)return;

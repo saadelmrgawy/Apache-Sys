@@ -41,6 +41,7 @@ const AuthModule = (() => {
     const inRc = () => /\/recruit\//.test(location.pathname);
     const RC_ENT = ['supervisor', 'office', 'areaManager'];   // v38: دول بيشوفوا أداء التعيينات بتاعتهم في نظام الاستقطاب
     function homeFor(u) {
+        if (u && u.role === 'kiosk') return inRc() ? '../hr/kiosk.html' : './hr/kiosk.html';   // v47.2: حساب شاشة بصمة الفرع
         if (u && u.role === 'emp') return inRc() ? '../hr/me.html' : './hr/me.html';   // v40: حساب الموظف
         if (u && u.role === 'recruit') return inRc() ? './home.html' : './recruit/home.html';
         if (u && u.role === 'viewer') return VIEWER_HOME;
@@ -79,6 +80,7 @@ const AuthModule = (() => {
         if (!u) { window.location.href = './index.html'; return null; }
         sessionStorage.setItem('apache_hr_session', JSON.stringify({ success: true, user: u }));
         const freePg = /(chat|team|systems)\.html$/.test(location.pathname);   // v41: الشات وفريق العمل للكل
+        if (u.role === 'kiosk') { window.location.replace(homeFor(u)); return null; }   // v47.2: شاشة الفرع بتفتح الكود بس
         if (u.role === 'emp' && !freePg) { window.location.replace(homeFor(u)); return null; }   // v40: الموظف بيشوف صفحته بس
         // v41: المدير قفل نظام التشغيل للحساب ده => صفحة الأنظمة
         const whPg = /custody\.html$/.test(location.pathname);   // v41.1: «إدارة المخازن» نظام مستقل
@@ -109,7 +111,7 @@ const AuthModule = (() => {
         };
         if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', add); else add();
     }
-    const roleLabel = r => r === 'admin' ? 'مدير النظام' : r === 'viewer' ? 'حساب جهة' : r === 'custom' ? 'مخصص' : r === 'recruit' ? 'الاستقطاب' : r === 'emp' ? 'موظف' : 'محرر النظام';
+    const roleLabel = r => r === 'admin' ? 'مدير النظام' : r === 'viewer' ? 'حساب جهة' : r === 'custom' ? 'مخصص' : r === 'recruit' ? 'الاستقطاب' : r === 'emp' ? 'موظف' : r === 'kiosk' ? 'شاشة بصمة الفرع' : 'محرر النظام';
 
     return { login, resetPassword, logout, me, requireLogin, call, homeFor, lastUser, roleLabel, can, PAGE_SEC };
 })();

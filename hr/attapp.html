@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
+<link rel="manifest" href="../manifest.json">
+<meta name="theme-color" content="#000000">
+<link rel="icon" type="image/png" href="../icons/favicon.png">
+<title>أباتشي — إدارة بصمة الأبلكيشن</title>
+<script>try { if (!sessionStorage.getItem('apache_hr_token')) location.replace('../index.html'); } catch (e) {}</script>
+<link rel="stylesheet" href="../vendor/fonts/g.css">
+<link rel="stylesheet" href="../vendor/fa/css/all.min.css">
+<style>
+:root{--y:#FFC72C;--p:#a855f7;--card:#0f0f0f;--bd:#2a2a2a;--mut:#8a8a8a}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#000;color:#fff;font-family:Cairo,Tahoma,sans-serif;min-height:100vh;padding:16px 16px 30px;background-image:radial-gradient(circle at 85% -10%,rgba(255,199,44,.1),transparent 45%)}
+.wrap{max-width:980px;margin:0 auto}
+.top{display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+.top img{width:40px;height:40px;border-radius:12px}.top b{display:block;font-weight:900;letter-spacing:1px}.top small{color:var(--mut);font-size:.72rem;font-weight:700}
+.sp{flex:1}
+.btn{background:transparent;border:1px solid var(--bd);color:#ddd;border-radius:12px;padding:7px 12px;font:inherit;font-size:.78rem;font-weight:800;cursor:pointer;display:inline-flex;gap:6px;align-items:center;text-decoration:none}
+.btn:hover{border-color:var(--y);color:#fff}.btn.p{background:var(--y);border-color:var(--y);color:#000}.btn.d{color:#f87171;border-color:#7f1d1d}
+.btn:disabled{opacity:.5}
+.tabs{display:flex;gap:6px;margin-bottom:12px;overflow-x:auto}
+.tab{flex:0 0 auto;background:#0b0b0b;border:1px solid var(--bd);color:#ccc;border-radius:12px;padding:9px 14px;font:inherit;font-size:.8rem;font-weight:800;cursor:pointer;display:flex;gap:6px;align-items:center}
+.tab.on{border-color:var(--y);color:#fff;background:rgba(255,199,44,.1)}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:14px;margin-bottom:12px}
+.card h3{font-size:.9rem;font-weight:900;color:var(--y);margin-bottom:10px;display:flex;gap:8px;align-items:center}
+.note{color:#d6d6d6;font-size:.8rem;font-weight:600;line-height:1.9;background:#111;border:1px solid #222;border-radius:12px;padding:10px 12px;margin-bottom:10px}
+.note.w{border-color:#f59e0b55;background:#1a1405;color:#fcd34d}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+.f{flex:1;min-width:150px}.f label{display:block;color:#ccc;font-size:.75rem;font-weight:700;margin-bottom:4px}
+.f input,.f select{width:100%;background:#0b0b0b;border:1px solid var(--bd);color:#fff;border-radius:10px;padding:9px 10px;font:inherit;font-size:.85rem}
+.sw{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid #1c1c1c;font-size:.85rem;font-weight:800}.sw:last-child{border-bottom:0}
+.sw input{width:20px;height:20px;accent-color:#FFC72C}.sw small{display:block;color:var(--mut);font-weight:600;font-size:.72rem}
+table{width:100%;border-collapse:collapse;font-size:.8rem}
+th{color:var(--mut);font-weight:800;text-align:right;padding:7px 6px;border-bottom:1px solid #222;font-size:.72rem}
+td{padding:8px 6px;border-bottom:1px solid #1a1a1a;vertical-align:middle;font-weight:700}
+.k-in{color:#4ade80}.k-out{color:#f87171}
+.fl{color:#fbbf24;font-size:.7rem}
+.ph{width:38px;height:38px;border-radius:10px;object-fit:cover;cursor:pointer;background:#1a1a1a;border:1px solid #333;display:inline-grid;place-items:center;color:#888}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}.chip{font-size:.75rem;font-weight:800;border:1px solid #333;border-radius:20px;padding:3px 11px}
+.on-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#555;margin-left:5px}.on-dot.ok{background:#22c55e;box-shadow:0 0 8px #22c55e}
+.link{direction:ltr;text-align:left;font-family:monospace;font-size:.75rem;background:#050505;border:1px dashed #444;border-radius:10px;padding:9px;word-break:break-all;margin:8px 0}
+#mod{position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
+#mod.on{display:flex}#mod .bx{background:#0f0f0f;border:1px solid #333;border-radius:18px;padding:14px;max-width:420px;width:100%;text-align:center}
+#mod img{max-width:100%;border-radius:12px}
+.empty{color:var(--mut);text-align:center;padding:24px;font-weight:700}
+.hide{display:none!important}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#111;border:1px solid #333;border-radius:12px;padding:10px 16px;font-weight:800;font-size:.85rem;display:none;z-index:60}
+@media(max-width:640px){.hm{display:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><img src="../icons/icon-192.png" alt=""><div><b>APACHE</b><small>الموارد البشرية — إدارة بصمة الأبلكيشن</small></div><div class="sp"></div>
+    <a class="btn" href="./payroll.html"><i class="fas fa-money-check-dollar"></i> المرتبات والحضور</a></div>
+  <div class="tabs">
+    <button class="tab on" data-t="log"><i class="fas fa-list-check"></i> البصمات</button>
+    <button class="tab" data-t="cfg"><i class="fas fa-sliders"></i> الإعدادات</button>
+    <button class="tab" data-t="ks"><i class="fas fa-tv"></i> شاشات الفرع</button>
+    <button class="tab" data-t="bd"><i class="fas fa-mobile-screen"></i> الموبايلات المربوطة</button>
+  </div>
+  <div id="p_log">
+    <div class="card"><div class="row">
+      <div class="f"><label>من</label><input type="date" id="from"></div><div class="f"><label>إلى</label><input type="date" id="to"></div>
+      <div class="f" style="max-width:170px"><label>النظام</label><select id="ws"><option value="a">النظام الأول</option><option value="b">النظام الثاني</option></select></div>
+      <button class="btn p" id="go"><i class="fas fa-magnifying-glass"></i> عرض</button></div></div>
+    <div id="logB"><div class="empty"><i class="fas fa-spinner fa-spin"></i></div></div>
+  </div>
+  <div id="p_cfg" class="hide"></div>
+  <div id="p_ks" class="hide"></div>
+  <div id="p_bd" class="hide"></div>
+</div>
+<div id="mod"><div class="bx" id="modB"></div></div>
+<div id="toast"></div>
+<script src="../vendor/qr/qrcode.js"></script>
+<script>
+(function () {
+  const API = window.APACHE_API_URL || 'https://vapzbbivmambpfqbeavg.supabase.co/functions/v1/api';
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const tok = () => { try { return sessionStorage.getItem('apache_hr_token') || ''; } catch (e) { return ''; } };
+  async function api(method, path, data) {
+    let r; try { r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ method, path, data: data || {}, token: tok() }) }); }
+    catch (e) { throw new Error('تعذر الاتصال بالسيرفر'); }
+    const j = await r.json().catch(() => ({ error: 'السيرفر مردّش' }));
+    if (!j.ok) { if (/غير مسجل/.test(j.error || '')) location.replace('../index.html'); throw new Error(/غير موجود/.test(j.error || '') ? 'السيرفر لسه نسخة قديمة — اعمل Deploy لملف index.ts الجديد' : (j.error || 'حصلت مشكلة')); }
+    return j.result;
+  }
+  const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+  async function hashSecret(text) {   // نفس تشفير كلمات المرور في باقي السيستم (PBKDF2)
+    const salt = crypto.getRandomValues(new Uint8Array(16)), key = await crypto.subtle.importKey('raw', new TextEncoder().encode(String(text)), 'PBKDF2', false, ['deriveBits']);
+    return hex(salt) + ':' + hex(await crypto.subtle.deriveBits({ name: 'PBKDF2', salt, iterations: 150000, hash: 'SHA-256' }, key, 256));
+  }
+  function toast(t, bad) { const e = $('toast'); e.textContent = t; e.style.color = bad ? '#f87171' : '#4ade80'; e.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => e.style.display = 'none', 3500); }
+  const pad = n => String(n).padStart(2, '0');
+  const today = () => { const p = {}; new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date()).forEach(x => p[x.type] = x.value); return p.year + '-' + p.month + '-' + p.day; };
+  const t12 = s => { const m = /(\d{1,2}):(\d{2})$/.exec(s || ''); if (!m) return s || '—'; const h = +m[1]; return (h % 12 || 12) + ':' + m[2] + (h < 12 ? ' ص' : ' م'); };
+  const fdt = v => { if (!v) return '—'; const d = new Date(v); return d.toLocaleString('ar-EG', { timeZone: 'Africa/Cairo', day: 'numeric', month: 'numeric', hour: 'numeric', minute: '2-digit' }); };
+  let A = null, TAB = 'log';
+  try { const w = new URLSearchParams(location.search).get('ws'); if (w === 'b') $('ws').value = 'b'; } catch (e) {}
+  $('from').value = $('to').value = today();
+
+  document.querySelectorAll('.tab').forEach(t => t.onclick = () => { TAB = t.dataset.t; show(); });
+  function show() {
+    document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.dataset.t === TAB));
+    ['log', 'cfg', 'ks', 'bd'].forEach(k => $('p_' + k).classList.toggle('hide', k !== TAB));
+    if (TAB === 'log') loadLog(); else loadAdmin();
+  }
+  /* ---------- البصمات ---------- */
+  async function loadLog() {
+    $('logB').innerHTML = '<div class="empty"><i class="fas fa-spinner fa-spin"></i> جاري التحميل...</div>';
+    try {
+      const r = await api('GET', '/api/hr/att/list', { ws: $('ws').value, from: $('from').value, to: $('to').value });
+      const L = r.punches;
+      if (!L.length) { $('logB').innerHTML = '<div class="card empty">مفيش بصمات في الفترة دي.</div>'; return; }
+      const by = {}; L.forEach(p => { const k = p.at.slice(0, 10) + '|' + p.emp; (by[k] = by[k] || { ds: p.at.slice(0, 10), name: p.name, emp: p.emp, L: [] }).L.push(p); });
+      const G = Object.values(by).sort((a, b) => a.ds < b.ds ? 1 : a.ds > b.ds ? -1 : a.name.localeCompare(b.name, 'ar'));
+      const emps = new Set(L.map(p => p.emp)).size, fl = L.filter(p => p.flags).length;
+      let h = `<div class="chips"><span class="chip">${L.length} بصمة</span><span class="chip">${emps} موظف</span>${fl ? `<span class="chip" style="color:#fbbf24;border-color:#f59e0b66">${fl} محتاجة مراجعة</span>` : ''}</div>`;
+      h += '<div class="card" style="padding:6px 8px;overflow-x:auto"><table><thead><tr><th>اليوم</th><th>الموظف</th><th>البصمات</th></tr></thead><tbody>';
+      G.forEach(g => {
+        h += `<tr><td style="white-space:nowrap">${g.ds.slice(8)}/${g.ds.slice(5, 7)}</td><td>${esc(g.name)}</td><td>${g.L.map(p => `<div style="display:flex;gap:8px;align-items:center;padding:3px 0">
+          ${p.ph ? `<span class="ph" data-n="${p.n}" title="السيلفي"><i class="fas fa-camera"></i></span>` : '<span class="ph" style="opacity:.3"><i class="fas fa-ban"></i></span>'}
+          <span class="k-${p.kind}" style="min-width:52px">${p.kind === 'out' ? 'انصراف' : 'حضور'}</span><b style="min-width:62px">${t12(p.at)}</b>
+          <span style="color:#888;font-size:.72rem">${p.dist != null ? 'على بعد ' + p.dist + ' م' : ''}${p.acc != null ? ' (±' + p.acc + ')' : ''}${p.kiosk ? ' · ' + esc(p.kiosk) : ''}<span class="hm">${p.device ? ' · ' + esc(p.device) : ''}</span></span>
+          ${p.flags ? `<span class="fl"><i class="fas fa-triangle-exclamation"></i> ${esc(p.flags)}</span>` : ''}</div>`).join('')}</td></tr>`;
+      });
+      h += '</tbody></table></div><div class="note">كل بصمة بتتسجل <b>لوحدها</b> في يوم الموظف في الحضور (أول حضور = الحضور، وآخر انصراف = الانصراف، والشيفت الليلي بيتحسب لليوم اللي بدأ فيه). اليوم اللي متسجل إجازة أو غياب مش بيتغير، وبيظهر جنب البصمة كتنبيه.</div>';
+      $('logB').innerHTML = h;
+      $('logB').querySelectorAll('.ph[data-n]').forEach(e => e.onclick = () => photo(+e.dataset.n));
+    } catch (e) { $('logB').innerHTML = `<div class="card empty">${esc(e.message)}</div>`; }
+  }
+  async function photo(n) {
+    $('modB').innerHTML = '<div class="empty"><i class="fas fa-spinner fa-spin"></i></div>'; $('mod').classList.add('on');
+    try { const r = await api('POST', '/api/hr/att/photo', { ws: $('ws').value, n }); $('modB').innerHTML = r.img ? `<img src="${esc(r.img)}" alt="">` : '<div class="empty">الصورة اتمسحت (بنحتفظ بالصور 120 يوم)</div>'; }
+    catch (e) { $('modB').innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
+  }
+  $('mod').onclick = e => { if (e.target.id === 'mod') $('mod').classList.remove('on'); };
+  $('go').onclick = loadLog;
+
+  /* ---------- الإعدادات / الشاشات / الموبايلات ---------- */
+  async function loadAdmin() {
+    const el = $('p_' + TAB); el.innerHTML = '<div class="empty"><i class="fas fa-spinner fa-spin"></i></div>';
+    try { A = await api('GET', '/api/hr/att/admin', { ws: $('ws').value }); (TAB === 'cfg' ? rCfg : TAB === 'ks' ? rKs : rBd)(); }
+    catch (e) { el.innerHTML = `<div class="card empty">${esc(e.message)}</div>`; }
+  }
+  function rCfg() {
+    const c = A.cfg, dis = A.admin ? '' : ' disabled';
+    const sw = (k, t, s) => `<label class="sw"><input type="checkbox" id="c_${k}"${c[k] ? ' checked' : ''}${dis}><div>${t}<small>${s}</small></div></label>`;
+    $('p_cfg').innerHTML = (A.admin ? '' : '<div class="note w">الإعدادات بتتغير من مدير النظام بس.</div>') + `
+      <div class="card"><h3><i class="fas fa-shield-halved"></i> الأقفال</h3>
+        ${sw('on', 'تشغيل تسجيل الحضور من الموبايل', 'لو مقفول محدش يقدر يبصم من الأبلكيشن')}
+        ${sw('qr', 'كود شاشة الفرع (QR بيتغير كل ' + A.step + ' ثانية)', 'أقوى قفل: لازم الموظف يكون واقف قدام الشاشة. صورة الكود بتبوظ بعد ثواني')}
+        ${sw('gps', 'الموقع (GPS) جوه دايرة الفرع', 'قفل زيادة. لوحده ممكن يتضحك عليه ببرامج تغيير الموقع، فخليه مع كود الفرع')}
+        ${sw('selfie', 'سيلفي مع كل بصمة', 'الصورة بتتحفظ 120 يوم وتقدر تراجعها من تابة البصمات')}
+        <div class="note" style="margin:10px 0 0">البصمة/الوش من موبايل الموظف المربوط <b>شغالة دايماً</b>، والوقت دايماً من السيرفر (تغيير ساعة الموبايل مالوش تأثير).</div></div>
+      <div class="card"><h3><i class="fas fa-location-dot"></i> مكان الفرع</h3>
+        <div class="row"><div class="f"><label>اسم الفرع</label><input id="c_branch" value="${esc(c.branch || '')}"${dis}></div></div>
+        <div class="row" style="margin-top:10px"><div class="f"><label>خط العرض (Latitude)</label><input id="c_lat" inputmode="decimal" value="${c.lat ?? ''}"${dis}></div>
+          <div class="f"><label>خط الطول (Longitude)</label><input id="c_lng" inputmode="decimal" value="${c.lng ?? ''}"${dis}></div></div>
+        <div class="row" style="margin-top:10px">${A.admin ? '<button class="btn" id="here"><i class="fas fa-crosshairs"></i> استخدم موقعي دلوقتي (وإنت في الفرع)</button>' : ''}
+          ${c.lat != null ? `<a class="btn" target="_blank" rel="noopener" href="https://maps.google.com/?q=${c.lat},${c.lng}"><i class="fas fa-map"></i> شوفه على الخريطة</a>` : ''}</div>
+        <div class="row" style="margin-top:10px"><div class="f"><label>نص قطر الدايرة المسموحة (متر)</label><input id="c_radius" type="number" min="20" max="2000" value="${c.radius}"${dis}></div>
+          <div class="f"><label>أقل دقة مقبولة للموقع (متر)</label><input id="c_maxAcc" type="number" min="20" max="1000" value="${c.maxAcc}"${dis}></div>
+          <div class="f"><label>أقل وقت بين بصمتين (دقيقة)</label><input id="c_gap" type="number" min="1" max="120" value="${c.gap}"${dis}></div></div>
+        ${A.admin ? '<div style="margin-top:12px"><button class="btn p" id="save"><i class="fas fa-check"></i> حفظ الإعدادات</button></div>' : ''}</div>`;
+    if (!A.admin) return;
+    $('here').onclick = () => {
+      if (!navigator.geolocation) return toast('الجهاز ده مش بيدعم الموقع', 1);
+      $('here').disabled = true; toast('جاري تحديد موقعك...');
+      navigator.geolocation.getCurrentPosition(p => { $('c_lat').value = p.coords.latitude.toFixed(6); $('c_lng').value = p.coords.longitude.toFixed(6); $('here').disabled = false; toast('اتحدد (الدقة ±' + Math.round(p.coords.accuracy) + ' متر) — دوس حفظ'); },
+        e => { $('here').disabled = false; toast(e.code === 1 ? 'اسمح للمتصفح بالموقع' : 'مقدرناش نحدد موقعك', 1); }, { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
+    };
+    $('save').onclick = async () => {
+      const d = { ws: 'a' }; ['on', 'qr', 'gps', 'selfie'].forEach(k => d[k] = $('c_' + k).checked);
+      ['lat', 'lng', 'radius', 'maxAcc', 'gap'].forEach(k => { const v = $('c_' + k).value.trim(); d[k] = v === '' ? null : +v; }); d.branch = $('c_branch').value;
+      $('save').disabled = true;
+      try { const r = await api('POST', '/api/hr/att/cfg', d); A.cfg = r.cfg; toast('اتحفظ ✔'); rCfg(); } catch (e) { toast(e.message, 1); $('save').disabled = false; }
+    };
+  }
+  function kLink(t) { return location.origin + location.pathname.replace(/attapp\.html$/, 'kiosk.html') + '#k=' + t; }
+  function showLink(name, t) {
+    const url = kLink(t), q = qrcode(0, 'M'); q.addData(url); q.make();
+    $('modB').innerHTML = `<h3 style="color:#FFC72C;margin-bottom:8px">رابط شاشة «${esc(name)}»</h3>
+      <div class="note" style="text-align:right">افتح الرابط ده <b>مرة واحدة</b> على التابلت أو الشاشة اللي في الفرع (أو صوّر الكود ده من التابلت). بعد كده الشاشة بتفتكره لوحدها. الرابط ده سري — متبعتهوش لحد.</div>
+      <div style="background:#fff;border-radius:12px;padding:8px;width:220px;margin:0 auto">${q.createSvgTag({ cellSize: 4, margin: 1, scalable: true })}</div>
+      <div class="link">${esc(url)}</div><div class="row" style="justify-content:center"><button class="btn p" id="cp"><i class="fas fa-copy"></i> نسخ الرابط</button><button class="btn" id="mx">قفل</button></div>`;
+    $('mod').classList.add('on');
+    $('cp').onclick = () => { navigator.clipboard.writeText(url).then(() => toast('اتنسخ ✔'), () => toast('انسخه يدوي', 1)); };
+    $('mx').onclick = () => $('mod').classList.remove('on');
+  }
+  function accBox(k) {
+    const sug = k.acc || ('screen' + (A.kiosks.indexOf(k) + 1));
+    $('modB').innerHTML = `<h3 style="color:#FFC72C;margin-bottom:8px">حساب «${esc(k.name)}»</h3>
+      <div class="note" style="text-align:right">نزّل الأبلكيشن على التابلت اللي في الفرع وادخل بالحساب ده. هيفتح كود الحضور بس، ومش هيقدر يشوف أي حاجة تانية في السيستم.<br>آخر جهاز يدخل بالحساب هو بس اللي الكود بيشتغل عليه، وأي جهاز قبله بيقفل لوحده.</div>
+      <div class="f" style="text-align:right;margin-bottom:8px"><label>اسم المستخدم (إنجليزي)</label><input id="ku" dir="ltr" value="${esc(sug)}"></div>
+      <div class="f" style="text-align:right;margin-bottom:10px"><label>كلمة المرور${k.acc ? ' الجديدة' : ''} (6 على الأقل)</label><input id="kp" dir="ltr" value="${Math.random().toString(36).slice(2, 6) + Math.floor(1000 + Math.random() * 9000)}"></div>
+      <div class="row" style="justify-content:center"><button class="btn p" id="ksv"><i class="fas fa-check"></i> ${k.acc ? 'حفظ' : 'اعمل الحساب'}</button>${k.acc ? '<button class="btn d" id="kdl"><i class="fas fa-trash"></i> مسح الحساب</button>' : ''}<button class="btn" id="kx">قفل</button></div><div id="kmsg" style="margin-top:10px;font-weight:800"></div>`;
+    $('mod').classList.add('on');
+    $('kx').onclick = () => $('mod').classList.remove('on');
+    $('ksv').onclick = async () => {
+      const u = $('ku').value.trim(), pw = $('kp').value;
+      if (pw.length < 6) return toast('كلمة المرور لازم 6 على الأقل', 1);
+      $('ksv').disabled = true;
+      try {
+        await api('POST', '/api/hr/att/kacc', { ws: 'a', kiosk: k.id, username: u, passHash: await hashSecret(pw), passPlain: pw });
+        $('kmsg').innerHTML = `<span style="color:#4ade80">اتعمل ✔ ادخل على التابلت بـ</span><div class="link">${esc(u)}<br>${esc(pw)}</div><span style="color:#aaa;font-size:.75rem">صوّرها أو اكتبها دلوقتي — كلمة المرور مش هتظهر تاني من هنا.</span>`;
+        loadAdmin().then(() => $('mod').classList.add('on'));
+      } catch (e) { toast(e.message, 1); $('ksv').disabled = false; }
+    };
+    if ($('kdl')) $('kdl').onclick = async () => {
+      if (!confirm('تمسح حساب الشاشة؟ التابلت اللي داخل بيه هيقفل.')) return;
+      try { await api('POST', '/api/hr/att/kacc', { ws: 'a', kiosk: k.id, del: 1 }); $('mod').classList.remove('on'); toast('اتمسح'); loadAdmin(); } catch (e) { toast(e.message, 1); }
+    };
+  }
+  function rKs() {
+    const K = A.kiosks, live = k => k.seen && Date.now() - new Date(k.seen).getTime() < 90000;
+    $('p_ks').innerHTML = `<div class="note">شاشة الفرع (تابلت أو شاشة متوصلة بالنت) بتعرض كود بيتغير كل ${A.step} ثانية. الموظف بيصوّره من صفحة «سجّل حضور / انصراف» عشان يقدر يبصم.<br><b>الطريقة:</b> اعمل شاشة ← «اعمل حساب» ← نزّل الأبلكيشن على التابلت وادخل بالحساب ده، هيفتح الكود بس. آخر جهاز يدخل بالحساب هو بس اللي الكود بيشتغل عليه.</div>
+      <div class="card"><h3><i class="fas fa-tv"></i> الشاشات</h3>
+      ${K.length ? `<table><thead><tr><th>الاسم</th><th>الحساب</th><th>آخر ظهور</th><th></th></tr></thead><tbody>${K.map(k => `<tr><td><span class="on-dot ${live(k) ? 'ok' : ''}"></span>${esc(k.name)}</td><td dir="ltr" style="text-align:right">${k.acc ? esc(k.acc) : '<span style="color:#777">—</span>'}</td><td>${live(k) ? '<span style="color:#4ade80">شغالة دلوقتي</span>' : fdt(k.seen)}</td>
+        <td style="text-align:left;white-space:nowrap">${A.admin ? `<button class="btn p" data-ac="${k.id}"><i class="fas fa-user-lock"></i> ${k.acc ? 'الحساب' : 'اعمل حساب'}</button> <button class="btn" data-rn="${k.id}" data-nm="${esc(k.name)}"><i class="fas fa-link"></i> رابط</button> <button class="btn d" data-del="${k.id}"><i class="fas fa-trash"></i></button>` : ''}</td></tr>`).join('')}</tbody></table>` : '<div class="empty">لسه مفيش شاشات</div>'}
+      ${A.admin ? '<div class="row" style="margin-top:12px"><div class="f"><label>اسم الشاشة الجديدة</label><input id="kn" placeholder="مثلاً: شاشة المدخل"></div><button class="btn p" id="kadd"><i class="fas fa-plus"></i> شاشة جديدة</button></div>' : ''}</div>`;
+    if (!A.admin) return;
+    $('kadd').onclick = async () => {
+      const name = $('kn').value.trim() || 'شاشة المدخل';
+      try { const r = await api('POST', '/api/hr/att/kiosk', { ws: 'a', name }); await loadAdmin(); const k = A.kiosks.find(x => x.id === r.id); if (k) accBox(k); } catch (e) { toast(e.message, 1); }
+    };
+    $('p_ks').querySelectorAll('[data-ac]').forEach(b => b.onclick = () => { const k = A.kiosks.find(x => x.id === b.dataset.ac); if (k) accBox(k); });
+    $('p_ks').querySelectorAll('[data-rn]').forEach(b => b.onclick = async () => {
+      if (!confirm('طريقة تانية من غير حساب: هنعمل رابط تفتحه على التابلت مرة واحدة، وأي رابط أو جهاز قديم للشاشة دي هيبطل. تكمل؟')) return;
+      try { const r = await api('POST', '/api/hr/att/kiosk', { ws: 'a', renew: b.dataset.rn }); showLink(b.dataset.nm, r.token); } catch (e) { toast(e.message, 1); }
+    });
+    $('p_ks').querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
+      if (!confirm('تمسح الشاشة دي؟ الكود اللي عليها هيبطل على طول.')) return;
+      try { await api('POST', '/api/hr/att/kiosk', { ws: 'a', del: b.dataset.del }); toast('اتمسحت'); loadAdmin(); } catch (e) { toast(e.message, 1); }
+    });
+  }
+  function rBd() {
+    const B = A.binds;
+    $('p_bd').innerHTML = `<div class="note">كل موظف حضوره مربوط بموبايل واحد بس (أول موبايل بصم منه). لو موظف غيّر موبايله أو اتسرق، افصل الربط هنا وأول بصمة من الموبايل الجديد هتربطه.</div>
+      <div class="card">${B.length ? `<table><thead><tr><th>الموظف</th><th>الموبايل</th><th>من</th><th></th></tr></thead><tbody>${B.map(b => `<tr><td>${esc(b.name)}</td><td>${esc(b.device || '—')}</td><td>${fdt(b.at)}</td>
+        <td style="text-align:left">${A.admin ? `<button class="btn d" data-ub="${b.uid}" data-nm="${esc(b.name)}"><i class="fas fa-link-slash"></i> فك الربط</button>` : ''}</td></tr>`).join('')}</tbody></table>` : '<div class="empty">لسه محدش بصم من الأبلكيشن</div>'}</div>`;
+    $('p_bd').querySelectorAll('[data-ub]').forEach(b => b.onclick = async () => {
+      if (!confirm('تفك ربط موبايل ' + b.dataset.nm + '؟ أول بصمة جاية هتربط الموبايل اللي هيبصم منه.')) return;
+      try { await api('POST', '/api/hr/att/unbind', { ws: 'a', uid: +b.dataset.ub, name: b.dataset.nm }); toast('اتفك الربط'); loadAdmin(); } catch (e) { toast(e.message, 1); }
+    });
+  }
+  show();
+})();
+</script>
+</body>
+</html>
