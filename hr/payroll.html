@@ -263,7 +263,8 @@ function calcRaw(e,Md,mo){
   let missing=0;const td=todayStr();if(!(isOpen(e)||S.flex))g.dates.forEach(ds=>{if(ds<=td&&!recs[ds])missing++});
   absAmt=r2(absAmt);lateAmt=r2(lateAmt);earlyAmt=r2(earlyAmt);viol=r2(viol);adv=r2(adv);bon=r2(bon);ot=r2(ot);
   /* حد الجزاءات الشهري: مجموع (تأخير + انصراف مبكر + مخالفات) لا يزيد عن أجر 5 أيام. لو وصل للحد => إحالة للتحقيق وطلب فصل (مفيش فصل تلقائي) */
-  let ref5=0;const CAP=r2(5*g.daily);if(g.daily>0&&r2(lateAmt+earlyAmt+viol)>=CAP){ref5=1;let ex=r2(lateAmt+earlyAmt+viol-CAP);const cut=v=>{const c=Math.min(v,ex);ex=r2(ex-c);return r2(v-c)};viol=cut(viol);earlyAmt=cut(earlyAmt);lateAmt=cut(lateAmt)}
+  /* v45.12: الخصومات والسلف اللي بتتكتب بإيدك بتتخصم كاملة دايماً. سقف الـ5 أيام بيتطبق على خصم التأخير والانصراف المبكر التلقائي بس */
+  const CAP=r2(5*g.daily);let ref5=g.daily>0&&r2(lateAmt+earlyAmt+viol)>=CAP?1:0;if(g.daily>0&&r2(lateAmt+earlyAmt)>CAP){let ex=r2(lateAmt+earlyAmt-CAP);const cut=v=>{const c=Math.min(v,ex);ex=r2(ex-c);return r2(v-c)};earlyAmt=cut(earlyAmt);lateAmt=cut(lateAmt)}
   const net=r2(g.base-absAmt-lateAmt-earlyAmt-viol-adv+ot+bon);
   return{id:e.id,name:e.nameAr||e.name||'',company:e.company||'',gross:r2(g.gross),base:r2(g.base),daily:r2(g.daily),hourly:r2(hourly),
     insured:I.insured,insW:I.basic,insB:I.insB,allowTot:I.allow,allow:I.parts,insEmp:I.emp,insCo:I.co,wd:g.wd,empDays:g.emp,
