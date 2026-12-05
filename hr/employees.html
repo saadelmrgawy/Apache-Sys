@@ -510,7 +510,7 @@ function translit(s){
  const ts=TRN(s).trim().split(/\s+/).filter(Boolean),m=[];
  for(let i=0;i<ts.length;i++){if(ts[i]==='عبد'&&ts[i+1]){m.push('عبد'+ts[i+1]);i++}else m.push(ts[i])}
  return m.map(trTok).join(' ')}
-let ALL=[],lim=25,editId=null;
+let ALL=[],lim=1e9,editId=null;
 const st=e=>(e.status===ENDED||e.endDate)?'left':e.status==='إجازة طويلة'?'leave':'active';
 const dstat=e=>{const d=e.docs||{};let na=0,ok=0;DOCS.forEach((_,i)=>{if(d[i]==='n')na++;else if(d[i]==='1')ok++});return{ok,n:DOCS.length-na}};
 const norm=s=>String(s==null?'':s).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').toLowerCase();
@@ -523,9 +523,9 @@ async function mutate(fn){const cur=await DB.get('employees',[]);const arr=Array
 /* ===== العرض والفلترة ===== */
 const MONTHS=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 function buildFilters(){
- const sel=(id,l,o)=>`<select class="fi" id="${id}" onchange="lim=25;draw()"><option value="">${l}</option>${o.map(x=>Array.isArray(x)?`<option value="${x[0]}">${x[1]}</option>`:`<option>${esc(x)}</option>`).join('')}</select>`;
+ const sel=(id,l,o)=>`<select class="fi" id="${id}" onchange="lim=1e9;draw()"><option value="">${l}</option>${o.map(x=>Array.isArray(x)?`<option value="${x[0]}">${x[1]}</option>`:`<option>${esc(x)}</option>`).join('')}</select>`;
  $('flt').innerHTML=sel('fCo','كل الشركات',Object.keys(CO))+sel('fDe','كل الإدارات',DEPTS)+sel('fSt','كل الحالات',STATUS)+sel('fTy','نوع التوظيف',['دائم','مؤقت','عقد محدد المدة','تدريب'])+sel('fGe','النوع',['ذكر','أنثى'])+
- sel('fDo','كل المصوغات',[['ok','مصوغات مكتملة'],['no','مصوغات ناقصة']])+`<input class="fi" id="fYr" placeholder="سنة التعيين (مثال 2026)" inputmode="numeric" maxlength="4" oninput="lim=25;draw()">`+sel('fMo','شهر التعيين',MONTHS.map((m,i)=>[i+1,m]))+
+ sel('fDo','كل المصوغات',[['ok','مصوغات مكتملة'],['no','مصوغات ناقصة']])+`<input class="fi" id="fYr" placeholder="سنة التعيين (مثال 2026)" inputmode="numeric" maxlength="4" oninput="lim=1e9;draw()">`+sel('fMo','شهر التعيين',MONTHS.map((m,i)=>[i+1,m]))+
  sel('fCt','حالة العقد',[['m30','ينتهي خلال 30 يوم'],['m60','ينتهي خلال 60 يوم'],['m90','ينتهي خلال 90 يوم'],['exp','عقد منتهي'],['none','بدون تاريخ نهاية']])+
  `<select class="fi" id="fSo" onchange="draw()"><option value="new">الأحدث</option><option value="name">الاسم</option><option value="sal">الراتب الأعلى</option><option value="hire">تاريخ التعيين</option></select>`;
  $('dlT').innerHTML=TITLES.map(t=>`<option value="${t}">`).join('');

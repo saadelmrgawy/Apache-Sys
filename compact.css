@@ -588,3 +588,19 @@ a, button, .btn, .nav-item, .tab, .fb, [onclick] { touch-action:manipulation; }
 
 /* v45: اسم النظام فوق الجولة */
 .tour-sys{display:inline-block;margin:0 auto 10px;padding:3px 12px;border-radius:20px;background:rgba(255,199,44,.12);border:1px solid rgba(255,199,44,.3);color:#FFC72C;font:800 .72rem 'Cairo',sans-serif}
+
+/* v45.9: سلايدر الجداول الطويلة (بدل «إظهار المزيد») */
+.tscroll{overflow-x:auto}
+.tscroll-on{max-height:72vh;overflow:auto!important;overscroll-behavior:contain;scroll-behavior:smooth;border-radius:12px;scrollbar-width:thin;scrollbar-color:var(--apache-yellow,#FFC72C) rgba(255,255,255,.05)}
+.tscroll-on::-webkit-scrollbar{width:10px;height:10px}
+.tscroll-on::-webkit-scrollbar-track{background:rgba(255,255,255,.04);border-radius:999px;margin:4px}
+.tscroll-on::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#FFD95A,#E0A800);border-radius:999px;border:2px solid #111}
+.tscroll-on::-webkit-scrollbar-thumb:hover{background:linear-gradient(180deg,#FFE27A,#FFC72C)}
+.tscroll-on::-webkit-scrollbar-corner{background:transparent}
+.tscroll-on>table>thead th,.tscroll-on table>thead th{position:sticky;top:0;z-index:3;background:var(--gray,#161616);box-shadow:0 1px 0 rgba(255,199,44,.25)}
+@media print{.tscroll-on{max-height:none!important;overflow:visible!important}}
+#elist,#logList,#extList{max-height:72vh;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--apache-yellow,#FFC72C) rgba(255,255,255,.05)}
+#elist::-webkit-scrollbar,#logList::-webkit-scrollbar,#extList::-webkit-scrollbar{width:10px}
+#elist::-webkit-scrollbar-track,#logList::-webkit-scrollbar-track,#extList::-webkit-scrollbar-track{background:rgba(255,255,255,.04);border-radius:999px}
+#elist::-webkit-scrollbar-thumb,#logList::-webkit-scrollbar-thumb,#extList::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#FFD95A,#E0A800);border-radius:999px;border:2px solid #111}
+@media print{#elist,#logList,#extList{max-height:none;overflow:visible}}

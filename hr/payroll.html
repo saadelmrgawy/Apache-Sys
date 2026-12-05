@@ -148,7 +148,7 @@ window.APP_NAV_ITEMS=[['dashboard.html','fa-chart-pie','الرئيسية'],['emp
 <script src="auth.js"></script>
 <script src="db.js"></script>
 <script src="paycore.js"></script>
-<script src="attdev.js?v=457"></script>
+<script src="attdev.js?v=459"></script>
 <script src="printkit.js"></script>
 <script>
 /* ================= أدوات ================= */
@@ -594,6 +594,7 @@ function drawMon(){
     <div class="mut" style="font-size:.74rem;margin:8px 0">الصق صفوف الموظف من الإكسيل (أو ارفع ملف الجهاز كله واختار اسمه). الأيام بتتملى تحت زي الجدول بالظبط من غير أي تعديل، ومفيش حاجة بتتحفظ غير لما تدوس «حفظ أيام الموظف». ينفع: ملف الجهاز (Name · Date · On duty · Off duty · Clock In · Clock Out) أو 3 أعمدة: التاريخ · الدخول · الخروج.</div>
     <textarea id="monTx" rows="5" style="width:100%;direction:ltr;font-family:monospace;font-size:.75rem" placeholder="2026-11-01&#9;19:03&#9;04:05" spellcheck="false"></textarea>
     <div class="row" style="margin-top:8px;align-items:flex-end"><div class="f"><label>أو ملف (إكسيل / CSV)</label><input type="file" id="monF" accept=".csv,.tsv,.txt,.xls,.xlsx"></div><div class="f" id="monNmB"></div>
+    <label style="display:flex;gap:6px;align-items:center;font-size:.78rem;font-weight:700"><input type="checkbox" id="monAuto" checked> سجل البصمات: الشيفت يتحدد من البصمات نفسها (صباحي / ليلي لكل يوم)</label>
     <label style="display:flex;gap:6px;align-items:center;font-size:.78rem;font-weight:700"><input type="checkbox" id="monOrd" checked> البصمة اللي قريبة من بداية الشيفت = دخول، واللي قريبة من نهايته = خروج (لو الجهاز حطها في العمود الغلط)</label>
     <button class="btn" data-a="monRead"><i class="fas fa-magnifying-glass"></i> اقرا</button><button class="btn p" data-a="monFill"><i class="fas fa-fill-drip"></i> املا الأيام</button></div>
     <div id="monInfo" style="font-size:.78rem;margin-top:6px"></div></details>`}
@@ -690,13 +691,15 @@ function monFill(){
 function monFillLog(P){
   const prof=(CFG.prof[MON_E]||{}).shift||CFG.shifts[0].id;
   const shOf=ds=>{const tr=document.querySelector(`#monT tr[data-d="${ds}"]`);return shInfo(shiftById(tr?tr.querySelector('.sh').value:prof))};
-  const days={};AttDev.logDays(P.map(r=>r.stamp),shOf).forEach(d=>{if(d.ds.slice(0,7)===MONTH)days[d.ds]=d});
+  const auto=!!($('monAuto')||{}).checked,SH=CFG.shifts.filter(s=>!s.flex).map(s=>Object.assign({id:s.id},shInfo(s)));
+  const days={};(auto?AttDev.logAuto(P.map(r=>r.stamp),SH,prof):AttDev.logDays(P.map(r=>r.stamp),shOf)).forEach(d=>{if(d.ds.slice(0,7)===MONTH)days[d.ds]=d});
   let p=0,z=0;
   document.querySelectorAll('#monT tr[data-d]').forEach(tr=>{
     if(tr.style.opacity)return;const d=days[tr.dataset.d];
     tr.querySelector('.st').value='p';tr.querySelector('.am').value='';tr.querySelector('.rs').value='';
+    if(d&&d.sh)tr.querySelector('.sh').value=d.sh;
     tr.querySelector('.ti').value=d?d.in:'';tr.querySelector('.to').value=d?d.out:'';
-    tr.querySelector('.raw').innerHTML=d?'بصمات: '+d.raw.map(esc).join('<br>'):'<span class="neg">مفيش بصمة في الملف</span>';
+    tr.querySelector('.raw').innerHTML=d?'بصمات: '+d.raw.map(esc).join('<br>')+(d.odd?'<br><span class="warn">⚠ راجع اليوم ده</span>':''):'<span class="neg">مفيش بصمة في الملف</span>';
     tr.style.background=d?'rgba(255,199,44,.07)':'rgba(255,80,80,.07)';d?p++:z++;updMonRow(tr);
   });
   MDIRTY=true;updMonSum();
@@ -1708,8 +1711,8 @@ function impLog(rows,hi,H){
   const by={};rows.slice(hi+1).forEach(r=>{const nm=String(r[H.name]||'').trim().replace(/\s+/g,' '),p=AttDev.stamp(r[H.time]);if(nm&&p)(by[nm]=by[nm]||[]).push(p)});
   const raw=[];let ln=1;
   Object.entries(by).forEach(([nm,P])=>{
-    const m=impEmp(nm),e=m&&m.e,S=shInfo(shiftById(e&&(CFG.prof[e.id]||{}).shift||CFG.shifts[0].id));
-    AttDev.logDays(P,()=>S).forEach(d=>raw.push({ln:++ln,dateRaw:d.ds,ds:d.ds,name:nm,status:'حاضر',in:{t:d.in},out:{t:d.out},shift:'',shIn:'',shOut:'',absType:'',adv:'',ded:'',dedWhy:'',bonus:'',comm:'',ot:'',note:'بصمات الملف: '+d.raw.join('، ')}));
+    const m=impEmp(nm),e=m&&m.e,pf=e&&(CFG.prof[e.id]||{}).shift||CFG.shifts[0].id,SH=CFG.shifts.filter(s=>!s.flex).map(s=>Object.assign({id:s.id},shInfo(s)));
+    AttDev.logAuto(P,SH,pf).forEach(d=>{const so=shiftById(d.sh);raw.push({ln:++ln,dateRaw:d.ds,ds:d.ds,name:nm,status:'حاضر',in:{t:d.in},out:{t:d.out},shift:'',shIn:so.start,shOut:so.end,absType:'',adv:'',ded:'',dedWhy:'',bonus:'',comm:'',ot:'',note:'بصمات الملف: '+d.raw.join('، ')})});
   });
   return{raw,empty:0,dev:{emps:Object.keys(by).length,abs:0,p:raw.length,log:1}};
 }

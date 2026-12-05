@@ -91,6 +91,50 @@
       return { ds, in: i, out: o, raw: A.map(lab) };
     });
   }
+
+  /* v45.9: تقسيم البصمات على الأيام والشيفت بيتحدد من البصمات نفسها (الموظف ممكن يكون صباحي أول الشهر وليلي آخره).
+     SH = [{id, st, len}] الشيفتات (من غير المرن)، pref = شيفت الموظف. بيختار التقسيم اللي أقرب لمواعيد الشيفتات. */
+  function logAuto(P, SH, pref) {
+    const A = [...new Set(P.map(p => dnum(p.ds) * 1440 + p.t))].sort((x, y) => x - y), n = A.length;
+    if (!n || !SH.length) return [];
+    const K = SH.length, pk = Math.max(0, SH.findIndex(s => s.id === pref));
+    const best = Array.from({ length: n + 1 }, () => Array(K).fill(null));
+    best[0][pk] = { c: 0, day: -1e9 };
+    for (let i = 0; i < n; i++) for (let k = 0; k < K; k++) {
+      const b = best[i][k]; if (!b) continue;
+      for (let j = i; j < Math.min(n, i + 8); j++) {
+        if (A[j] - A[i] > 1200) break;
+        let any = false;
+        for (let s = 0; s < K; s++) {
+          const S = SH[s], d0 = Math.floor(A[i] / 1440);
+          for (const d of [d0 - 1, d0]) {
+            const st = d * 1440 + S.st, en = st + S.len;
+            if (A[i] < st - 300 || A[j] > en + 600 || d <= b.day) continue;
+            let c, io;
+            if (j === i) { const di = Math.abs(A[i] - st), de = Math.abs(A[i] - en); c = Math.min(di, de) + 240; io = di <= de ? 'in' : 'out'; }
+            else { c = Math.abs(A[i] - st) + Math.abs(A[j] - en) + (j - i - 1) * 5; io = 'both'; }
+            c += b.c + (s !== k ? 90 : 0); any = true;
+            const cur = best[j + 1][s]; if (!cur || c < cur.c) best[j + 1][s] = { c, day: d, i, k, s, io };
+          }
+        }
+        if (j === i && !any) {   // بصمة مش راكبة على أي شيفت — بتتحط في يومها وتتعلم للمراجعة
+          const d = Math.floor(A[i] / 1440), c = b.c + 900, cur = best[j + 1][k];
+          if (!cur || c < cur.c) best[j + 1][k] = { c, day: Math.max(d, b.day), i, k, s: k, io: 'odd' };
+        }
+      }
+    }
+    let k = 0; for (let x = 1; x < K; x++) if (best[n][x] && (!best[n][k] || best[n][x].c < best[n][k].c)) k = x;
+    const segs = []; let j = n;
+    while (j > 0 && best[j][k]) { const b = best[j][k]; segs.unshift({ a: A.slice(b.i, j), d: b.day, s: b.s, io: b.io }); j = b.i; k = b.k; }
+    const T = a => hm(((a % 1440) + 1440) % 1440), out = {};
+    segs.forEach(g => {
+      const ds = dstr(g.d), lab = a => { const q = Math.floor(a / 1440); return T(a) + (q !== g.d ? ' (' + dstr(q).slice(8) + '/' + dstr(q).slice(5, 7) + ')' : ''); };
+      const r = { ds, sh: SH[g.s].id, in: '', out: '', raw: g.a.map(lab), odd: g.io === 'odd' };
+      if (g.io === 'both') { r.in = T(g.a[0]); r.out = T(g.a[g.a.length - 1]); } else if (g.io === 'out') r.out = T(g.a[0]); else r.in = T(g.a[0]);
+      if (out[ds]) { const o = out[ds]; o.raw = o.raw.concat(r.raw); if (!o.in) o.in = r.in; if (r.out) o.out = r.out; o.odd = true; } else out[ds] = r;
+    });
+    return Object.values(out).sort((x, y) => x.ds < y.ds ? -1 : 1);
+  }
   // مطابقة الاسم الإنجليزي (اسم الجهاز) مع الاسم الإنجليزي في ملف الموظف: Mohammed = Mohamed …
   const sk = w => w.replace(/3/g, 'a').replace(/7/g, 'h').replace(/2/g, 'a').replace(/[^a-z]/g, '').replace(/^(el|al)(?=...)/, '').replace(/[aeiouy]/g, '').replace(/(.)\1+/g, '$1').replace(/q/g, 'k');
   const toks = s => String(s || '').toLowerCase().replace(/[._\-]+/g, ' ').split(/\s+/).map(sk).filter(Boolean);
@@ -99,5 +143,5 @@
     const hit = list.filter(e => { const b = toks(getEn(e)); if (b.length < 2) return false; const [x, y] = a.length <= b.length ? [a, b] : [b, a]; return x.every(w => y.includes(w)); });
     return hit.length === 1 ? hit[0] : hit.length > 1 ? { amb: hit } : null;
   }
-  G.AttDev = { head, convert, ymd, hm, tmin, enMatch, logHead, stamp, logDays };
+  G.AttDev = { head, convert, ymd, hm, tmin, enMatch, logHead, stamp, logDays, logAuto };
 })(window);

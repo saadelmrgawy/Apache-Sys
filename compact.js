@@ -26,37 +26,26 @@
   }
   const fitAll = () => document.querySelectorAll('.otabs,.tabs,.ptabs,.seg').forEach(fit);
   window.addEventListener('resize', () => requestAnimationFrame(fitAll));
-  // v21: أي جدول فيه أكتر من 10 أسماء بيظهر أول 10 وتحته «إظهار المزيد» (الجداول اللي ليها زرار خاص بيها عليها data-pg="own")
-  const PG = 10;
+  /* v45.9: مفيش «إظهار المزيد» تاني — كل الصفوف ظاهرة. الجدول الطويل (أكتر من 12 صف) بيتحط في إطار بسلايدر
+     (شريط تمرير) احترافي والعناوين ثابتة فوق وانت بتنزل. الجداول اللي ليها نظام خاص عليها data-pg="own". */
+  const PG = 12;
+  const HOSTS = '.tbl-wrap,.table-wrap,.tw,.f-scroll,.an-scroll,.day-tbl,.sc,.tscroll';
   function pager(t) {
     if (t.dataset.pg === 'own' || t.closest('[data-pg="own"]')) return;
     const tb = t.tBodies[0]; if (!tb) return;
-    const first = tb.rows[0];
-    if (t._pgFirst !== first) { t._pgFirst = first; t._pgLim = PG; } // الجدول اتعمل من جديد (تاب تاني / فلتر) → نرجع لأول 10
-    const rows = [...tb.rows].filter(r => !(r.style.display === 'none'));
-    const lim = t._pgLim || PG;
-    rows.forEach((r, i) => r.classList.toggle('pg-h', i >= lim));
-    const host = t.closest('.tbl-wrap,.table-wrap,.tw,.f-scroll,.an-scroll,.day-tbl') || t;
-    let box = host.nextElementSibling && host.nextElementSibling.classList.contains('pg-more') ? host.nextElementSibling : null;
-    const left = rows.length - lim;
-    if (rows.length <= PG) { if (box) box.remove(); return; }
-    if (!box) { box = document.createElement('div'); box.className = 'pg-more'; host.after(box); }
-    box._t = t;
-    const sig = rows.length + '|' + lim;
-    if (box._sig === sig) return; box._sig = sig;
-    box.innerHTML = (left > 0 ? `<button type="button" data-a="more"><i class="fas fa-chevron-down"></i> إظهار المزيد (${Math.min(PG, left)})</button>` : '')
-      + (lim > PG ? '<button type="button" class="ghost" data-a="less"><i class="fas fa-chevron-up"></i> إظهار أقل</button>' : '')
-      + `<small>ظاهر ${Math.min(lim, rows.length)} من ${rows.length}</small>`;
-    box.onclick = e => { const b = e.target.closest('button'); if (!b) return; const T = box._t;
-      T._pgLim = b.dataset.a === 'more' ? (T._pgLim || PG) + PG : PG; box._sig = ''; pager(T);
-      if (b.dataset.a === 'less') host.scrollIntoView({ block: 'nearest' }); };
+    if (tb.querySelector('tr.pg-h')) tb.querySelectorAll('tr.pg-h').forEach(r => r.classList.remove('pg-h'));
+    if (t.closest('.tscroll-on') && t.closest('.tscroll-on') !== t.closest(HOSTS)) return;   // جدول جوه جدول
+    let host = t.closest(HOSTS);
+    if (tb.rows.length <= PG) { if (host && host.classList.contains('tscroll-on')) host.classList.remove('tscroll-on'); return; }
+    if (!host) { host = document.createElement('div'); host.className = 'tscroll'; t.parentNode.insertBefore(host, t); host.appendChild(t); }
+    if (!host.classList.contains('tscroll-on')) host.classList.add('tscroll-on');
   }
   /* v44 (السرعة): بدل ما نلف على كل جداول الصفحة مع أي تغيير صغير، بنشتغل على الجدول اللي اتغير بس
      (ده كان بيعمل تقطيع/لاج أول ما الصفحة تفتح وهي بترسم الجداول الكبيرة) */
   const TABS_SEL = '.otabs,.tabs,.ptabs,.seg';
   let FULL = true, TABS = false; const DIRTY = new Set();
   const all = () => {
-    document.querySelectorAll('.pg-more').forEach(b => { if (!b._t || !b._t.isConnected) b.remove(); });
+    document.querySelectorAll('.pg-more').forEach(b => b.remove());
     const list = FULL ? document.querySelectorAll('table') : [...DIRTY].filter(t => t.isConnected);
     list.forEach(t => { label(t); pager(t); });
     if (FULL || TABS) fitAll();
