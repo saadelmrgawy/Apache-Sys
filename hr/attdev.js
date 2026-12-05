@@ -48,6 +48,49 @@
     out.forEach((o, i) => { o.ln = i + 2; });
     return { raw: out, info };
   }
+
+  /* ===== v45.7: سجل بصمات خام (Name · Time · State) — كل بصمة في سطر لوحدها =====
+     مثال: «01/11/2026 06:16 م» . عمود State (C/In / C/Out) مش بيتاخد بيه لأن الجهاز بيغلط فيه.
+     كل بصمة بتتنسب لليوم اللي بدأ فيه الشيفت (شيفت 6م → 3ص: خروج 3:10 ص يوم 2 = انصراف يوم 1). */
+  function logHead(h) {
+    const m = {};
+    h.forEach((x, i) => { const k = key(x); if (m.name === undefined && (k === 'name' || k === 'employeename')) m.name = i;
+      if (m.time === undefined && (k === 'time' || k === 'datetime' || k === 'checktime' || k === 'punchtime')) m.time = i;
+      if (m.state === undefined && k === 'state') m.state = i; });
+    return m.name !== undefined && m.time !== undefined ? m : null;
+  }
+  function stamp(v) {
+    v = dig(v).replace(/\s+/g, ' ');
+    let m = /^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4}) (\d{1,2}):(\d{2})(?::\d{2})?\s*(.*)$/.exec(v), ds;
+    if (m) ds = ymd(m[1] + '/' + m[2] + '/' + m[3]);
+    else if ((m = /^(\d{4})-(\d{1,2})-(\d{1,2})[ T](\d{1,2}):(\d{2})(?::\d{2})?\s*(.*)$/.exec(v))) ds = ymd(m[1] + '-' + m[2] + '-' + m[3]);
+    if (!m || !ds) return null;
+    let h = +m[4]; const mi = +m[5], ap = (m[6] || '').trim().toLowerCase();
+    const am = /^(am|ص|õ)/.test(ap), pm = /^(pm|م|ã)/.test(ap);   // õ / ã = ص / م لما الملف يتقرا بترميز غلط
+    if (pm && h < 12) h += 12; if (am && h === 12) h = 0;
+    if (h > 23 || mi > 59) return null;
+    return { ds, t: h * 60 + mi };
+  }
+  const dnum = ds => { const [y, m, d] = ds.split('-').map(Number); return Math.round(Date.UTC(y, m - 1, d) / 864e5); };
+  const dstr = n => { const t = new Date(n * 864e5); return t.getUTCFullYear() + '-' + pad(t.getUTCMonth() + 1) + '-' + pad(t.getUTCDate()); };
+  /* P = [{ds,t}] ، shOf(ds) = {st,len} شيفت اليوم ده. بيرجع أيام: {ds, in, out, raw:[...]} */
+  function logDays(P, shOf) {
+    const G = {};
+    P.forEach(p => {
+      const n = dnum(p.ds), a = n * 1440 + p.t; let best = null;
+      [n - 1, n].forEach(d => { const S = shOf(dstr(d)); if (!S) return; const st = d * 1440 + S.st, lo = st - 240, hi = st + S.len + 480;
+        if (a >= lo && a < hi) { const dist = Math.min(Math.abs(a - st), Math.abs(a - st - S.len)); if (!best || dist < best.dist) best = { d, dist }; } });
+      const d = best ? best.d : n; (G[d] = G[d] || []).push(a);
+    });
+    return Object.keys(G).map(Number).sort((x, y) => x - y).map(d => {
+      const ds = dstr(d), S = shOf(ds) || { st: 0, len: 1440 }, st = d * 1440 + S.st, A = [...new Set(G[d])].sort((x, y) => x - y);
+      const lab = a => { const k = Math.floor(a / 1440); return hm(a - k * 1440) + (k !== d ? ' (' + dstr(k).slice(8) + '/' + dstr(k).slice(5, 7) + ')' : ''); };
+      let i = '', o = '';
+      if (A.length >= 2 && A[A.length - 1] - A[0] >= 30) { i = hm(((A[0] % 1440) + 1440) % 1440); o = hm(((A[A.length - 1] % 1440) + 1440) % 1440); }
+      else { const a = A[0], t = hm(((a % 1440) + 1440) % 1440); if (a - st < S.len / 2) i = t; else o = t; }
+      return { ds, in: i, out: o, raw: A.map(lab) };
+    });
+  }
   // مطابقة الاسم الإنجليزي (اسم الجهاز) مع الاسم الإنجليزي في ملف الموظف: Mohammed = Mohamed …
   const sk = w => w.replace(/3/g, 'a').replace(/7/g, 'h').replace(/2/g, 'a').replace(/[^a-z]/g, '').replace(/^(el|al)(?=...)/, '').replace(/[aeiouy]/g, '').replace(/(.)\1+/g, '$1').replace(/q/g, 'k');
   const toks = s => String(s || '').toLowerCase().replace(/[._\-]+/g, ' ').split(/\s+/).map(sk).filter(Boolean);
@@ -56,5 +99,5 @@
     const hit = list.filter(e => { const b = toks(getEn(e)); if (b.length < 2) return false; const [x, y] = a.length <= b.length ? [a, b] : [b, a]; return x.every(w => y.includes(w)); });
     return hit.length === 1 ? hit[0] : hit.length > 1 ? { amb: hit } : null;
   }
-  G.AttDev = { head, convert, ymd, hm, tmin, enMatch };
+  G.AttDev = { head, convert, ymd, hm, tmin, enMatch, logHead, stamp, logDays };
 })(window);

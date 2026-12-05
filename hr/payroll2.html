@@ -148,7 +148,7 @@ window.APP_NAV_ITEMS=[['dashboard.html','fa-chart-pie','الرئيسية'],['emp
 <script src="auth.js"></script>
 <script src="db.js"></script>
 <script src="paycore.js"></script>
-<script src="attdev.js?v=455"></script>
+<script src="attdev.js?v=457"></script>
 <script src="printkit.js"></script>
 <script>
 /* هذه الصفحة ثابتة: بدون تأمينات (النظام الثاني) */
@@ -494,7 +494,14 @@ function drawMon(){
    <div class="mbd">${cl?'<div class="banner e"><i class="fas fa-lock"></i> الشهر مغلق ومعتمد — للتعديل أعد فتحه من تبويب «مرتبات الشهر».</div>':''}
    <div class="mut" style="font-size:.76rem;margin-bottom:8px">${esc(e.title||'')} — الإجازة الأسبوعية يوم واحد فقط في الأسبوع (من السبت للجمعة) وتكون مدفوعة بدون خصم.</div>
    <div class="kpis" id="monS" style="margin-bottom:12px"></div>
-   <div class="sc"><table><thead><tr><th>اليوم</th><th>الشيفت</th><th>دخل الساعة</th><th>خرج الساعة</th><th>الحالة</th><th>مبلغ الخصم</th><th>السبب / ملاحظة</th><th>أثر اليوم</th></tr></thead><tbody id="monT">`;
+   ${cl?'':`<details class="card" style="margin-bottom:12px"${MONP.length?' open':''}><summary style="cursor:pointer;font-weight:800"><i class="fas fa-paste"></i> إدخال الشهر من جدول (لصق أو ملف) — للموظف ده بس</summary>
+    <div class="mut" style="font-size:.74rem;margin:8px 0">الصق صفوف الموظف من الإكسيل (أو ارفع ملف الجهاز كله واختار اسمه). الأيام بتتملى تحت زي الجدول بالظبط من غير أي تعديل، ومفيش حاجة بتتحفظ غير لما تدوس «حفظ أيام الموظف». ينفع: ملف الجهاز (Name · Date · On duty · Off duty · Clock In · Clock Out) أو 3 أعمدة: التاريخ · الدخول · الخروج.</div>
+    <textarea id="monTx" rows="5" style="width:100%;direction:ltr;font-family:monospace;font-size:.75rem" placeholder="2026-11-01&#9;19:03&#9;04:05" spellcheck="false"></textarea>
+    <div class="row" style="margin-top:8px;align-items:flex-end"><div class="f"><label>أو ملف (إكسيل / CSV)</label><input type="file" id="monF" accept=".csv,.tsv,.txt,.xls,.xlsx"></div><div class="f" id="monNmB"></div>
+    <label style="display:flex;gap:6px;align-items:center;font-size:.78rem;font-weight:700"><input type="checkbox" id="monOrd" checked> البصمة اللي قريبة من بداية الشيفت = دخول، واللي قريبة من نهايته = خروج (لو الجهاز حطها في العمود الغلط)</label>
+    <button class="btn" data-a="monRead"><i class="fas fa-magnifying-glass"></i> اقرا</button><button class="btn p" data-a="monFill"><i class="fas fa-fill-drip"></i> املا الأيام</button></div>
+    <div id="monInfo" style="font-size:.78rem;margin-top:6px"></div></details>`}
+   <div class="sc"><table><thead><tr><th>اليوم</th><th>الشيفت</th><th>دخل الساعة</th><th>خرج الساعة</th><th>الحالة</th><th>مبلغ الخصم</th><th>السبب / ملاحظة</th><th>في الجدول</th><th>أثر اليوم</th></tr></thead><tbody id="monT">`;
   for(let d=1;d<=dim;d++){
     const ds=MONTH+'-'+pad(d),r=recs[ds]||{},inS=g.dates.includes(ds),sel=r.sh||prof.shift||CFG.shifts[0].id,dis=(cl||!inS)?'disabled':'';
     h+=`<tr data-d="${ds}"${inS?'':' style="opacity:.4"'}><td class="num"><b>${fd(ds)}</b><br><small class="mut">${AR_WD[new Date(y,m-1,d).getDay()]}${inS?'':' — خارج فترة العمل'}</small></td>
@@ -502,10 +509,109 @@ function drawMon(){
      <td><input type="time" class="ti" value="${esc(r.in||'')}" ${dis}></td><td><input type="time" class="to" value="${esc(r.out||'')}" ${dis}></td>
      <td><select class="st" ${dis}>${Object.entries(ST).map(([k,v])=>`<option value="${k}"${(r.st||'p')===k?' selected':''}>${v}</option>`).join('')}</select></td>
      <td><input type="number" class="am" min="0" step="0.01" value="${r.amt||''}" ${dis}></td>
-     <td><input type="text" class="rs" value="${esc(r.reason||'')}" placeholder="السبب" ${dis}></td><td class="res num"></td></tr>`;
+     <td><input type="text" class="rs" value="${esc(r.reason||'')}" placeholder="السبب" ${dis}></td><td class="raw num" style="font-size:.72rem;white-space:nowrap"></td><td class="res num"></td></tr>`;
   }
   $('monBox').innerHTML=h+'</tbody></table></div></div>';
   document.querySelectorAll('#monT tr[data-d]').forEach(updMonRow);updMonSum();
+}
+/* ===== v45.6: إدخال حضور موظف واحد من جدول (لصق أو ملف) =====
+   بيملا أيام الموظف في الجدول زي الملف بالظبط (الدخول = عمود الحضور والخروج = عمود الانصراف، والشيفت من On/Off duty لو موجود).
+   مفيش أي تخمين، ومفيش حفظ غير لما تراجع وتدوس «حفظ أيام الموظف». */
+let MONP=[];
+function monDs(v){
+  v=String(v==null?'':v).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).trim();
+  const a=AttDev.ymd(v.split(/\s+/)[0]);
+  const m=/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2}|\d{4})$/.exec(v.split(/\s+/)[0]);
+  if(!m)return a;
+  const y=m[3].length===2?2000+ +m[3]:+m[3],mk=(d,mo)=>{const t=new Date(y,mo-1,d);return t.getMonth()===mo-1&&t.getDate()===d?y+'-'+pad(mo)+'-'+pad(d):''};
+  const dm=mk(+m[1],+m[2]),md=mk(+m[2],+m[1]);   /* يوم/شهر أو شهر/يوم — بناخد اللي في الشهر المفتوح */
+  if(dm&&dm.slice(0,7)===MONTH)return dm;if(md&&md.slice(0,7)===MONTH)return md;return dm||md||a;
+}
+function monParse(text){
+  const T=v=>{v=String(v==null?'':v).trim();let t=AttDev.tmin(v);if(t==null)t=AttDev.tmin(v.split(/\s+/).pop());return t==null?'':AttDev.hm(t)};
+  const rows=String(text||'').split(/\r?\n/).filter(l=>l.trim()).map(l=>l.includes('\t')?l.split('\t'):l.split(/\s*[,;]\s*/)).map(r=>r.map(x=>String(x).trim()));
+  const out=[];let hi=-1,H=null;
+  for(let i=0;i<Math.min(rows.length,15);i++){if(AttDev.head(rows[i]))break;const lh=AttDev.logHead(rows[i]);
+    if(lh){rows.slice(i+1).forEach(r=>{const p=AttDev.stamp(r[lh.time]);if(p)out.push({name:String(r[lh.name]||'').replace(/\s+/g,' '),ds:p.ds,stamp:p,log:1})});return out}}
+  for(let i=0;i<Math.min(rows.length,15);i++){
+    const d=AttDev.head(rows[i]);if(d){hi=i;H=d;break}
+    const f=re=>rows[i].findIndex(x=>re.test(x));const di=f(/تاريخ|^date$/i);
+    if(di>=0){let ci=f(/حضور.*فعل|دخول.*فعل/);if(ci<0)ci=f(/حضور|دخول|clock\s*in/i);let co=f(/انصراف.*فعل|خروج.*فعل/);if(co<0)co=f(/انصراف|خروج|clock\s*out/i);
+      if(ci>=0||co>=0){hi=i;H={date:di,cin:ci<0?undefined:ci,cout:co<0?undefined:co,name:(k=>k<0?undefined:k)(f(/اسم|^name$/i))};break}}
+  }
+  if(H){
+    rows.slice(hi+1).forEach(r=>{const g=k=>H[k]===undefined?'':(r[H[k]]||'');const ds=monDs(g('date'));if(!ds)return;
+      out.push({name:g('name').replace(/\s+/g,' '),ds,in:T(g('cin')),out:T(g('cout')),on:T(g('on')),off:T(g('off'))})});
+    return out;
+  }
+  rows.forEach(r=>{   /* من غير عناوين */
+    const di=r.findIndex(x=>monDs(x));if(di<0)return;const ds=monDs(r[di]);
+    if(r.length>=7&&di===1)return out.push({name:r[0].replace(/\s+/g,' '),ds,in:T(r[5]),out:T(r[6]),on:T(r[3]),off:T(r[4])});   /* ترتيب الجهاز */
+    out.push({name:di>0?r[0].replace(/\s+/g,' '):'',ds,in:T(r[di+1]),out:T(r[di+2]),on:'',off:''});   /* تاريخ ← دخول ← خروج */
+  });
+  return out;
+}
+function monLoad(){
+  MONP=monParse(($('monTx')||{}).value);
+  const box=$('monNmB');if(!box)return;
+  const names=[...new Set(MONP.map(r=>r.name).filter(Boolean))];
+  if(names.length>1){
+    let def=names.find(n=>{const m=impEmp(n);return m&&m.e&&String(m.e.id)===MON_E})||'';
+    box.innerHTML=`<label>الاسم في الجدول</label><select id="monNm"><option value="">— اختار اسم الموظف ده —</option>${names.map(n=>`<option value="${esc(n)}"${n===def?' selected':''}>${esc(n)} (${MONP.filter(r=>r.name===n).length} يوم)</option>`).join('')}</select>`;
+  }else box.innerHTML='';
+  $('monInfo').innerHTML=MONP.length?`اتقرا ${MONP.length} صف${names.length>1?' لـ '+names.length+' اسم':''} — دوس «املا الأيام»`:'<span class="neg">مفيش صفوف فيها تاريخ مفهوم</span>';
+}
+function monFill(){
+  if(M.closed)return toast('الشهر مغلق',1);
+  if(!MONP.length)monLoad();if(!MONP.length)return toast('الصق جدول الموظف أو ارفع الملف الأول',1);
+  const names=[...new Set(MONP.map(r=>r.name).filter(Boolean))];let nm='';
+  if(names.length>1){nm=($('monNm')||{}).value||'';if(!nm)return toast('اختار اسم الموظف من الجدول',1)}
+  if(MONP[0]&&MONP[0].log)return monFillLog(MONP.filter(r=>!nm||r.name===nm));
+  const rows=MONP.filter(r=>(!nm||r.name===nm)&&r.ds.slice(0,7)===MONTH);
+  if(!rows.length)return toast('مفيش أيام من '+mLabel(MONTH)+' في الجدول',1);
+  let p=0,z=0,out=0;
+  rows.forEach(r=>{
+    const tr=document.querySelector(`#monT tr[data-d="${r.ds}"]`);if(!tr||tr.style.opacity){out++;return}
+    tr.querySelector('.st').value='p';
+    tr.querySelector('.am').value='';tr.querySelector('.rs').value='';
+    if(r.on&&r.off){const id=impShiftAuto({shift:'',shIn:r.on,shOut:r.off});if(id)tr.querySelector('.sh').value=id}
+    let ti=r.in,to=r.out,sw=false;
+    const S=shInfo(shiftById(tr.querySelector('.sh').value));
+    if(($('monOrd')||{}).checked&&!S.flex&&(ti||to)){   /* نفس اليوم — من غير نقل ولا اختراع بصمات */
+      const pos=t=>((((tm(t)-S.st+180)%1440)+1440)%1440)-180,isIn=t=>pos(t)<S.len/2,P=[ti,to].filter(Boolean);
+      const A=P.filter(isIn).sort((x,y)=>pos(x)-pos(y)),D=P.filter(t=>!isIn(t)).sort((x,y)=>pos(x)-pos(y));
+      const ni=A.length?A[0]:'',no=D.length?D[D.length-1]:'';if(ni!==ti||no!==to){sw=true;ti=ni;to=no}
+    }
+    tr.querySelector('.ti').value=ti;tr.querySelector('.to').value=to;
+    tr.querySelector('.raw').innerHTML=`دخول ${esc(r.in||'—')}<br>خروج ${esc(r.out||'—')}`+(sw?'<br><span class="warn">⇄ اتعدل العمود</span>':'');
+    tr.style.background=r.in||r.out?'rgba(255,199,44,.07)':'rgba(255,80,80,.07)';
+    tr.title='من الجدول: دخول '+(r.in||'—')+' / خروج '+(r.out||'—')+(r.on?' — شيفت '+r.on+'–'+r.off:'');
+    r.in||r.out?p++:z++;updMonRow(tr);
+  });
+  MDIRTY=true;updMonSum();
+  $('monInfo').innerHTML=`<b class="pos">اتملى ${p+z} يوم</b>: ${p} فيهم بصمات زي الجدول بالظبط${z?` و ${z} من غير بصمة (متعلّمين بالأحمر — هيفضلوا مش متسجلين لحد ما تختار حالتهم)`:''}${out?` — ${out} يوم خارج فترة عمل الموظف اتسابوا`:''}. راجع الأيام وعدّل اللي محتاج وبعدين دوس «حفظ أيام الموظف».`;
+}
+function monFillLog(P){
+  const prof=(CFG.prof[MON_E]||{}).shift||CFG.shifts[0].id;
+  const shOf=ds=>{const tr=document.querySelector(`#monT tr[data-d="${ds}"]`);return shInfo(shiftById(tr?tr.querySelector('.sh').value:prof))};
+  const days={};AttDev.logDays(P.map(r=>r.stamp),shOf).forEach(d=>{if(d.ds.slice(0,7)===MONTH)days[d.ds]=d});
+  let p=0,z=0;
+  document.querySelectorAll('#monT tr[data-d]').forEach(tr=>{
+    if(tr.style.opacity)return;const d=days[tr.dataset.d];
+    tr.querySelector('.st').value='p';tr.querySelector('.am').value='';tr.querySelector('.rs').value='';
+    tr.querySelector('.ti').value=d?d.in:'';tr.querySelector('.to').value=d?d.out:'';
+    tr.querySelector('.raw').innerHTML=d?'بصمات: '+d.raw.map(esc).join('<br>'):'<span class="neg">مفيش بصمة في الملف</span>';
+    tr.style.background=d?'rgba(255,199,44,.07)':'rgba(255,80,80,.07)';d?p++:z++;updMonRow(tr);
+  });
+  MDIRTY=true;updMonSum();
+  $('monInfo').innerHTML=`<b class="pos">اتملى الشهر من سجل البصمات</b>: ${p} يوم فيهم بصمات${z?` و ${z} يوم مفيش فيهم بصمة (بالأحمر — مش هيتسجلوا لحد ما تختار حالتهم)`:''}. كل بصمة اتحسبت ليوم بداية الشيفت (مثلاً خروج 3 الفجر = انصراف اليوم اللي قبله). راجع عمود «في الجدول» وبعدين «حفظ أيام الموظف».`;
+}
+async function monFile(f){
+  try{
+    if(/\.xlsx?$/i.test(f.name)){await impXlsLib();const wb=XLSX.read(await f.arrayBuffer(),{type:'array',cellNF:true});$('monTx').value=impSheetRows(XLSX,wb.Sheets[wb.SheetNames[0]]).join('\n')}
+    else $('monTx').value=await f.text();
+    monLoad();
+  }catch(e){toast(e.message||'مقدرتش أقرا الملف',1)}
 }
 function openMon(){
   if(DIRTY&&!confirm('فيه تعديلات حضور لم تُحفظ في الشاشة اليومية. هتضيع لو فتحت نافذة الشهر. تكمل؟'))return;
@@ -518,6 +624,8 @@ function openMon(){
     el.addEventListener('input',ev=>{const tr=ev.target.closest('#monT tr[data-d]');if(tr){MDIRTY=true;updMonRow(tr);updMonSum()}});
     el.addEventListener('change',ev=>{
       const t=ev.target;
+      if(t.id==='monF'){const f=t.files&&t.files[0];if(f)monFile(f);return}
+      if(t.id==='monNm')return;
       if(t.id==='monE'){if(MDIRTY&&!confirm('فيه تعديلات لم تُحفظ لهذا الموظف. هتضيع لو غيّرت الموظف. تكمل؟')){t.value=MON_E;return}MDIRTY=false;MON_E=t.value;drawMon()}
       else if(t.closest('#monT tr[data-d]')&&t.classList.contains('sh')){const tr=t.closest('tr');updMonRow(tr);updMonSum()}
     });
@@ -901,7 +1009,7 @@ function waGo(){const x=WAQ[WAI];if(!x)return;if(WAK==='close'&&x.msg)hrnDeliver
 
 /* ================= الأحداث ================= */
 const A={
-  tab:b=>go(b.dataset.t),txPick:b=>txPick(b.dataset.id),exp:exportSum,scope:async b=>{await setScope(b.dataset.i,b.dataset.c);if(TAB!=='sum')go('sum')},fill:fillShift,mon:openMon,monX:closeMon,monSave:saveMon,monGo,saveDay,resetMonth:resetMonthAtt,saveShifts,addTx,print:()=>window.print(),close:closeMonth,reopen:reopenMonth,
+  tab:b=>go(b.dataset.t),txPick:b=>txPick(b.dataset.id),exp:exportSum,scope:async b=>{await setScope(b.dataset.i,b.dataset.c);if(TAB!=='sum')go('sum')},fill:fillShift,mon:openMon,monX:closeMon,monFill,monRead:monLoad,monSave:saveMon,monGo,saveDay,resetMonth:resetMonthAtt,saveShifts,addTx,print:()=>window.print(),close:closeMonth,reopen:reopenMonth,
   delTx:async b=>{if(!confirm('حذف هذه الحركة؟'))return;if(await mutM(c=>{c.tx=c.tx.filter(t=>t.id!==b.dataset.i)}))rTx()},
   openRec:b=>{RECSEL=b.dataset.id;RECMO=MONTH;go('rec')},
   recMo:b=>{RECMO=b.dataset.mo;rRec()},
@@ -1507,6 +1615,16 @@ function impSplit(text){
   row.push(cur);rows.push(row);
   return rows.filter(r=>r.some(x=>String(x).trim()));
 }
+/* v45.7: سجل بصمات خام (Name · Time · State) — كل بصمة بتتنسب ليوم بداية شيفت الموظف (من ملفه في السيستم) */
+function impLog(rows,hi,H){
+  const by={};rows.slice(hi+1).forEach(r=>{const nm=String(r[H.name]||'').trim().replace(/\s+/g,' '),p=AttDev.stamp(r[H.time]);if(nm&&p)(by[nm]=by[nm]||[]).push(p)});
+  const raw=[];let ln=1;
+  Object.entries(by).forEach(([nm,P])=>{
+    const m=impEmp(nm),e=m&&m.e,S=shInfo(shiftById(e&&(CFG.prof[e.id]||{}).shift||CFG.shifts[0].id));
+    AttDev.logDays(P,()=>S).forEach(d=>raw.push({ln:++ln,dateRaw:d.ds,ds:d.ds,name:nm,status:'حاضر',in:{t:d.in},out:{t:d.out},shift:'',shIn:'',shOut:'',absType:'',adv:'',ded:'',dedWhy:'',bonus:'',comm:'',ot:'',note:'بصمات الملف: '+d.raw.join('، ')}));
+  });
+  return{raw,empty:0,dev:{emps:Object.keys(by).length,abs:0,p:raw.length,log:1}};
+}
 function impHead(h){
   const m={};
   h.forEach((x,i)=>{const k=nq(x),set=(n,c)=>{if(c&&m[n]===undefined)m[n]=i};
@@ -1542,6 +1660,7 @@ function impParse(text){
   for(let i=0;i<Math.min(rows.length,15);i++){const h=impHead(rows[i]);if(h.date!==undefined&&h.name!==undefined&&h.status!==undefined){hi=i;H=h;break}}
   if(hi<0&&window.AttDev){   /* v45: ملف جهاز البصمة زي ما هو (Name / Date / Clock In / Clock Out) */
     for(let i=0;i<Math.min(rows.length,15);i++){const dh=AttDev.head(rows[i]);if(dh){const c=AttDev.convert(rows,i,dh);return{raw:c.raw,empty:0,dev:c.info}}}
+    for(let i=0;i<Math.min(rows.length,15);i++){const lh=AttDev.logHead(rows[i]);if(lh)return impLog(rows,i,lh)}
   }
   if(hi<0)return{err:'مش لاقي صف العناوين. لازم يكون فيه أعمدة: التاريخ، اسم الموظف، الحالة — أو ملف جهاز البصمة (Name, Date, Clock In, Clock Out)'};
   const g=(r,k)=>H[k]===undefined?'':String(r[H[k]]==null?'':r[H[k]]).trim();
