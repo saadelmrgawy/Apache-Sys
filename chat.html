@@ -156,7 +156,7 @@ html.is-viewer .nav-item:not(.v-ok),html.is-viewer .nav-label{display:none}
 /* ===================== v29: المحادثات ===================== */
 :root{--wa:#25D366;--bub-me:#3a3000;--bub-me-b:rgba(255,199,44,.28);--bub:#161616;--bub-b:#262626}
 body{overflow:hidden}
-.main{height:100vh;height:100dvh;min-height:0}
+.main{height:100vh;height:100dvh;height:var(--app-h,100dvh);min-height:0}
 .chat-app{flex:1;min-height:0;display:grid;grid-template-columns:340px 1fr;border-top:1px solid var(--apache-border)}
 .pane-l{display:flex;flex-direction:column;min-height:0;border-left:1px solid var(--apache-border);background:rgba(8,8,8,.9)}
 .pane-r{display:flex;flex-direction:column;min-height:0;background:#050505 radial-gradient(circle at 20% 10%,rgba(255,199,44,.035),transparent 50%)}
@@ -235,7 +235,8 @@ body{overflow:hidden}
 .fl div{min-width:0}.fl b{display:block;font-size:.78rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:220px}.fl small{font-size:.64rem;color:#999}
 .more-old{align-self:center;font-size:.7rem;color:#999;padding:4px 12px;border:1px solid #222;border-radius:10px;cursor:pointer;margin:4px 0}
 /* الكتابة */
-.comp{border-top:1px solid var(--apache-border);background:#0a0a0a;padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
+.comp{flex-shrink:0;border-top:1px solid var(--apache-border);background:#0a0a0a;padding:6px 8px calc(6px + max(env(safe-area-inset-bottom),var(--sab,0px)))}
+html.kb-open .comp{padding-bottom:6px}
 .rep{display:flex;gap:8px;align-items:center;margin-bottom:6px}
 .rep .q{flex:1;margin:0}
 .crow{display:flex;gap:6px;align-items:flex-end}
@@ -297,7 +298,19 @@ body{overflow:hidden}
   .msgs{padding:8px 8px 6px}
   .b{max-width:86%}
 }
-@media(max-width:1024px){.main{height:calc(100dvh - 60px - env(safe-area-inset-bottom))}body.in-conv .main{height:100dvh}}
+@media(max-width:1024px){
+  .main{height:calc(100vh - 60px);height:calc(var(--app-h,100dvh) - 60px - max(env(safe-area-inset-bottom),var(--sab,0px)))!important;min-height:0!important;padding-bottom:0!important}
+  body.in-conv .main{height:100vh;height:var(--app-h,100dvh)!important}
+  html.kb-open .app-nav{display:none!important}
+  html.kb-open .main{height:var(--app-h,100dvh)!important}
+  body.in-conv .c-head{padding-top:calc(7px + max(env(safe-area-inset-top),var(--sat,0px)))}
+}
+/* v46: خانة الكتابة وزرار الإرسال ظاهرين في كل المقاسات */
+.pane-r>*{flex-shrink:0}.pane-r>.msgs{flex:1 1 0;min-height:0}
+.crow{min-width:0}.crow .ib,.crow .send{flex-shrink:0}
+@media(max-width:340px){.crow{gap:4px}.crow .ib{width:30px;height:30px}.send{width:38px;height:38px}.crow textarea{padding:7px 10px;font-size:.82rem}.comp{padding-left:5px;padding-right:5px}}
+.nbar{flex-wrap:wrap}.nbar span{min-width:150px}
+@media(min-width:1600px){.chat-app{grid-template-columns:400px 1fr}.b{max-width:min(70%,680px)}}
 .dev-credit{display:none!important}
 </style>
 <style>

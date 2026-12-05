@@ -1,3 +1,25 @@
+/* v46: مقاس الشاشة الحقيقي على كل الموبايلات والتابلت والأبلكيشن
+   --app-h = الارتفاع الظاهر فعلاً (بيصغر لما الكيبورد يفتح على الآيفون والأندرويد)
+   --sab / --sat = مسافة أمان تحت/فوق لو الأبلكيشن مرسوم تحت شريط النظام ومفيش env(safe-area) */
+(function () {
+  const R = document.documentElement, V = window.visualViewport;
+  const native = !!window.ApacheApp;
+  function set() {
+    const h = V ? V.height : innerHeight;
+    R.style.setProperty('--app-h', Math.round(h) + 'px');
+    R.style.setProperty('--kb', Math.max(0, Math.round(innerHeight - h)) + 'px');
+    // أبلكيشن الأندرويد (edge-to-edge): الصفحة واخدة الشاشة كلها تحت شريط الإشعارات وشريط الأزرار
+    const full = native && screen && Math.abs(innerHeight * (devicePixelRatio || 1) - screen.height * (devicePixelRatio || 1)) < 6 * (devicePixelRatio || 1);
+    R.style.setProperty('--sab', full ? '32px' : '0px');
+    R.style.setProperty('--sat', full ? '28px' : '0px');
+    R.classList.toggle('kb-open', !!V && innerHeight - V.height > 120);
+  }
+  set();
+  (V || window).addEventListener('resize', set);
+  window.addEventListener('orientationchange', () => setTimeout(set, 250));
+  // الآيفون بيزق الصفحة لفوق لما الكيبورد يفتح — نرجّعها عشان خانة الكتابة وزرار الإرسال يفضلوا ظاهرين
+  if (V) V.addEventListener('scroll', () => { if (document.body && getComputedStyle(document.body).overflow === 'hidden' && scrollY) scrollTo(0, 0); });
+})();
 /* compact.js (v9) — على الموبايل كل صف في الجداول بيتعرض ككارت (اسم العمود جنب القيمة) بدل الأعمدة المزنوقة */
 (function () {
   function label(t) {

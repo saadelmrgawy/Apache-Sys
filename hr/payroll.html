@@ -777,7 +777,7 @@ async function saveMon(){
 /* ================= الحركات المالية ================= */
 function rTx(){if(!PENC||!REWC){loadRegs().then(()=>rTx());return}
   const first=MONTH+'-01',dim=new Date(+MONTH.slice(0,4),+MONTH.slice(5,7),0).getDate(),dv=todayStr().slice(0,7)===MONTH?todayStr():first;
-  let h=`<div class="card noprint"><h3>إضافة حركة</h3><div class="row">
+  let h=(M.closed?`<div class="banner e noprint" style="margin-bottom:12px"><i class="fas fa-lock"></i> شهر ${esc(mLabel(MONTH))} مقفول ومعتمد، عشان كده الإضافة واقفة. لو عايز تضيف أو تعدّل خصومات وسلف: <button class="btn" data-a="reopen" style="margin-inline-start:8px"><i class="fas fa-lock-open"></i> افتح الشهر</button> وبعد ما تخلص اقفله تاني من «مرتبات الشهر».</div>`:'')+`<div class="card noprint"><h3>إضافة حركة</h3><div class="row">
    <div class="f" style="min-width:270px;position:relative"><label>الموظف</label><input type="search" id="tx_q" placeholder="ابحث باسم الموظف أو رقمه…" autocomplete="off"><input type="hidden" id="tx_e" value=""><div id="tx_dd" class="txdd" hidden></div></div>
    <div class="f"><label>النوع</label><select id="tx_t">${Object.entries(TX).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></div>
    <div class="f" id="tx_vw" style="min-width:260px" hidden><label id="tx_vl">المخالفة</label><select id="tx_v">${penOpts()}</select><select id="tx_w" hidden>${rewOpts()}</select></div>
@@ -910,7 +910,7 @@ async function closeMonth(){
 }
 async function reopenMonth(){
   if(!confirm('إعادة فتح الشهر للتعديل؟ ستُحذف النسخة المعتمدة وتُعاد من جديد عند الإغلاق.'))return;
-  try{const cur=await DB.get('pay_'+MONTH,null);if(cur){cur.closed=null;await DB.set('pay_'+MONTH,cur)}await loadMonth();rSum()}catch(e){toast(e.message,1)}
+  try{const cur=await DB.get('pay_'+MONTH,null);if(cur){cur.closed=null;await DB.set("pay_"+MONTH,cur)}await loadMonth();(R[TAB]||rSum)()}catch(e){toast(e.message,1)}
 }
 
 /* ================= الأجور والتأمين ================= */

@@ -106,19 +106,19 @@ canvas{height:auto}
 .app-nav,.app-more-hint{display:none}
 @media(max-width:1024px){
   html{font-size:clamp(12.5px,11.4px + .35vw,13.5px)}
-  .main{padding-bottom:calc(64px + env(safe-area-inset-bottom))!important;min-height:100dvh}
-  .topbar{position:sticky!important;top:0;z-index:120;padding:8px 12px!important;padding-top:calc(8px + env(safe-area-inset-top))!important;gap:8px!important;background:rgba(0,0,0,.82)!important;backdrop-filter:blur(18px) saturate(140%);-webkit-backdrop-filter:blur(18px) saturate(140%);min-height:50px}
+  .main{padding-bottom:calc(64px + max(env(safe-area-inset-bottom),var(--sab,0px)))!important;min-height:100dvh}
+  .topbar{position:sticky!important;top:0;z-index:120;padding:8px 12px!important;padding-top:calc(8px + max(env(safe-area-inset-top),var(--sat,0px)))!important;gap:8px!important;background:rgba(0,0,0,.82)!important;backdrop-filter:blur(18px) saturate(140%);-webkit-backdrop-filter:blur(18px) saturate(140%);min-height:50px}
   .topbar .burger{display:none!important}
   .page-title{min-width:0;flex:1 1 auto}
   .page-title h2{font-size:1.02rem!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .page-title p{display:none!important}
   .content{padding:10px!important}
   .card,.panel{padding:10px 11px!important;border-radius:14px!important}
-  .toast{bottom:calc(76px + env(safe-area-inset-bottom))!important;max-width:calc(100vw - 24px);padding:10px 16px!important;font-size:.8rem}
-  .sidebar{z-index:600!important;width:min(280px,84vw)!important;padding-top:calc(10px + env(safe-area-inset-top))!important;padding-bottom:calc(10px + env(safe-area-inset-bottom))!important;box-shadow:-20px 0 50px rgba(0,0,0,.6)}
+  .toast{bottom:calc(76px + max(env(safe-area-inset-bottom),var(--sab,0px)))!important;max-width:calc(100vw - 24px);padding:10px 16px!important;font-size:.8rem}
+  .sidebar{z-index:600!important;width:min(280px,84vw)!important;padding-top:calc(10px + max(env(safe-area-inset-top),var(--sat,0px)))!important;padding-bottom:calc(10px + max(env(safe-area-inset-bottom),var(--sab,0px)))!important;box-shadow:-20px 0 50px rgba(0,0,0,.6)}
   .sidebar-overlay{z-index:590!important}
   .sidebar .nav-item{padding:11px 12px!important;font-size:.88rem!important}
-  .app-nav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:300;height:calc(60px + env(safe-area-inset-bottom));padding:0 4px env(safe-area-inset-bottom);background:rgba(8,8,8,.92);backdrop-filter:blur(20px) saturate(150%);-webkit-backdrop-filter:blur(20px) saturate(150%);border-top:1px solid #222;user-select:none;-webkit-user-select:none}
+  .app-nav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:300;height:calc(60px + max(env(safe-area-inset-bottom),var(--sab,0px)));padding:0 4px max(env(safe-area-inset-bottom),var(--sab,0px));background:rgba(8,8,8,.92);backdrop-filter:blur(20px) saturate(150%);-webkit-backdrop-filter:blur(20px) saturate(150%);border-top:1px solid #222;user-select:none;-webkit-user-select:none}
   .app-nav a{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:#8a8a8a;text-decoration:none;font-family:'Cairo',sans-serif;font-size:10.5px;font-weight:800;position:relative;transition:color .2s}
   .app-nav a i{font-size:17px;line-height:1;transition:transform .2s}
   .app-nav a span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 2px}
@@ -130,8 +130,8 @@ canvas{height:auto}
   .modal{align-items:flex-end!important;padding:0!important;z-index:700!important}
   .modal-box{max-width:100%!important;width:100%!important;margin:0!important;border-radius:20px 20px 0 0!important;max-height:90dvh!important;padding:16px 14px 0!important;animation:sheetUp .28s cubic-bezier(.16,1,.3,1)!important}
   .modal-box::before{content:'';display:block;width:42px;height:4px;border-radius:4px;background:#333;margin:-6px auto 10px}
-  .modal-box>*:last-child{margin-bottom:0}.modal-box::after{content:'';display:block;height:calc(16px + env(safe-area-inset-bottom))}
-  .modal-actions{position:sticky;bottom:0;background:#0f0f0f;z-index:2;margin-left:-14px;margin-right:-14px;padding:12px 14px calc(12px + env(safe-area-inset-bottom))!important;box-shadow:0 -10px 20px rgba(0,0,0,.5)}
+  .modal-box>*:last-child{margin-bottom:0}.modal-box::after{content:'';display:block;height:calc(16px + max(env(safe-area-inset-bottom),var(--sab,0px)))}
+  .modal-actions{position:sticky;bottom:0;background:#0f0f0f;z-index:2;margin-left:-14px;margin-right:-14px;padding:12px 14px calc(12px + max(env(safe-area-inset-bottom),var(--sab,0px)))!important;box-shadow:0 -10px 20px rgba(0,0,0,.5)}
   .modal-box:has(.modal-actions)::after{display:none}
 }
 @keyframes sheetUp{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
@@ -164,7 +164,7 @@ canvas{height:auto}
 }
 /* زرار تسطيب الأبلكيشن في القائمة */
 .nav-item.app-install{color:var(--apache-yellow,#FFC72C)!important}
-.app-ios-tip{position:fixed;left:12px;right:12px;bottom:calc(72px + env(safe-area-inset-bottom));z-index:9998;background:#111;border:1px solid #333;border-top:3px solid var(--apache-yellow,#FFC72C);border-radius:14px;padding:12px 14px;font-family:'Cairo',sans-serif;font-size:.82rem;line-height:1.8;color:#eee;box-shadow:0 12px 40px rgba(0,0,0,.6)}
+.app-ios-tip{position:fixed;left:12px;right:12px;bottom:calc(72px + max(env(safe-area-inset-bottom),var(--sab,0px)));z-index:9998;background:#111;border:1px solid #333;border-top:3px solid var(--apache-yellow,#FFC72C);border-radius:14px;padding:12px 14px;font-family:'Cairo',sans-serif;font-size:.82rem;line-height:1.8;color:#eee;box-shadow:0 12px 40px rgba(0,0,0,.6)}
 .app-ios-tip b{color:var(--apache-yellow,#FFC72C)}
 .app-ios-tip button{float:left;background:none;border:none;color:#888;font-size:1rem;cursor:pointer}
 
@@ -328,7 +328,7 @@ nav.tabs-wrap.tabs-wrap,.tabs-wrap.tabs-wrap{flex-wrap:wrap!important;overflow:v
   .tp-btn .cnt,.tp-btn .badge,.tp-btn .n,.tp-item .cnt,.tp-item .badge,.tp-item .n{margin-right:auto;font-size:.68rem}
   .tp-sheet{position:fixed;inset:0;z-index:9998;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;opacity:0;transition:opacity .2s}
   .tp-sheet.on{opacity:1}
-  .tp-box{width:100%;max-height:75vh;overflow:auto;background:#101010;border-top:1px solid #2a2a2a;border-radius:20px 20px 0 0;padding:8px 12px calc(14px + env(safe-area-inset-bottom));transform:translateY(30px);transition:transform .2s}
+  .tp-box{width:100%;max-height:75vh;overflow:auto;background:#101010;border-top:1px solid #2a2a2a;border-radius:20px 20px 0 0;padding:8px 12px calc(14px + max(env(safe-area-inset-bottom),var(--sab,0px)));transform:translateY(30px);transition:transform .2s}
   .tp-sheet.on .tp-box{transform:none}
   .tp-grab{width:42px;height:4px;border-radius:4px;background:#333;margin:4px auto 10px}
   .tp-list{display:grid;gap:6px}
@@ -482,7 +482,7 @@ nav.tabs-wrap.tabs-wrap,.tabs-wrap.tabs-wrap{flex-wrap:wrap!important;overflow:v
 }
 /* نافذة التفاصيل (العين) */
 .rt-pop{position:fixed;inset:0;z-index:10040;background:rgba(0,0,0,.78);display:flex;align-items:flex-end;justify-content:center}
-.rt-card{width:100%;max-width:520px;max-height:82vh;display:flex;flex-direction:column;background:#0f0f0f;border:1px solid #262626;border-radius:18px 18px 0 0;padding:0 0 env(safe-area-inset-bottom)}
+.rt-card{width:100%;max-width:520px;max-height:82vh;display:flex;flex-direction:column;background:#0f0f0f;border:1px solid #262626;border-radius:18px 18px 0 0;padding:0 0 max(env(safe-area-inset-bottom),var(--sab,0px))}
 .rt-h{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid #1e1e1e}
 .rt-h b{flex:1;min-width:0;font-size:.92rem;color:#fff}
 .rt-h b small{display:block;font-size:.68rem;color:#888;font-weight:600}
@@ -604,3 +604,6 @@ a, button, .btn, .nav-item, .tab, .fb, [onclick] { touch-action:manipulation; }
 #elist::-webkit-scrollbar-track,#logList::-webkit-scrollbar-track,#extList::-webkit-scrollbar-track{background:rgba(255,255,255,.04);border-radius:999px}
 #elist::-webkit-scrollbar-thumb,#logList::-webkit-scrollbar-thumb,#extList::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#FFD95A,#E0A800);border-radius:999px;border:2px solid #111}
 @media print{#elist,#logList,#extList{max-height:none;overflow:visible}}
+
+/* v46: الخطوط متكبرش لوحدها على الموبايل (Font boosting) */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
