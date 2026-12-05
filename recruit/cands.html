@@ -28,7 +28,7 @@ window.APP_NAV_ITEMS=[['home.html','fa-house','الرئيسية'],['cands.html',
 <div class="main">
   <header class="topbar">
     <button class="burger" onclick="toggleSidebar()"><i class="fas fa-bars"></i></button>
-    <div class="page-title"><h2>المرشحين والمراحل</h2><p id="subTitle">من التسجيل لحد التعيين: الحضور ← البري سكريننج ← التسليم ← التعيين</p></div>
+    <div class="page-title"><h2>المرشحين والمراحل</h2><p id="subTitle">الحضور ← مكالمة تأكيد 1 ← الاستلام عند المشرف ← مكالمة تأكيد 2 ← التعيين وربط الإيدي ← المناديب</p></div>
     <div class="topbar-spacer"></div>
     <div class="toolbar"><button class="btn btn-ghost btn-sm" onclick="exportX()" data-s="إكسيل"><i class="fas fa-file-excel"></i> تصدير إكسيل</button>
 <button class="btn btn-primary btn-sm" id="addBtn" onclick="openForm()" style="display:none" data-s="إضافة"><i class="fas fa-user-plus"></i> إضافة مرشح</button></div>
@@ -57,6 +57,7 @@ window.APP_NAV_ITEMS=[['home.html','fa-house','الرئيسية'],['cands.html',
 <script src="../auth.js"></script>
 <script src="../chat.js" defer></script>
 <script src="./rc.js"></script>
+<script src="./rc-cycle.js?v=48"></script>
 <script>
 
 const { $, esc, fmt, chip, dShow, dFull, hoShow, api, toast, modal, confirmBox, busy } = RC;
@@ -67,10 +68,11 @@ const TABS = [
   ['l2', 'fa-clock', 'يومين', c => c.stage === 'att' && +c.miss === 2, 'غابوا يومين — محتاجين متابعة جامدة.'],
   ['l3', 'fa-clock', '3 أيام', c => c.stage === 'att' && +c.miss === 3, 'غابوا 3 أيام — آخر فرصة، لو غاب بكرة بيتحول للفريز.'],
   ['frz', 'fa-snowflake', '4 أيام (فريز)', c => c.stage === 'frz', 'غابوا 4 أيام واتحولوا للفريز. تقدر ترجّع أي حد بمحاضرة جديدة من زرار «رجّعه».'],
-  ['ps1', 'fa-phone', 'بري سكريننج ١', c => c.stage === 'ps1', 'مسؤول التحضير قال حضروا — مسؤول التواصل يكلمهم يتأكد وياخد ميعاد استلام المرفقات.'],
-  ['ho', 'fa-box-open', 'التسليمات', c => c.stage === 'ho', 'مستنيين يستلموا البوتش والتيشيرت والجاكيت والخوذة في الميعاد المتفق عليه.'],
-  ['ps2', 'fa-phone-volume', 'بري سكريننج ٢', c => c.stage === 'ps2', 'مسؤول التحضير قال استلموا — مسؤول التواصل يتأكد بمكالمة.'],
-  ['done', 'fa-user-check', 'اتعيّنوا', c => c.stage === 'done' || c.stage === 'linked', 'خلصوا كل المراحل واتحولوا لإدارة طلبات. اللي لسه «مستني إيدي» بيتربط من إدارة طلبات أول ما يظهر في السحبة.'],
+  ['ps1', 'fa-phone', 'مكالمة تأكيد 1', c => c.stage === 'ps1', 'مسؤول التحضير قال حضروا — مسؤول التواصل يكلمهم يتأكد ويسجّل بيانات وميعاد الاستلام، فتوصل رسالة للمشرف الماسك الزون.'],
+  ['ho', 'fa-box-open', 'الاستلام (المشرف)', c => c.stage === 'ho', 'مستنيين المشرف الماسك الزون يأكد: استلم ولا مستلمش (ولو مستلمش بيكتب السبب ويتسأل تاني بكرة).'],
+  ['ps2', 'fa-phone-volume', 'مكالمة تأكيد 2', c => c.stage === 'ps2', 'المشرف قال استلموا — مسؤول التواصل يكلمهم يسألهم استلموا فعلاً.'],
+  ['done', 'fa-link', 'التعيين — ربط ID', c => c.stage === 'done', 'خلصوا مكالمة التأكيد 2. دوس «ربط ID» واختار الإيدي بتاعه من اللي ظهروا في السحبة من غير بيانات ← بيتنقل للمناديب في إدارة طلبات.'],
+  ['linked', 'fa-user-check', 'اتنقلوا للمناديب', c => c.stage === 'linked', 'اتربطوا بإيدي طلبات واتسجلوا في المناديب (بيفضلوا هنا شهرين).'],
   ['all', 'fa-list', 'الكل', c => true, 'كل المرشحين في كل المراحل (اللي اتربطوا بإيدي بيفضلوا هنا شهرين).'],
 ];
 window.RC_FIND = id => L.find(c => c.id === id);
@@ -94,8 +96,8 @@ function draw() {
   $('tabs').innerHTML = TABS.map(t => { const n = L.filter(t[3]).length; return `<div class="tab${t[0] === TAB ? ' on' : ''}${/^l|frz/.test(t[0]) && n ? ' alert' : ''}" data-t="${t[0]}"><i class="fas ${t[1]}"></i> ${t[2]} <span class="n">${n}</span></div>`; }).join('');
   const t = TABS.find(x => x[0] === TAB), list = rows();
   $('tTitle').textContent = t[2]; $('tCount').textContent = list.length + ' مرشح'; $('tNote').innerHTML = '<i class="fas fa-circle-info"></i>' + t[4];
-  const showSt = TAB === 'all' || TAB === 'done';
-  $('tbl').querySelector('thead').innerHTML = `<tr><th>الاسم</th><th>التليفون</th><th>الزون · المقر</th><th>${TAB === 'ho' || TAB === 'ps2' ? 'ميعاد التسليم' : TAB === 'done' ? 'الحالة' : 'المحاضرة'}</th><th>الترشيح</th>${ent ? '' : '<th>المسوّق</th>'}${showSt ? '<th>المرحلة</th>' : ''}<th></th></tr>`;
+  const showSt = TAB === 'all';
+  $('tbl').querySelector('thead').innerHTML = `<tr><th>الاسم</th><th>التليفون</th><th>الزون · المقر</th><th>${TAB === 'ho' || TAB === 'ps2' ? 'ميعاد التسليم' : TAB === 'done' || TAB === 'linked' ? 'الحالة' : 'المحاضرة'}</th><th>الترشيح</th>${ent ? '' : '<th>المسوّق</th>'}${showSt ? '<th>المرحلة</th>' : ''}<th></th></tr>`;
   $('tbl').querySelector('tbody').innerHTML = list.map(c => `<tr>
     <td class="nm rc-name" data-l="الاسم"><b>${esc(c.nameAr)}</b><small>${esc(c.nameEn || '')}</small>${+c.warn ? '<span class="rc-pill warn">تحذير ×' + c.warn + '</span>' : ''}</td>
     <td data-l="التليفون">${c.phone ? `<a href="tel:${esc(c.phone)}" dir="ltr">${esc(c.phone)}</a>` : '—'}</td>
@@ -104,7 +106,7 @@ function draw() {
     <td data-l="الترشيح">${esc(refTxt(c))}</td>
     ${ent ? '' : `<td data-l="المسوّق">${esc(c.mkName || '—')}${c.shift ? '<span class="rc-sub">' + esc(c.shift) + '</span>' : ''}</td>`}
     ${showSt ? `<td data-l="المرحلة">${chip(c.stage)}</td>` : ''}
-    <td><div class="rc-acts"><button class="ic-btn" title="عرض البيانات" onclick="details(${c.id})"><i class="fas fa-eye"></i></button>${ent ? '' : RC.acts(c)}${canEdit(c) ? `<button class="ic-btn" title="تعديل" onclick="openForm(${c.id})"><i class="fas fa-pen"></i></button>` : ''}${canDel(c) ? `<button class="ic-btn del" title="حذف" onclick="del(${c.id})"><i class="fas fa-trash"></i></button>` : ''}</div></td></tr>`).join('');
+    <td><div class="rc-acts"><button class="ic-btn" title="عرض البيانات" onclick="details(${c.id})"><i class="fas fa-eye"></i></button>${ent && !c.myHo ? '' : RC.acts(c)}${canEdit(c) ? `<button class="ic-btn" title="تعديل" onclick="openForm(${c.id})"><i class="fas fa-pen"></i></button>` : ''}${canDel(c) ? `<button class="ic-btn del" title="حذف" onclick="del(${c.id})"><i class="fas fa-trash"></i></button>` : ''}</div></td></tr>`).join('');
   $('empty').style.display = list.length ? 'none' : ''; $('empty').textContent = 'مفيش مرشحين هنا' + ($('fQ').value ? ' بالبحث ده' : '') + '.';
   $('tbl').style.display = list.length ? '' : 'none';
 }
@@ -133,13 +135,13 @@ function details(id) {
       ${ent ? '' : f('عنوان الإقامة', esc(c.addr)) + f('عنوان البطاقة', esc(c.nidAddr))}
       ${f('الزون', esc(c.zone))}${f('المقر', esc(c.hub))}${f('مدير المقر', esc(c.hubMgr))}${f('الترشيح', esc(refTxt(c)))}
       ${ent ? '' : f('المسوّق', esc((c.mkName || '—') + (c.shift ? ' (' + c.shift + ')' : '')))}${ent ? '' : f('بونص المندوب', c.bonus ? 'نعم — ' + fmt(c.bonusAmt) + ' ج' : 'لا')}
-      ${f('الساعات اليومية', esc(c.hours))}${f('تاريخ المحاضرة', dFull(c.lec))}${c.stage === 'att' ? f('المحاضرة الجاية', dFull(c.attDate)) : ''}${+c.miss ? f('أيام الغياب', c.miss + ' من ' + RC.B.maxMiss) : ''}
+      ${f('الساعات اليومية', esc(c.hours))}${f('تاريخ المحاضرة', dFull(c.lec))}${c.stage === 'att' ? f('المحاضرة الجاية', dFull(c.attDate)) : ''}${+c.miss ? f('أيام الغياب', c.miss + ' من ' + RC.B.maxMiss) : ''}${Array.isArray(c.misses) && c.misses.length ? f('أسباب الغياب', c.misses.map(x => esc(dShow(x.d) + ': ' + x.r)).join('<br>')) : ''}${+c.hoMiss ? f('مستلمش', c.hoMiss + ' مرة — آخر سبب: ' + esc(c.hoWhy || '')) : ''}
       ${c.hoAt ? f('ميعاد التسليم', hoShow(c.hoAt)) : ''}${c.items && c.stage !== 'att' && c.stage !== 'ps1' ? f('المرفقات', esc(c.items.join('، '))) : ''}${c.linkedId ? f('إيدي طلبات', '<span dir="ltr">' + esc(c.linkedId) + '</span>') : ''}
       ${ent ? '' : f('ملاحظات', esc(c.notes))}${f('اتسجل', dFull(c.createdOn) + (c.createdBy ? ' — ' + esc(c.createdBy) : ''))}</div>
     ${ent ? '' : `<div class="sec-h" style="margin-top:14px"><h3><span class="bar"></span>اللي حصل خطوة بخطوة</h3></div>
     <ol class="rc-tl">${(c.log || []).map(l => `<li><div>${esc(l.t)}<span>${esc(l.by || '')} · ${new Date(l.at).toLocaleString('ar-EG', { day: 'numeric', month: 'numeric', hour: 'numeric', minute: '2-digit' })}</span></div></li>`).join('')}</ol>
     <div class="field" style="margin-top:10px;display:flex;gap:6px"><input id="dNote" class="rc-in" placeholder="اكتب ملاحظة على المرشح (مكالمة، ميعاد ...)" maxlength="300"><button class="btn btn-ghost btn-sm" id="dNoteBtn"><i class="fas fa-plus"></i></button></div>`}
-    <div class="modal-actions"><div class="rc-acts" style="margin-left:auto">${ent ? '' : RC.acts(c)}</div><button class="btn btn-ghost" data-x>قفل</button></div>`, true);
+    <div class="modal-actions"><div class="rc-acts" style="margin-left:auto">${ent && !c.myHo ? '' : RC.acts(c)}</div><button class="btn btn-ghost" data-x>قفل</button></div>`, true);
   m.querySelectorAll('.rc-a').forEach(b => b.addEventListener('click', () => setTimeout(() => m.remove(), 50)));
   const nb = m.querySelector('#dNoteBtn');
   if (nb) nb.onclick = () => busy(nb, async () => { const v = m.querySelector('#dNote').value.trim(); if (!v) return; await api('POST', '/api/rc/act', { id, act: 'note', note: v }); toast('الملاحظة اتسجلت'); m.remove(); await load(); details(id); }).catch(() => {});

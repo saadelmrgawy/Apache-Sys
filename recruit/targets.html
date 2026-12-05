@@ -50,8 +50,8 @@ window.APP_NAV_ITEMS=[['home.html','fa-house','الرئيسية'],['cands.html',
     <div class="card" style="padding:12px">
       <div class="sec-h"><h3><span class="bar"></span><span id="tTitle"></span></h3><small class="rc-pill" id="tSum"></small></div>
       <div class="rc-bar" style="margin-bottom:10px"><input type="search" id="fQ" class="grow" placeholder="بحث بالاسم..."></div>
-      <div class="tbl-wrap"><table class="t" id="tbl"><thead><tr><th>الاسم</th><th id="thx">تفاصيل</th><th>تارجت التعيينات</th></tr></thead><tbody></tbody></table></div>
-      <div class="rc-note"><i class="fas fa-circle-info"></i>التارجت = <b>عدد التعيينات</b> المطلوبة في الشهر (المندوب بيتحسب «اتعيّن» لما مسؤول التواصل يأكد إنه استلم المرفقات). سيب الخانة فاضية لو مفيش تارجت. ومتنساش تدوس «حفظ».</div>
+      <div class="tbl-wrap"><table class="t" id="tbl"><thead><tr><th>الاسم</th><th id="thx">تفاصيل</th><th>تارجت التعيينات</th><th>أوردرات مطلوبة من كل تعيين</th></tr></thead><tbody></tbody></table></div>
+      <div class="rc-note"><i class="fas fa-circle-info"></i>التارجت = <b>عدد التعيينات</b> المطلوبة في الشهر + <b>عدد الأوردرات</b> اللي لازم كل تعيين يحققها بعد ما يتعيّن (بتتحسب من السحبة من يوم التعيين بعد ربطه بالإيدي). المندوب بيتحسب «اتعيّن» بعد مكالمة تأكيد 2. سيب الخانة فاضية لو مفيش تارجت. ومتنساش تدوس «حفظ».</div>
     </div>
     <div class="card empty" id="loading" style="padding:20px;text-align:center"><i class="fas fa-spinner fa-spin"></i> جاري التحميل...</div>
 
@@ -61,10 +61,11 @@ window.APP_NAV_ITEMS=[['home.html','fa-house','الرئيسية'],['cands.html',
 <script src="../auth.js"></script>
 <script src="../chat.js" defer></script>
 <script src="./rc.js"></script>
+<script src="./rc-cycle.js?v=48"></script>
 <script>
 
 const { $, esc, api, toast, modal, busy } = RC;
-let TAB = 'mk', VAL = {}, DIRTY = false;
+let TAB = 'mk', VAL = {}, OVAL = {}, DIRTY = false;
 const LBL = { mk: 'المسوقين', supervisor: 'المشرفين', office: 'المكاتب 4PL', areaManager: 'مديرين المقرات' };
 const key = (t, n) => t + '|' + RC.nkey(n);
 function ents(t) {
@@ -82,36 +83,39 @@ function draw() {
   $('thx').textContent = TAB === 'mk' ? 'الوردية' : TAB === 'areaManager' ? 'المقرات' : 'الزونات';
   $('tSum').textContent = 'الإجمالي: ' + ents(TAB).reduce((s, e) => s + (+VAL[key(TAB, e.name)] || 0), 0) + ' تعيين';
   $('tbl').querySelector('tbody').innerHTML = list.map(e => `<tr><td class="nm" data-l="الاسم"><b>${esc(e.name)}</b></td><td data-l="تفاصيل"><span class="rc-sub">${esc(e.x || '—')}</span></td>
-    <td data-l="التارجت"><input type="number" min="0" step="1" class="rc-in rc-tgt" data-n="${esc(e.name)}" value="${VAL[key(TAB, e.name)] || ''}" placeholder="—"></td></tr>`).join('') || '<tr><td colspan="3">مفيش أسماء متسجلة هنا</td></tr>';
+    <td data-l="التارجت"><input type="number" min="0" step="1" class="rc-in rc-tgt" data-n="${esc(e.name)}" value="${VAL[key(TAB, e.name)] || ''}" placeholder="—"></td>
+    <td data-l="أوردرات/تعيين"><input type="number" min="0" step="1" class="rc-in rc-tgt" data-o="1" data-n="${esc(e.name)}" value="${OVAL[key(TAB, e.name)] || ''}" placeholder="—"></td></tr>`).join('') || '<tr><td colspan="4">مفيش أسماء متسجلة هنا</td></tr>';
 }
-$('tbl').addEventListener('input', e => { const i = e.target.closest('input[data-n]'); if (!i) return; VAL[key(TAB, i.dataset.n)] = i.value; DIRTY = true; $('tSum').textContent = 'الإجمالي: ' + ents(TAB).reduce((s, x) => s + (+VAL[key(TAB, x.name)] || 0), 0) + ' تعيين'; });
+$('tbl').addEventListener('input', e => { const i = e.target.closest('input[data-n]'); if (!i) return; if (i.dataset.o) { OVAL[key(TAB, i.dataset.n)] = i.value; DIRTY = true; return; } VAL[key(TAB, i.dataset.n)] = i.value; DIRTY = true; $('tSum').textContent = 'الإجمالي: ' + ents(TAB).reduce((s, x) => s + (+VAL[key(TAB, x.name)] || 0), 0) + ' تعيين'; });
 $('tabs').addEventListener('click', e => { const x = e.target.closest('.tab'); if (x) { TAB = x.dataset.t; draw(); } });
 $('fQ').addEventListener('input', draw);
 async function loadMonth() {
   const r = await api('GET', '/api/rc/targets', { month: $('fMonth').value });
-  VAL = {}; r.rows.forEach(t => VAL[key(t.type, t.name)] = t.hires); DIRTY = false; draw();
+  VAL = {}; OVAL = {}; r.rows.forEach(t => { VAL[key(t.type, t.name)] = t.hires || ''; OVAL[key(t.type, t.name)] = t.orders || ''; }); DIRTY = false; draw();
 }
 $('fMonth').addEventListener('change', async () => { if (DIRTY && !confirm('فيه تعديلات متحفظتش — تكمّل من غير حفظ؟')) return; await loadMonth(); });
-function rowsOut() { const out = []; ['mk', 'supervisor', 'office', 'areaManager'].forEach(t => ents(t).forEach(e => { const v = VAL[key(t, e.name)]; if (String(v || '').trim() !== '') out.push({ type: t, name: e.name, hires: v }); })); return out; }
+function rowsOut() { const out = []; ['mk', 'supervisor', 'office', 'areaManager'].forEach(t => ents(t).forEach(e => { const v = VAL[key(t, e.name)], o = OVAL[key(t, e.name)]; if (String(v || '').trim() !== '' || String(o || '').trim() !== '') out.push({ type: t, name: e.name, hires: v || '', orders: o || '' }); })); return out; }
 function saveAll() { busy($('saveBtn'), async () => { const r = await api('POST', '/api/rc/targets', { month: $('fMonth').value, rows: rowsOut() }); DIRTY = false; toast('اتحفظ تارجت ' + r.n + ' جهة ✅'); await loadMonth(); }).catch(() => {}); }
 async function copyLast() {
   const m = $('fMonth').value, d = new Date(m + '-15T12:00:00Z'); d.setUTCMonth(d.getUTCMonth() - 1);
   const pm = d.toISOString().slice(0, 7), r = await api('GET', '/api/rc/targets', { month: pm });
   if (!r.rows.length) return toast('مفيش تارجت في ' + RC.monthName(pm), 'error');
-  r.rows.forEach(t => VAL[key(t.type, t.name)] = t.hires); DIRTY = true; draw(); toast('اتنسخ ' + r.rows.length + ' — راجع ودوس حفظ');
+  r.rows.forEach(t => { VAL[key(t.type, t.name)] = t.hires || ''; OVAL[key(t.type, t.name)] = t.orders || ''; }); DIRTY = true; draw(); toast('اتنسخ ' + r.rows.length + ' — راجع ودوس حفظ');
 }
 function paste() {
-  const m = modal(`<h4><i class="fas fa-paste" style="color:var(--apache-yellow)"></i> لصق جدول — ${LBL[TAB]}</h4><p class="rc-hint">انسخ عمودين من إكسيل: <b>الاسم</b> و<b>التارجت</b> والصقهم هنا.</p>
+  const m = modal(`<h4><i class="fas fa-paste" style="color:var(--apache-yellow)"></i> لصق جدول — ${LBL[TAB]}</h4><p class="rc-hint">انسخ من إكسيل: <b>الاسم</b> و<b>التارجت</b> (وعمود تالت اختياري: <b>الأوردرات المطلوبة من كل تعيين</b>) والصقهم هنا.</p>
     <textarea id="pT" class="rc-in" rows="8" dir="rtl"></textarea><div class="modal-actions"><button class="btn btn-ghost" data-x>إلغاء</button><button class="btn btn-primary" id="pGo">طبّق</button></div>`);
   m.querySelector('#pGo').onclick = () => {
     const names = ents(TAB); let ok = 0, bad = [];
-    m.querySelector('#pT').value.split(/\r?\n/).forEach(l => { const p = l.split(/\t|,|;/).map(x => x.trim()).filter(Boolean); if (p.length < 2) return; const v = RC.toEn(p[p.length - 1]).replace(/\D/g, ''), n = p.slice(0, -1).join(' ');
-      const hit = names.find(e => RC.nkey(e.name) === RC.nkey(n)); if (hit && v !== '') { VAL[key(TAB, hit.name)] = v; ok++; } else bad.push(n); });
+    m.querySelector('#pT').value.split(/\r?\n/).forEach(l => { const p = l.split(/\t|,|;/).map(x => x.trim()).filter(Boolean); if (p.length < 2) return; const num = x => /^[\d٠-٩]+$/.test(x);
+      let o = ''; if (p.length >= 3 && num(p[p.length - 1]) && num(p[p.length - 2])) o = RC.toEn(p.pop()).replace(/\D/g, '');
+      const v = RC.toEn(p[p.length - 1]).replace(/\D/g, ''), n = p.slice(0, -1).join(' ');
+      const hit = names.find(e => RC.nkey(e.name) === RC.nkey(n)); if (hit && v !== '') { VAL[key(TAB, hit.name)] = v; if (o !== '') OVAL[key(TAB, hit.name)] = o; ok++; } else bad.push(n); });
     m.remove(); DIRTY = true; draw(); toast(`اتطبّق ${ok}` + (bad.length ? ` — مش لاقي: ${bad.slice(0, 5).join('، ')}` : ''), bad.length ? 'error' : 'success');
   };
 }
 function exportX() {
-  RC.exportXL('تارجت الاستقطاب ' + $('fMonth').value, ['mk', 'supervisor', 'office', 'areaManager'].map(t => ({ name: LBL[t], rows: [['الاسم', 'تفاصيل', 'تارجت التعيينات']].concat(ents(t).map(e => [e.name, e.x, +VAL[key(t, e.name)] || ''])) }))).catch(e => toast(e.message, 'error'));
+  RC.exportXL('تارجت الاستقطاب ' + $('fMonth').value, ['mk', 'supervisor', 'office', 'areaManager'].map(t => ({ name: LBL[t], rows: [['الاسم', 'تفاصيل', 'تارجت التعيينات', 'أوردرات مطلوبة من كل تعيين']].concat(ents(t).map(e => [e.name, e.x, +VAL[key(t, e.name)] || '', +OVAL[key(t, e.name)] || ''])) }))).catch(e => toast(e.message, 'error'));
 }
 (async () => {
   const me = await RC.boot('admin mgr cv'); if (!me) return;

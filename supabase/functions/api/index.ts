@@ -430,7 +430,7 @@ function chFields(x, y) {
 var OP_LBL = { 'POST /api/report/finish': 'رفع سحبة', 'POST /api/report/rebuild': 'إعادة حساب السحبة', 'POST /api/report/delete': 'مسح أيام من السحبة', 'POST /api/mt/fix': 'تصحيح التارجت',
   'POST /api/ops/moves': 'العهدة: حركة تسليم/استلام', 'POST /api/ops/items': 'المخزن: تعديل الأصناف', 'POST /api/ops/wallet': 'المحافظ الإلكترونية', 'POST /api/ops/wallet-del': 'المحافظ الإلكترونية: مسح سحبة يوم', 'POST /api/org/rename': 'تغيير اسم جهة',
   'POST /api/rc/add': 'الاستقطاب: إضافة مرشح', 'POST /api/rc/edit': 'الاستقطاب: تعديل مرشح', 'POST /api/rc/act': 'الاستقطاب: تحريك مرشح', 'POST /api/rc/staff': 'الاستقطاب: السجلات',
-  'POST /api/rc/settings': 'الاستقطاب: الإعدادات', 'POST /api/rc/targets': 'الاستقطاب: التارجت', 'POST /api/rc/link': 'ربط مستجد بإيدي طلبات', 'POST /api/restore': 'استعادة نسخة احتياطية',
+  'POST /api/rc/settings': 'الاستقطاب: الإعدادات', 'POST /api/rc/targets': 'الاستقطاب: التارجت', 'POST /api/rc/link': 'ربط مستجد بإيدي طلبات', 'POST /api/rc/link2': 'الاستقطاب: ربط المتعيّن بإيدي طلبات', 'POST /api/restore': 'استعادة نسخة احتياطية',
   'GET /api/backup': 'تنزيل نسخة احتياطية', 'POST /api/team/photo': 'فريق العمل: الصورة الشخصية', 'POST /api/team/info': 'فريق العمل: البروفايل' };
 var OP_SKIP = { 'POST /api/batch': 1, 'POST /api/login-salt': 1, 'POST /api/login': 1, 'POST /api/logout': 1, 'POST /api/init': 1, 'POST /api/migrate': 1, 'POST /api/account': 1, 'POST /api/admin/reset': 1,
   'POST /api/report/put': 1, 'POST /api/rc/del': 1, 'POST /api/chat/sysreport': 1, 'POST /api/reset-password': 1, 'POST /api/users': 1, 'POST /api/users/bulk': 1 };
@@ -500,7 +500,7 @@ async function teamRoute(me, key, d) {
 }
 
 var RESET_WORD = 'امسح كل حاجة';
-var SERVER_VER = 47;   // v47.1 (بصمة الموبايل بتتسجل في الحضور لوحدها)   // v45.2   // الصفحات بتتأكد إن السيرفر متحدّث قبل العمليات المهمة
+var SERVER_VER = 48;   // v48: دورة الترشيح (سبب الغياب + استلام المشرف + ربط الإيدي من الترشيح) + أوردرات التعيينات   // v47.1 (بصمة الموبايل بتتسجل في الحضور لوحدها)   // v45.2   // الصفحات بتتأكد إن السيرفر متحدّث قبل العمليات المهمة
 async function systemReset(me, d) {
   var nw = function (s) { return String(s || '').replace(/[ةه]/g, 'ه').replace(/[أإآ]/g, 'ا').replace(/\s+/g, ' ').trim(); };   // «حاجه» = «حاجة»
   if (nw(d.confirm) !== nw(RESET_WORD)) fail('اكتب «' + RESET_WORD + '» عشان تأكد');
@@ -666,7 +666,7 @@ function customAllow(me, key, path) {
 var CUSTOM_BASIC = { 'POST /api/batch': 1, 'GET /api/me': 1, 'GET /api/account': 1, 'POST /api/account': 1, 'GET /api/ops/data': 1, 'GET /api/version': 1, 'GET /api/vers': 1 };
 // المشاهد: مسموح له بمسارات محددة بس (أي حاجة تانية مرفوضة من السيرفر حتى لو حد عدّل الصفحة)
 var VIEWER_ROUTES = { 'POST /api/batch': 1, 'GET /api/me': 1, 'GET /api/account': 1, 'POST /api/account': 1, 'GET /api/mt/view': 1, 'GET /api/mt/riders': 1, 'GET /api/ops/data': 1,
-  'GET /api/rc/boot': 1, 'GET /api/rc/perf': 1, 'GET /api/rc/list': 1, 'GET /api/hrperf': 1 };   // v41: المتابعة بتشوف أداءها في صفحتها   // v38: المشرف والمكتب ومدير المقر بيشوفوا تعييناتهم في الاستقطاب
+  'GET /api/rc/boot': 1, 'GET /api/rc/perf': 1, 'GET /api/rc/list': 1, 'GET /api/hrperf': 1, 'GET /api/ops/follow': 1, 'POST /api/rc/act': 1 };   // v48: المشرف/المكتب الماسك الزون بيأكد استلام المرشح   // v48: قوائم المتابعة لمسؤولة الأداء   // v41: المتابعة بتشوف أداءها في صفحتها   // v38: المشرف والمكتب ومدير المقر بيشوفوا تعييناتهم في الاستقطاب
 var EMP_ROUTES = { 'POST /api/batch': 1, 'GET /api/me': 1, 'GET /api/version': 1, 'GET /api/hrperf': 1 };   // v40: حساب الموظف
 var RC_BASIC = { 'POST /api/batch': 1, 'GET /api/me': 1, 'GET /api/account': 1, 'POST /api/account': 1, 'GET /api/version': 1, 'GET /api/hrperf': 1 };
 
@@ -762,6 +762,7 @@ async function route(req, meIn) {
 
   // ---- v34: الحجوزات والعهدة والمخزن والمحافظ (المشاهد بيشوف مناديب جهته بس) ----
   if (key === 'GET /api/ops/data') return opsData(me, data);
+  if (key === 'GET /api/ops/follow') return opsFollow(me, data);   // v48
   if (key === 'POST /api/ops/moves') { requireEditor(me); return opsMoves(me, data); }
   if (key === 'POST /api/ops/items') { requireEditor(me); return opsItems(data); }
   if (key === 'POST /api/ops/wallet') { requireEditor(me); return opsWallet(me, data); }
@@ -2484,6 +2485,62 @@ async function opsData(me, d) {
   return out;
 }
 
+/* ---------- v48: «محتاجين متابعة» من السحبة — لمسؤولة الأداء (وكل اللي بيشوف السحبة) ----------
+   نفس قوايم صفحة السحبة: أول أسبوع شغل / أقل من 10 أوردر في اليوم / أقل من 6 ساعات في اليوم
+   مسؤول الأداء والتشغيل = الشركة كلها ، تيم المتابعة = مناديب زوناته بس */
+var FOLLOW_ORD = 10, FOLLOW_HRS = 6;
+function followAllowed(me) {
+  if (me.role === 'admin' || me.role === 'user') return true;
+  if (me.role === 'custom') return permCan(me, 'shifts', 'v') || permCan(me, 'performance', 'v');
+  if (me.role === 'viewer') return ['perf', 'ops', 'followup'].indexOf(me.scopeType) >= 0;
+  return false;
+}
+async function opsFollow(me, d) {
+  if (!followAllowed(me)) fail('القوائم دي لمسؤولة الأداء والإدارة بس');
+  if (me.role !== 'admin' && userSystems(me).indexOf('ops') < 0) fail('حسابك مش مفتوحله نظام «إدارة تشغيل طلبات» — اطلب من مدير النظام');
+  var dates = ((MEM.ridx && MEM.ridx.val.dates) || []).map(function (x) { return x.date; }).sort();
+  var out = { dates: dates, ordMin: FOLLOW_ORD, hrsMin: FOLLOW_HRS, nw: [], ord: [], hrs: [] };
+  if (!dates.length) return out;
+  var first = dates[0], last = dates[dates.length - 1];
+  var to = realDate(String(d.to || '')) ? String(d.to) : last, from = realDate(String(d.from || '')) ? String(d.from) : to;
+  if (from > to) { var t0 = from; from = to; to = t0; }
+  out.from = from; out.to = to;
+  var fn = opsScopeFn(me);
+  var all = colRead('couriers') || []; if (!Array.isArray(all)) all = [];
+  var CS = {}; all.forEach(function (c) { if (c && c.id != null) CS[String(c.id).trim()] = c; });
+  var rcl = colRead('reportCouriers') || []; if (!Array.isArray(rcl)) rcl = [];
+  var RC = {}; rcl.forEach(function (c) { if (c && c.id != null) RC[String(c.id).trim()] = c; });
+  var agg = await S.db`select id, sum(greatest(coalesce(worked, 0), 0))::float8 as w, sum(greatest(coalesce(orders_done, 0), 0))::float8 as o,
+    count(distinct date) filter (where worked > 0)::int as d from apache.report where date >= ${from}::date and date <= ${to}::date group by id`;
+  var dAdd = function (s, n) { var x = new Date(s + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
+  var dBetween = function (a, b) { return Math.round((new Date(b + 'T12:00:00Z') - new Date(a + 'T12:00:00Z')) / 86400000); };
+  var startOf = function (id) {
+    var r = RC[id] || {}, c = CS[id] || {}, w = parseFloat(r.weeks);
+    if (isFinite(w) && w >= 0 && realDate(String(r.lastDate || ''))) return dAdd(r.lastDate, -Math.round(w * 7));
+    var cd = String(c.contractDate || '').slice(0, 10); if (realDate(cd)) return cd;
+    if (r.firstDate && r.firstDate > first) return String(r.firstDate);
+    return '';
+  };
+  var r1 = function (v) { return Math.round(v * 10) / 10; };
+  agg.forEach(function (a) {
+    var id = String(a.id).trim(), w = Number(a.w) || 0, o = Number(a.o) || 0, n = Number(a.d) || 0;
+    if (!(w > 0 && n > 0)) return;
+    var c = CS[id], r = RC[id] || {};
+    if (fn && !(c && fn(c))) return;
+    var st = startOf(id), age = st ? dBetween(st, to) : -1;
+    var x = { id: id, name: String((c && c.name) || r.name || ''), phone: String((c && c.phone) || r.phone || ''), hub: String((c && c.hub) || r.hub || ''),
+      sup: String((c && (c.supervisor || c.office)) || r.supervisor || ''), zone: String((c && c.zone) || r.zone || ''), reg: !!c,
+      start: st, days: n, worked: r1(w), orders: Math.round(o), hpd: r1(w / n), opd: r1(o / n) };
+    if (st && age >= 0 && age < 7) out.nw.push(Object.assign({ age: age }, x));
+    if (o / n < FOLLOW_ORD) out.ord.push(x);
+    if (w / n < FOLLOW_HRS) out.hrs.push(x);
+  });
+  out.nw.sort(function (a, b) { return a.age - b.age; });
+  out.ord.sort(function (a, b) { return a.opd - b.opd; });
+  out.hrs.sort(function (a, b) { return a.hpd - b.hpd; });
+  return out;
+}
+
 /* ---------- v35: تسجيل حركات العهدة على السيرفر (ذرّي) ----------
    كل الكتابة بتتعمل جوه transaction مقفولة، فلو اتنين سجّلوا في نفس اللحظة محدش بيمسح حركة التاني.
    والسيرفر نفسه بيتأكد إن مفيش مكان (المخزن / مشرف / مندوب) رصيده يبقى بالسالب بسبب الحركة. */
@@ -3571,7 +3628,7 @@ var RC_SUB_OF = { mgr: 'rcMgr', mk: 'rcMk', prep: 'rcPrep', comm: 'rcComm' };
 var RC_SUB_LBL = { rcMgr: 'مسؤول التسويق', rcMk: 'مسوّق', rcPrep: 'مسؤول التحضير', rcComm: 'مسؤول التواصل' };
 var RC_STAFF_T = { mk: 'مسوّق', prep: 'مسؤول تحضير', comm: 'مسؤول تواصل', mgr: 'مسؤول تسويق' };
 var RC_REF_LBL = { mk: 'المسوّق', supervisor: 'مشرف', office: 'مكتب 4PL', areaManager: 'مدير مقر' };
-var RC_STAGE_LBL = { att: 'مرحلة الحضور', ps1: 'بري سكريننج (الحضور)', ho: 'التسليمات', ps2: 'بري سكريننج (الاستلام)', done: 'اتعيّن — مستني ID', linked: 'اتعيّن واتربط بإيدي', frz: 'الفريز' };
+var RC_STAGE_LBL = { att: 'مرحلة الحضور', ps1: 'مكالمة تأكيد 1', ho: 'الاستلام (عند المشرف)', ps2: 'مكالمة تأكيد 2', done: 'مرحلة التعيين — مستني ربط ID', linked: 'اتعيّن واتربط بإيدي', frz: 'الفريز' };
 var RC_STAGES = Object.keys(RC_STAGE_LBL);
 var RC_ITEMS = ['البوتش', 'التيشيرت', 'الجاكيت', 'الخوذة'];
 var RC_MAX_MISS = 4;
@@ -3637,7 +3694,11 @@ function rcWho(me) {
     if (r !== 'mgr' && !st) return { r: null, why: 'حسابك مش مربوط باسم في سجلات الاستقطاب (ممكن الاسم اتمسح) — كلّم المدير' };
     return { r: r, staff: st, name: st ? st.name : me.scopeName };
   }
-  if (me.role === 'viewer' && RC_ENT[me.scopeType] && me.scopeName && me.scopeName !== ALL_SCOPE) return { r: 'ent', type: me.scopeType, names: splitScope(me.scopeName), name: me.scopeName };
+  if (me.role === 'viewer' && RC_ENT[me.scopeType] && me.scopeName && me.scopeName !== ALL_SCOPE) {
+    var en = splitScope(me.scopeName), ez = [];
+    if (me.scopeType === 'supervisor' || me.scopeType === 'office') orgUnits().forEach(function (u) { if (u.type === me.scopeType && en.some(function (n) { return nkey(n, me.scopeType) === nkey(u.name, me.scopeType); })) splitList(u.zones).forEach(function (z) { ez.push(nkey(z, 'zone')); }); });
+    return { r: 'ent', type: me.scopeType, names: en, name: me.scopeName, zones: ez };   // v48: zones = الزونات اللي ماسكها (عشان يأكد الاستلام)
+  }
   // v41: محرر النظام = زي مسؤول التسويق في كل حاجة (من غير حسابات الاستقطاب، دي للمدير)
   if (me.role === 'user') return { r: 'mgr', ed: 1, name: me.fullName || me.username, lbl: 'محرر النظام' };
   // v41: مخصص: المرشحين (rcCand) / الأداء والتارجت (rcPerf) / السجلات والإعدادات (rcCfg)
@@ -3671,6 +3732,20 @@ function rcPrepFor(ctx, hub) {
   var names = ctx.staff.filter(function (x) { return x.type === 'prep' && splitList(x.hubs).some(function (h) { return nkey(h, 'hub') === hk; }); }).map(function (x) { return x.name; });
   return names.length ? rcUsersOf(ctx, 'prep', names) : [];
 }
+// v48: المشرف (أو المكتب) الماسك زون المرشح — هو اللي بيأكد الاستلام
+function rcZoneUnits(units, zone) {
+  var zk = nkey(zone, 'zone');
+  return (units || []).filter(function (u) { return isPlain(u) && (u.type === 'supervisor' || u.type === 'office') && splitList(u.zones).some(function (z) { return nkey(z, 'zone') === zk; }); })
+    .map(function (u) { return { type: u.type, name: String(u.name || '').trim() }; });
+}
+function rcHoUsers(ctx, c) {
+  var us = rcZoneUnits(ctx.units, c.zone); if (!us.length) return [];
+  return ctx.users.filter(function (u) { return u.role === 'viewer' && (u.scopeType === 'supervisor' || u.scopeType === 'office') && splitScope(u.scopeName).some(function (n) { return us.some(function (x) { return x.type === u.scopeType && nkey(x.name, x.type) === nkey(n, x.type); }); }); })
+    .map(function (u) { return Number(u.id); });
+}
+function rcHoTo(ctx, c) { var s = rcHoUsers(ctx, c); if (s.length) return s; var p = rcPrepFor(ctx, c.hub); return p.length ? p : rcMgrs(ctx); }
+function rcHoNames(ctx, c) { return rcZoneUnits(ctx.units, c.zone).map(function (x) { return (x.type === 'office' ? 'مكتب ' : '') + x.name; }).join('، '); }
+function rcZoneOf(W, c) { return W.r === 'ent' && Array.isArray(W.zones) && W.zones.indexOf(nkey(c.zone, 'zone')) >= 0; }
 function rcMgrs(ctx) {
   var m = rcUsersOf(ctx, 'mgr');
   return m.length ? m : ctx.users.filter(function (u) { return u.role === 'admin'; }).map(function (u) { return Number(u.id); });
@@ -3724,11 +3799,12 @@ function rcCanSee(W, c) {
   if (W.r === 'admin' || W.r === 'mgr' || W.r === 'comm' || W.r === 'cv') return true;
   if (W.r === 'mk') return String(c.mkId) === String(W.staff.id);
   if (W.r === 'prep') { var hk = nkey(c.hub, 'hub'); return splitList(W.staff.hubs).some(function (h) { return nkey(h, 'hub') === hk; }); }
-  if (W.r === 'ent') return c.refType === W.type && W.names.some(function (n) { return nkey(n, W.type) === nkey(c.refName, W.type); });
+  if (W.r === 'ent') return (c.refType === W.type && W.names.some(function (n) { return nkey(n, W.type) === nkey(c.refName, W.type); })) || (c.stage === 'ho' && rcZoneOf(W, c));
   return false;
 }
 function rcPublic(W, c) {
   if (W.r !== 'ent') return c;
+  if (c.stage === 'ho' && rcZoneOf(W, c)) return { id: c.id, stage: c.stage, nameAr: c.nameAr, nameEn: c.nameEn, phone: c.phone, zone: c.zone, hub: c.hub, refType: c.refType, refName: c.refName, lec: c.lec, createdOn: c.createdOn, hoAt: c.hoAt, items: c.items, hoMiss: c.hoMiss, myHo: 1 };
   return { id: c.id, stage: c.stage, nameAr: c.nameAr, nameEn: c.nameEn, zone: c.zone, hub: c.hub, refType: c.refType, refName: c.refName, lec: c.lec, createdOn: c.createdOn, doneOn: c.doneOn, linkedId: c.linkedId, miss: c.miss };
 }
 
@@ -3797,11 +3873,11 @@ async function rcDupCheck(c, selfId) {
 }
 
 /* ---------- الرسايل حسب المرحلة ---------- */
-function rcCtx() { return { users: readUsers(), staff: rcStaffList() }; }
+function rcCtx() { return { users: readUsers(), staff: rcStaffList(), units: orgUnits() }; }
 function rcAskAtt(c, late) {
   return '📋 تأكيد حضور المحاضرة' + (late ? ' (متأخر في التأكيد)' : '') + '\n' + rcShort(c) + '\n📅 يوم المحاضرة: ' + c.attDate + (c.miss ? '\n⚠️ غاب قبل كده ' + c.miss + ' ' + (c.miss === 1 ? 'يوم' : 'أيام') + ' — فاضل ' + (RC_MAX_MISS - c.miss) + ' وبعدها يتحول للفريز' : '') + '\nالمندوب حضر المحاضرة؟\n⟦rc:' + c.id + ':att⟧';
 }
-function rcAskHo(c) { return '📦 تسليم مرفقات العمل النهارده\n' + rcShort(c) + '\n🕒 الميعاد: ' + rcHoTxt(c.hoAt) + '\n🧰 ' + (c.items || RC_ITEMS).join(' — ') + '\nلما المندوب يستلم دوس «استلم»\n⟦rc:' + c.id + ':ho⟧'; }
+function rcAskHo(c) { return '📦 استلام مندوب جديد في زونك النهارده\n' + rcShort(c) + '\n🕒 الميعاد: ' + rcHoTxt(c.hoAt) + '\n🧰 ' + (c.items || RC_ITEMS).join(' — ') + (c.hoMiss ? '\n⚠️ مستلمش قبل كده ' + c.hoMiss + ' مرة' : '') + '\nالمندوب استلم؟ دوس «استلم» أو «مستلمش» واكتب السبب\n⟦rc:' + c.id + ':ho⟧'; }
 function rcHoTxt(v) { var m = /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})/.exec(String(v || '')); if (!m) return String(v || '—'); var h = +m[2], ap = h < 12 ? 'ص' : 'م'; h = h % 12 || 12; return m[1] + ' الساعة ' + h + ':' + m[3] + ' ' + ap; }
 
 /* ---------- v38: الأوتوميشن المجدول (عام لكل الأنظمة) ----------
@@ -3834,7 +3910,9 @@ async function rcTick() {
     var users = (await tx`select id, role, scope_type, scope_name from apache.users`).map(function (u) { return { id: Number(u.id), role: u.role, scopeType: u.scope_type || '', scopeName: u.scope_name || '' }; });
     var sv = await tx`select value::text as v from apache.kv where name = 'rcStaff'`, staff = [];
     try { staff = sv.length ? (JSON.parse(sv[0].v) || []).filter(isPlain) : []; } catch (e) {}
-    var ctx = { users: users, staff: staff };
+    var ov = await tx`select value::text as v from apache.kv where name = ${ORG_NAME}`, units = [];
+    try { units = ov.length ? (JSON.parse(ov[0].v) || []).filter(isPlain) : []; } catch (e) {}
+    var ctx = { users: users, staff: staff, units: units };
     for (var i = 0; i < rows.length; i++) {
       var c = rcRow(rows[i]), ch = false;
       if (c.stage === 'att' && c.attDate && c.attDate <= today && c.lastAsk !== today) {
@@ -3842,8 +3920,7 @@ async function rcTick() {
         rcPush(out, to, rcAskAtt(c, c.attDate < today)); c.lastAsk = today; ch = true;
       }
       if (c.stage === 'ho' && c.hoAt && String(c.hoAt).slice(0, 10) <= today && c.lastHoAsk !== today) {
-        var to2 = rcPrepFor(ctx, c.hub); if (!to2.length) to2 = rcMgrs(ctx);
-        rcPush(out, to2, rcAskHo(c)); c.lastHoAsk = today; ch = true;
+        rcPush(out, rcHoTo(ctx, c), rcAskHo(c)); c.lastHoAsk = today; ch = true;
       }
       if (ch) { var o = {}; Object.keys(c).forEach(function (k) { if (k !== 'id') o[k] = c[k]; }); await tx`update apache.rc_cand set data = ${JSON.stringify(o)}::text::jsonb where id = ${c.id}`; }
     }
@@ -3897,6 +3974,9 @@ async function rcRoute(me, key, d) {
     return { list: rows.map(rcRow).filter(function (c) { return rcCanSee(W, c); }).map(function (c) { return rcPublic(W, c); }), today: rcToday() };
   }
   if (key === 'GET /api/rc/perf') return rcPerf(W, d);
+  if (W.r === 'ent' && key === 'POST /api/rc/act' && (d.act === 'ho1' || d.act === 'ho0')) return rcAct(me, W, who, ctx, d);   // v48: المشرف الماسك الزون
+  if (key === 'GET /api/rc/unreg') { rcLinkOk(me, W); return rcUnreg(d); }
+  if (key === 'POST /api/rc/link2') { rcLinkOk(me, W); return rcLink(me, d); }
   if (W.r === 'ent') fail('حسابك للعرض بس');
   if (W.r === 'cv' && ['POST /api/rc/staff', 'POST /api/rc/settings', 'POST /api/rc/targets', 'GET /api/rc/targets'].indexOf(key) < 0) fail('صلاحيتك في المرشحين للعرض بس');
 
@@ -3962,23 +4042,26 @@ async function rcAct(me, W, who, ctx, d) {
     if (act === 'att1') {
       c.stage = 'ps1'; c.attOn = today; rcLog(c, who, 'حضر المحاضرة يوم ' + c.attDate);
       await rcPut(c);
-      rcPush(RC_OUT, comm(), '📞 بري سكريننج — مرشح حضر المحاضرة (حسب مسؤول التحضير)\n' + rcShort(c) + '\nكلّمه واتأكد إنه حضر فعلاً، وخد منه ميعاد استلام مرفقات العمل.\n⟦rc:' + c.id + '⟧');
-      return done('اتسجل إنه حضر ✅ — اتحول لمسؤول التواصل يتأكد');
+      rcPush(RC_OUT, comm(), '📞 مكالمة تأكيد 1 — مرشح حضر المحاضرة (حسب مسؤول التحضير)\n' + rcShort(c) + '\nكلّمه واتأكد إنه حضر فعلاً، وسجّل بيانات وميعاد استلامه.\n⟦rc:' + c.id + '⟧');
+      return done('اتسجل إنه حضر ✅ — اتحول لمكالمة تأكيد 1');
     }
-    c.miss = (Number(c.miss) || 0) + 1; rcLog(c, who, 'محضرش محاضرة يوم ' + c.attDate + ' (غياب رقم ' + c.miss + ')');
+    var why = rcT(d.reason, 200); if (!why) fail('اكتب سبب إنه محضرش (مثلاً: مردش — تعبان — ظرف — مش مهتم)');
+    c.miss = (Number(c.miss) || 0) + 1; c.missWhy = why;
+    c.misses = (Array.isArray(c.misses) ? c.misses : []).concat([{ d: c.attDate, r: why }]).slice(-10);
+    rcLog(c, who, 'محضرش محاضرة يوم ' + c.attDate + ' (غياب رقم ' + c.miss + ') — السبب: ' + why);
     if (c.miss >= RC_MAX_MISS) {
       c.stage = 'frz'; c.frzOn = today; rcLog(c, 'السيستم', 'اتحول للفريز بعد ' + RC_MAX_MISS + ' أيام غياب');
       await rcPut(c);
-      rcPush(RC_OUT, rcMgrs(ctx).concat(rcMkUser(ctx, c)), '🧊 مرشح اتحول للفريز (غاب ' + RC_MAX_MISS + ' أيام)\n' + rcShort(c) + '\nالمسوّق: ' + (c.mkName || '—'));
+      rcPush(RC_OUT, rcMgrs(ctx).concat(rcMkUser(ctx, c)), '🧊 مرشح اتحول للفريز (غاب ' + RC_MAX_MISS + ' أيام)\n' + rcShort(c) + '\nالمسوّق: ' + (c.mkName || '—') + '\nأسباب الغياب: ' + c.misses.map(function (x) { return x.r; }).join(' / '));
       return done('غاب ' + RC_MAX_MISS + ' أيام — اتحول للفريز 🧊');
     }
     c.attDate = rcAddDays(c.attDate < today ? today : c.attDate, 1); c.lastAsk = '';
     await rcPut(c);
-    rcPush(RC_OUT, rcMkUser(ctx, c), '⚠️ المرشح ' + rcShort(c) + ' محضرش المحاضرة (غياب ' + c.miss + ' من ' + RC_MAX_MISS + '). كلّمه يحضر يوم ' + c.attDate + '.');
+    rcPush(RC_OUT, rcMkUser(ctx, c), '⚠️ المرشح ' + rcShort(c) + ' محضرش المحاضرة (غياب ' + c.miss + ' من ' + RC_MAX_MISS + ').\n📝 السبب: ' + why + '\nكلّمه يحضر يوم ' + c.attDate + '.');
     return done('اتسجل غياب (' + c.miss + ' من ' + RC_MAX_MISS + ') — هيوصلك تأكيد تاني يوم ' + c.attDate);
   }
   if (act === 'ps1ok') {   // مسؤول التواصل: اتأكد إنه حضر + ميعاد الاستلام
-    if (!commOk) fail('البري سكريننج لمسؤول التواصل');
+    if (!commOk) fail('مكالمات التأكيد لمسؤول التواصل');
     if (c.stage !== 'ps1') already();
     var at = rcT(d.hoAt, 16);
     if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(at) || !rcIsDate(at.slice(0, 10))) fail('اختار تاريخ ووقت التسليم اللي اتفقت عليه مع المندوب');
@@ -3990,14 +4073,17 @@ async function rcAct(me, W, who, ctx, d) {
     rcLog(c, who, 'أكد الحضور بالتليفون — ميعاد التسليم ' + rcHoTxt(at));
     var ask = at.slice(0, 10) <= today; if (ask) c.lastHoAsk = today;
     await rcPut(c);
-    rcPush(RC_OUT, prep(), '📦 تسليم جديد — مسؤول التواصل أكد الحضور\n' + rcCard(c) + '\n\n🕒 ميعاد التسليم: ' + rcHoTxt(at) + '\n🧰 مرفقات العمل: ' + items.join(' — ') + (c.ps1Note ? '\n📝 ' + c.ps1Note : '') + (ask ? '\nلما المندوب يستلم دوس «استلم»\n⟦rc:' + c.id + ':ho⟧' : '\nهيوصلك تذكير يوم التسليم.'));
-    return done('اتحول لقايمة التسليمات 📦 واتبعت لمسؤول التحضير');
+    var hoTo = rcHoTo(ctx, c), hoNm = rcHoNames(ctx, c);
+    rcPush(RC_OUT, hoTo, '📦 مندوب جديد هيستلم في زونك — مسؤول التواصل أكد الحضور\n' + rcCard(c) + '\n\n🕒 ميعاد الاستلام: ' + rcHoTxt(at) + '\n🧰 مرفقات العمل: ' + items.join(' — ') + (c.ps1Note ? '\n📝 ' + c.ps1Note : '') + (ask ? '\nالمندوب استلم؟ دوس «استلم» أو «مستلمش»\n⟦rc:' + c.id + ':ho⟧' : '\nهيوصلك تذكير يوم الاستلام.'));
+    if (!rcHoUsers(ctx, c).length) rcPush(RC_OUT, rcMgrs(ctx), '⚠️ مفيش حساب مشرف ماسك زون «' + c.zone + '»' + (hoNm ? ' (' + hoNm + ')' : '') + ' — رسالة الاستلام راحت لمسؤول التحضير. اعمل حساب للمشرف عشان الرسايل توصله.');
+    return done('اتحول لمرحلة الاستلام 📦 واتبعت للمشرف' + (hoNm ? ' (' + hoNm + ')' : ''));
   }
   if (act === 'ps1no') {   // مسؤول التواصل: طلع محضرش
-    if (!commOk) fail('البري سكريننج لمسؤول التواصل');
+    if (!commOk) fail('مكالمات التأكيد لمسؤول التواصل');
     if (c.stage !== 'ps1') already();
     c.warn = (Number(c.warn) || 0) + 1; c.miss = (Number(c.miss) || 0) + 1;
-    rcLog(c, who, 'كلّمه وطلع محضرش المحاضرة — تحذير لمسؤول التحضير');
+    var pw = rcT(d.reason, 200); if (pw) { c.missWhy = pw; c.misses = (Array.isArray(c.misses) ? c.misses : []).concat([{ d: c.attDate, r: pw }]).slice(-10); }
+    rcLog(c, who, 'كلّمه في مكالمة تأكيد 1 وطلع محضرش المحاضرة' + (pw ? ' — السبب: ' + pw : '') + ' — تحذير لمسؤول التحضير');
     var wtxt = '⚠️ تحذير: انت أكدت إن المرشح حضر المحاضرة، ومسؤول التواصل كلّمه وطلع محضرش.\n' + rcShort(c) + '\nمن فضلك اتأكد بنفسك قبل ما تدوس «حضر».';
     if (c.miss >= RC_MAX_MISS) { c.stage = 'frz'; c.frzOn = today; rcLog(c, 'السيستم', 'اتحول للفريز بعد ' + RC_MAX_MISS + ' أيام غياب'); }
     else { c.stage = 'att'; c.attDate = rcAddDays(today, 1); c.lastAsk = ''; }
@@ -4013,36 +4099,50 @@ async function rcAct(me, W, who, ctx, d) {
     if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(at2) || !rcIsDate(at2.slice(0, 10)) || at2.slice(0, 10) < today) fail('اختار ميعاد تسليم صحيح (النهارده أو بعد كده)');
     c.hoAt = at2; c.lastHoAsk = ''; rcLog(c, who, 'غيّر ميعاد التسليم لـ ' + rcHoTxt(at2));
     await rcPut(c);
-    rcPush(RC_OUT, prep(), '🔁 ميعاد التسليم اتغيّر\n' + rcShort(c) + '\n🕒 الميعاد الجديد: ' + rcHoTxt(at2));
-    return done('الميعاد اتغيّر واتبعت لمسؤول التحضير');
+    rcPush(RC_OUT, rcHoTo(ctx, c), '🔁 ميعاد الاستلام اتغيّر\n' + rcShort(c) + '\n🕒 الميعاد الجديد: ' + rcHoTxt(at2));
+    return done('الميعاد اتغيّر واتبعت للمشرف');
   }
-  if (act === 'ho1') {     // مسؤول التحضير: المندوب استلم
-    if (!prepOk) fail('تأكيد الاستلام لمسؤول التحضير');
+  var hoOk = prepOk || rcZoneOf(W, c);
+  if (act === 'ho1') {     // v48: المشرف الماسك الزون (أو مسؤول التحضير): المندوب استلم
+    if (!hoOk) fail('تأكيد الاستلام للمشرف الماسك الزون');
     if (c.stage !== 'ho') already();
-    c.stage = 'ps2'; c.hoOn = today; rcLog(c, who, 'سلّم المرفقات للمندوب');
+    c.stage = 'ps2'; c.hoOn = today; c.hoBy = W.name || who; rcLog(c, who, 'أكد إن المندوب استلم');
     await rcPut(c);
-    rcPush(RC_OUT, comm(), '📞 بري سكريننج تاني — مسؤول التحضير بيقول المندوب استلم\n' + rcShort(c) + '\n🧰 ' + (c.items || []).join(' — ') + '\nكلّمه واتأكد إنه استلم.\n⟦rc:' + c.id + '⟧');
-    return done('اتسجل إنه استلم ✅ — اتحول لمسؤول التواصل يتأكد');
+    rcPush(RC_OUT, comm(), '📞 مكالمة تأكيد 2 — ' + (W.r === 'ent' ? 'المشرف ' + (W.name || '') : who) + ' بيقول المندوب استلم\n' + rcShort(c) + '\n🧰 ' + (c.items || []).join(' — ') + '\nكلّمه واسأله استلم ولا لأ.\n⟦rc:' + c.id + '⟧');
+    return done('اتسجل إنه استلم ✅ — اتحول لمكالمة تأكيد 2');
+  }
+  if (act === 'ho0') {     // v48: المشرف: مستلمش (بالسبب) — بيفضل في الاستلام ويتسأل تاني بكرة
+    if (!hoOk) fail('تأكيد الاستلام للمشرف الماسك الزون');
+    if (c.stage !== 'ho') already();
+    var hw = rcT(d.reason, 200); if (!hw) fail('اكتب سبب إنه مستلمش (مثلاً: مجاش — مفيش مقاس — اتأخر)');
+    c.hoMiss = (Number(c.hoMiss) || 0) + 1; c.hoWhy = hw;
+    var nd = rcAddDays(String(c.hoAt || today).slice(0, 10) < today ? today : String(c.hoAt).slice(0, 10), 1);
+    c.hoAt = nd + 'T' + (String(c.hoAt || '').slice(11, 16) || '12:00'); c.lastHoAsk = '';
+    rcLog(c, who, 'مستلمش (مرة ' + c.hoMiss + ') — السبب: ' + hw + ' — اتأجل لـ ' + rcHoTxt(c.hoAt));
+    await rcPut(c);
+    rcPush(RC_OUT, comm(), '⚠️ المندوب مستلمش — ' + rcShort(c) + '\n📝 السبب: ' + hw + '\nالميعاد اتأجل لـ ' + rcHoTxt(c.hoAt) + ' — كلّمه واتفق معاه (وغيّر الميعاد لو لزم).\n⟦rc:' + c.id + '⟧');
+    rcPush(RC_OUT, rcMkUser(ctx, c), '⚠️ المرشح ' + rcShort(c) + ' مستلمش مرفقات العمل.\n📝 السبب: ' + hw);
+    return done('اتسجل إنه مستلمش — هيتسأل تاني يوم ' + nd);
   }
   if (act === 'ps2ok') {   // مسؤول التواصل: اتأكد إنه استلم ← اتعيّن ويروح لإدارة طلبات
-    if (!commOk) fail('البري سكريننج لمسؤول التواصل');
+    if (!commOk) fail('مكالمات التأكيد لمسؤول التواصل');
     if (c.stage !== 'ps2') already();
-    c.stage = 'done'; c.doneOn = today; rcLog(c, who, 'أكد الاستلام — اتعيّن ✅ واتحول لإدارة طلبات (مستجدين)');
+    c.stage = 'done'; c.doneOn = today; rcLog(c, who, 'أكد الاستلام في مكالمة تأكيد 2 — اتحول لمرحلة التعيين ✅ (مستني ربط الإيدي)');
     await rcPut(c);
-    rcPush(RC_OUT, rcMgrs(ctx).concat(rcMkUser(ctx, c), prep()), '✅ تعيين جديد: ' + rcShort(c) + '\n🤝 ' + rcRefTxt(c) + '\nاتحول لقايمة «المستجدين» في إدارة طلبات لحد ما ياخد إيدي.');
+    rcPush(RC_OUT, rcMgrs(ctx).concat(rcMkUser(ctx, c), prep()), '✅ تعيين جديد: ' + rcShort(c) + '\n🤝 ' + rcRefTxt(c) + '\nفي مرحلة التعيين — أول ما يظهر في السحبة اربطه بالإيدي من «المرشحين ← التعيين ← ربط».');
     var ops = ctx.users.filter(function (u) { return u.role === 'admin' || u.role === 'user' || (u.role === 'custom' && permCan(u, 'couriers', 'e')); }).map(function (u) { return Number(u.id); });
-    rcPush(RC_OUT, ops, '🆕 مستجد من الاستقطاب: ' + c.nameEn + ' (' + c.nameAr + ')\n📍 ' + c.zone + ' — ' + c.hub + '\nأول ما يظهر في السحبة اربطه بالإيدي بتاعه من «إدارة طلبات ← تنبيهات المناديب ← المستجدين».');
-    return done('اتعيّن ✅ واتحول لإدارة طلبات');
+    rcPush(RC_OUT, ops, '🆕 مستجد من الاستقطاب: ' + c.nameEn + ' (' + c.nameAr + ')\n📍 ' + c.zone + ' — ' + c.hub + '\nأول ما يظهر في السحبة اربطه بالإيدي من «الاستقطاب ← المرشحين ← التعيين» أو من «إدارة طلبات ← تنبيهات المناديب ← المستجدين».');
+    return done('اتحول لمرحلة التعيين ✅ — اربطه بالإيدي أول ما يظهر في السحبة');
   }
   if (act === 'ps2no') {   // مسؤول التواصل: مستلمش
-    if (!commOk) fail('البري سكريننج لمسؤول التواصل');
+    if (!commOk) fail('مكالمات التأكيد لمسؤول التواصل');
     if (c.stage !== 'ps2') already();
     c.stage = 'ho'; c.warn = (Number(c.warn) || 0) + 1; c.lastHoAsk = ''; c.hoAt = today + 'T' + (String(c.hoAt || '').slice(11, 16) || '12:00');
     rcLog(c, who, 'كلّمه وطلع مستلمش — رجع للتسليمات وتحذير لمسؤول التحضير');
     await rcPut(c);
-    rcPush(RC_OUT, prep(), '⚠️ تحذير: انت أكدت إن المندوب استلم، ومسؤول التواصل كلّمه وطلع مستلمش.\n' + rcShort(c) + '\nرجع لقايمة التسليمات — سلّمه واتأكد قبل ما تدوس «استلم».\n⟦rc:' + c.id + ':ho⟧');
-    rcPush(RC_OUT, rcMgrs(ctx), '⚠️ تحذير اتبعت لمسؤول التحضير (مقر ' + c.hub + '): أكد استلام ' + c.nameAr + ' وطلع مستلمش.');
-    return done('رجع لقايمة التسليمات واتبعت تحذير لمسؤول التحضير');
+    rcPush(RC_OUT, rcHoTo(ctx, c), '⚠️ تحذير: اتأكد إن المندوب استلم، ومسؤول التواصل كلّمه وطلع مستلمش.\n' + rcShort(c) + '\nرجع لمرحلة الاستلام — سلّمه واتأكد قبل ما تدوس «استلم».\n⟦rc:' + c.id + ':ho⟧');
+    rcPush(RC_OUT, rcMgrs(ctx), '⚠️ تحذير اتبعت ل' + (c.hoBy ? '«' + c.hoBy + '»' : 'المشرف') + ' (زون ' + c.zone + '): أكد استلام ' + c.nameAr + ' وطلع مستلمش.');
+    return done('رجع لمرحلة الاستلام واتبعت تحذير للمشرف');
   }
   if (act === 'unfrz') {   // رجوع من الفريز بمحاضرة جديدة
     if (!(boss || (W.r === 'mk' && String(c.mkId) === String(W.staff.id)))) fail('الرجوع من الفريز لمسؤول التسويق أو المسوّق بتاعه');
@@ -4062,6 +4162,42 @@ async function rcAct(me, W, who, ctx, d) {
     return done('الملاحظة اتسجلت');
   }
   fail('أمر غير معروف');
+}
+
+/* ---------- v48: الربط من نظام الاستقطاب نفسه (مرحلة التعيين) ---------- */
+function rcLinkOk(me, W) {
+  if (me.role === 'admin' || me.role === 'user') return;
+  if (me.role === 'recruit' && W.r === 'mgr') return;                                         // مسؤول التسويق
+  if (me.role === 'custom' && W.cust && W.cust.rcCand === 'e' && permCan(me, 'couriers', 'e')) return;
+  fail('ربط الإيدي للمدير ومسؤول التسويق (أو حد معاه تعديل المرشحين والمناديب)');
+}
+// الإيديهات اللي ظهرت في السحبة ومالهاش بيانات في إدارة طلبات (ومش مربوطة بمرشح)
+async function rcUnreg(d) {
+  var cs = colRead('couriers'), rc = colRead('reportCouriers'), reg = {}, out = [];
+  (Array.isArray(cs) ? cs : []).forEach(function (k) { if (isPlain(k) && k.id != null) reg[String(k.id).trim()] = 1; });
+  var used = {}; (await S.db`select data->>'linkedId' as l from apache.rc_cand where stage = 'linked'`).forEach(function (r) { if (r.l) used[String(r.l)] = 1; });
+  (Array.isArray(rc) ? rc : []).forEach(function (x) {
+    if (!isPlain(x) || x.id == null) return; var id = String(x.id).trim();
+    if (!id || reg[id] || used[id]) return;
+    out.push({ id: id, name: String(x.name || ''), zone: String(x.zone || ''), vehicle: String(x.vehicle || ''), supervisor: String(x.supervisor || ''), firstDate: String(x.firstDate || ''), lastDate: String(x.lastDate || '') });
+  });
+  if (out.length) {
+    var ids = out.map(function (x) { return x.id; }), om = {};
+    (await S.db`select id, coalesce(sum(orders_done), 0)::float8 as o, count(distinct date) filter (where worked > 0 or orders_done > 0)::int as dd from apache.report where id = any(${ids}::text[]) group by id`).forEach(function (r) { om[String(r.id)] = r; });
+    out.forEach(function (x) { var r = om[x.id]; x.orders = r ? Math.round(r.o) : 0; x.days = r ? r.dd : 0; });
+  }
+  // اقتراح: نفس الاسم بالإنجليزي تقريباً + ظهر بعد ما المرشح خلص مكالمة التأكيد
+  var c = d.id ? await rcGet(d.id) : null;
+  if (c) {
+    var tk = function (v) { return String(v || '').toLowerCase().replace(/[^a-z\u0600-\u06ff ]/g, ' ').split(/\s+/).filter(function (w) { return w.length > 1; }); };
+    var en = tk(c.nameEn), ar = tk(c.nameAr), zk = nkey(c.zone, 'zone');
+    out.forEach(function (x) {
+      var w = tk(x.name), hit = w.filter(function (t) { return en.indexOf(t) >= 0 || ar.indexOf(t) >= 0; }).length;
+      x.score = hit * 3 + (x.zone && nkey(x.zone, 'zone') === zk ? 2 : 0) + (c.doneOn && x.firstDate >= rcAddDays(c.doneOn, -3) ? 2 : 0);
+    });
+    out.sort(function (a, b) { return b.score - a.score || String(b.firstDate).localeCompare(String(a.firstDate)); });
+  } else out.sort(function (a, b) { return String(b.firstDate).localeCompare(String(a.firstDate)); });
+  return { list: out.slice(0, 400), total: out.length };
 }
 
 /* ---------- الربط بإيدي طلبات (من إدارة طلبات) ---------- */
@@ -4162,14 +4298,15 @@ function rcTargetsSave(d) {
   rows.forEach(function (x) {
     if (!isPlain(x)) return;
     var t = String(x.type || ''); if (!RC_TGT_T[t]) fail('نوع غير معروف');
-    var hs = rcT(x.hires); if (hs === '') return;
-    var hires = Number(hs);
+    var hs = rcT(x.hires), os = rcT(x.orders); if (hs === '' && os === '') return;
+    var hires = Number(hs || 0), ords = Number(os || 0);
     if (!(hires >= 0 && hires <= 10000) || Math.round(hires) !== hires) fail('التارجت لازم يبقى رقم صحيح (عدد تعيينات)');
+    if (!(ords >= 0 && ords <= 100000) || Math.round(ords) !== ords) fail('الأوردرات المطلوبة من كل تعيين لازم تبقى رقم صحيح');
     var lst = t === 'mk' ? st.filter(function (s) { return s.type === 'mk'; }) : t === 'supervisor' ? org.sups : t === 'office' ? org.offices : org.ams;
     var hit = rcFindName(lst, x.name, t); if (!hit) fail('«' + rcT(x.name) + '» مش متسجل (' + (t === 'mk' ? 'مسوّق' : RC_REF_LBL[t]) + ')');
     var nm = typeof hit === 'string' ? hit : hit.name, k = t + '|' + nkey(nm);
     if (seen[k]) return; seen[k] = 1;
-    if (hires > 0) out.push({ month: month, type: t, name: nm, hires: hires });
+    if (hires > 0 || ords > 0) out.push({ month: month, type: t, name: nm, hires: hires, orders: ords });   // v48: orders = الأوردرات المطلوبة من كل تعيين
   });
   var all = rcTargetsAll().filter(function (x) { return x.month !== month; }).concat(out);
   writeCollection('rcTargets', all); bump('rcTargets');
@@ -4183,10 +4320,17 @@ async function rcPerf(W, d) {
   var rows = (await S.db`select id, stage, data::text as d from apache.rc_cand where (done_on >= ${a} and done_on < ${b}) or (data->>'createdOn' >= ${a} and data->>'createdOn' < ${b})`).map(rcRow);
   var zb = rcSettings().zoneBonus || {}, zbk = {}; Object.keys(zb).forEach(function (z) { zbk[nkey(z, 'zone')] = Number(zb[z]) || 0; });
   var staff = rcStaffList(), mkBy = {}; staff.forEach(function (s) { if (s.type === 'mk') mkBy[String(s.id)] = s; });
-  var E = {}, ent = function (t, nm) { var k = t + '|' + nkey(nm, t); return E[k] || (E[k] = { type: t, name: nm, target: 0, hires: 0, bonus: 0, added: 0, att: 0, frz: 0, active: 0, zones: {} }); };
+  var E = {}, ent = function (t, nm) { var k = t + '|' + nkey(nm, t); return E[k] || (E[k] = { type: t, name: nm, target: 0, ordTarget: 0, hires: 0, linked: 0, orders: 0, okHires: 0, bonus: 0, added: 0, att: 0, frz: 0, active: 0, zones: {}, people: [] }); };
+  // v48: أوردرات كل متعيّن من يوم تعيينه لحد النهارده (من السحبة)
+  var hiredRows = rows.filter(function (c) { return c.doneOn && c.doneOn >= a && c.doneOn < b && c.linkedId; }), OM = {};
+  if (hiredRows.length) {
+    var hIds = hiredRows.map(function (c) { return String(c.linkedId); }), hDs = hiredRows.map(function (c) { return c.doneOn; });
+    (await S.db`select r.id, coalesce(sum(r.orders_done), 0)::float8 as o, count(distinct r.date) filter (where r.worked > 0 or r.orders_done > 0)::int as dd, max(r.date)::text as l
+      from apache.report r join unnest(${hIds}::text[], ${hDs}::date[]) as h(id, d) on r.id = h.id and r.date >= h.d group by r.id`).forEach(function (r) { OM[String(r.id)] = r; });
+  }
   var past = { att: 0, ps1: 1, ho: 2, ps2: 3, done: 4, linked: 4, frz: -1 };
   staff.forEach(function (s) { if (s.type === 'mk') ent('mk', s.name).shift = s.shift || ''; });
-  rcTargetsAll().forEach(function (t) { if (t.month === month) ent(t.type, t.name).target = Number(t.hires) || 0; });
+  rcTargetsAll().forEach(function (t) { if (t.month === month) { var te = ent(t.type, t.name); te.target = Number(t.hires) || 0; te.ordTarget = Number(t.orders) || 0; } });
   var F = { added: 0, att: 0, ho: 0, hired: 0, frz: 0, active: 0 }, zones = {};
   rows.forEach(function (c) {
     var mk = c.mkId && mkBy[String(c.mkId)] ? mkBy[String(c.mkId)].name : c.mkName;
@@ -4195,7 +4339,10 @@ async function rcPerf(W, d) {
     if (hired) {
       F.hired++;
       var bz = zbk[nkey(c.zone, 'zone')] || 0;
-      if (refE) { refE.hires++; refE.bonus += bz; refE.zones[c.zone] = (refE.zones[c.zone] || 0) + 1; }
+      var om = c.linkedId ? OM[String(c.linkedId)] : null, oo = om ? Math.round(om.o) : 0;
+      if (refE) { refE.hires++; refE.bonus += bz; refE.zones[c.zone] = (refE.zones[c.zone] || 0) + 1;
+        if (c.linkedId) refE.linked++; refE.orders += oo;
+        refE.people.push({ id: c.id, nameAr: c.nameAr, nameEn: c.nameEn, zone: c.zone, hub: c.hub, doneOn: c.doneOn, stage: c.stage, linkedId: c.linkedId || '', orders: oo, days: om ? om.dd : 0, lastDay: om ? om.l : '', mkName: c.mkName || '' }); }
       var zk = c.zone; zones[zk] = zones[zk] || { zone: c.zone, hub: c.hub, hires: 0, bonus: 0 }; zones[zk].hires++; zones[zk].bonus += bz;
     }
     if (created) {
@@ -4208,7 +4355,9 @@ async function rcPerf(W, d) {
       if (me2) { me2.added++; if ((past[c.stage] || 0) >= 1) me2.att++; if (c.stage === 'frz') me2.frz++; if (past[c.stage] >= 0 && past[c.stage] < 4) me2.active++; }
     }
   });
-  var list = Object.keys(E).map(function (k) { var e = E[k]; e.pct = e.target ? e.hires / e.target : null; e.zones = Object.keys(e.zones).map(function (z) { return z + ' (' + e.zones[z] + ')'; }).join('، '); return e; });
+  var list = Object.keys(E).map(function (k) { var e = E[k]; e.pct = e.target ? e.hires / e.target : null;
+    e.people.forEach(function (x) { x.ok = e.ordTarget ? x.orders >= e.ordTarget : null; if (x.ok) e.okHires++; });
+    e.ordReq = e.ordTarget * (e.target || e.hires); e.ordPct = e.ordReq ? e.orders / e.ordReq : null; e.zones = Object.keys(e.zones).map(function (z) { return z + ' (' + e.zones[z] + ')'; }).join('، '); return e; });
   // مين يشوف إيه
   if (W.r === 'ent') list = list.filter(function (e) { return e.type === W.type && W.names.some(function (n) { return nkey(n, W.type) === nkey(e.name, W.type); }); });
   else if (W.r === 'mk') list = list.filter(function (e) { return e.type === 'mk' && nkey(e.name) === nkey(W.staff.name); });

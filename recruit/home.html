@@ -55,6 +55,7 @@ window.APP_NAV_ITEMS=[['home.html','fa-house','الرئيسية'],['cands.html',
 <script src="../auth.js"></script>
 <script src="../chat.js" defer></script>
 <script src="./rc.js"></script>
+<script src="./rc-cycle.js?v=48"></script>
 <script>
 
 const { $, esc, fmt, pct, chip, dShow, hoShow, api } = RC;
@@ -66,21 +67,22 @@ function draw() {
   const att = n(c => c.stage === 'att'), late = n(c => c.stage === 'att' && +c.miss > 0), todayLec = n(c => c.stage === 'att' && c.attDate === today);
   $('kpis').innerHTML = kpi('مرحلة الحضور', att, 'محاضرة النهارده: ' + todayLec, 'att', RC.ST.att.c)
     + kpi('متأخرين', late, `يوم ${n(c => c.stage === 'att' && +c.miss === 1)} · يومين ${n(c => c.stage === 'att' && +c.miss === 2)} · 3 ${n(c => c.stage === 'att' && +c.miss === 3)}`, 'l1', '#f59e0b')
-    + kpi('بري سكريننج', n(c => c.stage === 'ps1' || c.stage === 'ps2'), 'حضور ' + n(c => c.stage === 'ps1') + ' · استلام ' + n(c => c.stage === 'ps2'), 'ps1', RC.ST.ps1.c)
-    + kpi('التسليمات', n(c => c.stage === 'ho'), 'النهارده: ' + n(c => c.stage === 'ho' && String(c.hoAt).slice(0, 10) === today), 'ho', RC.ST.ho.c)
-    + kpi('اتعيّنوا — مستنيين إيدي', n(c => c.stage === 'done'), 'اتربطوا: ' + n(c => c.stage === 'linked'), 'done', RC.ST.done.c)
+    + kpi('مكالمات التأكيد', n(c => c.stage === 'ps1' || c.stage === 'ps2'), 'تأكيد 1: ' + n(c => c.stage === 'ps1') + ' · تأكيد 2: ' + n(c => c.stage === 'ps2'), 'ps1', RC.ST.ps1.c)
+    + kpi('الاستلام عند المشرف', n(c => c.stage === 'ho'), 'النهارده: ' + n(c => c.stage === 'ho' && String(c.hoAt).slice(0, 10) === today), 'ho', RC.ST.ho.c)
+    + kpi('التعيين — مستنيين ربط ID', n(c => c.stage === 'done'), 'اتربطوا: ' + n(c => c.stage === 'linked'), 'done', RC.ST.done.c)
     + kpi('الفريز', n(c => c.stage === 'frz'), '4 أيام غياب', 'frz', RC.ST.frz.c);
   // المهام حسب الدور
   const boss = R === 'admin' || R === 'mgr', T = [];
   const add = (c, why) => T.push({ c, why });
   if (boss || R === 'prep') {
     L.filter(c => c.stage === 'att' && c.attDate <= today).forEach(c => add(c, c.attDate < today ? '❓ متأخر في تأكيد حضور ' + dShow(c.attDate) : '📋 أكّد حضور محاضرة النهارده'));
-    L.filter(c => c.stage === 'ho' && String(c.hoAt).slice(0, 10) <= today).forEach(c => add(c, '📦 تسليم ' + hoShow(c.hoAt)));
+    L.filter(c => c.stage === 'ho' && String(c.hoAt).slice(0, 10) <= today).forEach(c => add(c, '📦 استلام ' + hoShow(c.hoAt) + (+c.hoMiss ? ' — مستلمش قبل كده ' + c.hoMiss : '')));
   }
   if (boss || R === 'comm') {
-    L.filter(c => c.stage === 'ps1').forEach(c => add(c, '📞 كلّمه: اتأكد إنه حضر وخد ميعاد الاستلام'));
-    L.filter(c => c.stage === 'ps2').forEach(c => add(c, '📞 كلّمه: اتأكد إنه استلم'));
+    L.filter(c => c.stage === 'ps1').forEach(c => add(c, '📞 مكالمة تأكيد 1: اتأكد إنه حضر وسجّل بيانات الاستلام'));
+    L.filter(c => c.stage === 'ps2').forEach(c => add(c, '📞 مكالمة تأكيد 2: اسأله استلم ولا لأ'));
   }
+  if (boss) L.filter(c => c.stage === 'done').forEach(c => add(c, '🔗 مرحلة التعيين: اربطه بالإيدي أول ما يظهر في السحبة'));
   if (R === 'mk') {
     L.filter(c => c.stage === 'att' && +c.miss > 0).forEach(c => add(c, '⚠️ غاب ' + c.miss + ' — كلّمه يحضر يوم ' + dShow(c.attDate)));
     L.filter(c => c.stage === 'att' && c.attDate === today && !(+c.miss)).forEach(c => add(c, '📅 محاضرته النهارده — فكّره'));
@@ -89,8 +91,8 @@ function draw() {
   $('tasks').innerHTML = T.length ? T.map(t => `<div class="rc-task"><div class="who"><b>${esc(t.c.nameAr)}</b><small>${esc(t.why)}</small><small><a href="tel:${esc(t.c.phone)}" dir="ltr">${esc(t.c.phone)}</a> · ${esc(t.c.zone)} · ${esc(t.c.hub)}</small></div>
       <div class="rc-acts">${RC.acts(t.c)}<a class="ic-btn" title="التفاصيل" href="./cands.html#c=${t.c.id}"><i class="fas fa-eye"></i></a></div></div>`).join('')
     : '<div class="rc-empty"><i class="fas fa-circle-check" style="color:var(--green)"></i> مفيش مهام مستنياك دلوقتي — عاش!</div>';
-  $('taskNote').innerHTML = '<i class="fas fa-circle-info"></i>' + ({ prep: 'نفس الأزرار دي بتوصلك في الشات (تنبيهات السيستم) كل يوم الصبح. دوس «حضر» أو «محضرش» بعد المحاضرة، و«استلم» بعد التسليم.',
-    comm: 'كلّم كل مرشح في القايمة: لو حضر خد منه ميعاد استلام المرفقات، ولو مستلمش أو محضرش السيستم بيبعت تحذير لمسؤول التحضير لوحده.',
+  $('taskNote').innerHTML = '<i class="fas fa-circle-info"></i>' + ({ prep: 'نفس الأزرار دي بتوصلك في الشات (تنبيهات السيستم) كل يوم الصبح. دوس «حضر» أو «محضرش» (واكتب السبب) بعد المحاضرة. الاستلام بيأكده المشرف الماسك الزون.',
+    comm: 'مكالمة تأكيد 1: لو حضر سجّل ميعاد استلامه فتوصل رسالة للمشرف. مكالمة تأكيد 2: لو استلم فعلاً دوس «استلم» فيتحول لمرحلة التعيين.',
     mk: 'دول المرشحين بتوعك اللي محتاجين منك مكالمة. لو حد غاب 4 أيام بيروح الفريز وتقدر ترجّعه بمحاضرة جديدة.' }[R] || 'كل المهام المفتوحة للفريق كله. الرسايل التلقائية بتروح لكل واحد في الشات.');
 }
 async function month() {

@@ -57,6 +57,7 @@ window.APP_NAV_ITEMS=[['home.html','fa-house','الرئيسية'],['cands.html',
 <script src="../auth.js"></script>
 <script src="../chat.js" defer></script>
 <script src="./rc.js"></script>
+<script src="./rc-cycle.js?v=48"></script>
 <script>
 
 const { $, esc, fmt, pct, api, toast } = RC;
@@ -81,10 +82,13 @@ function draw() {
   $('tTitle').textContent = 'أداء ' + LBL[TAB] + ' — ' + RC.monthName(P.month);
   const tg = list.reduce((s, r) => s + r.target, 0), hi = list.reduce((s, r) => s + r.hires, 0);
   $('tSum').textContent = `${hi} من ${tg || '—'} تعيين`;
-  $('tbl').querySelector('thead').innerHTML = `<tr><th>الاسم</th><th>التارجت</th><th>اتعيّن</th><th>النسبة</th><th>فاضل</th><th>بونص التعيين</th>${mk ? '<th>سجّل</th><th>حضروا</th><th>فريز</th><th>لسه شغالين</th>' : ''}<th>الزونات</th></tr>`;
-  $('tbl').querySelector('tbody').innerHTML = list.map(r => `<tr><td class="nm" data-l="الاسم"><b>${esc(r.name)}</b>${r.shift ? '<span class="rc-sub">' + esc(r.shift) + '</span>' : ''}</td>
+  $('tbl').querySelector('thead').innerHTML = `<tr><th>الاسم</th><th>التارجت</th><th>اتعيّن</th><th>النسبة</th><th>فاضل</th><th>أوردرات/تعيين</th><th>الأوردرات بعد التعيين</th><th>حققوا المطلوب</th><th>بونص التعيين</th>${mk ? '<th>سجّل</th><th>حضروا</th><th>فريز</th><th>لسه شغالين</th>' : ''}<th>الزونات</th></tr>`;
+  $('tbl').querySelector('tbody').innerHTML = list.map(r => `<tr class="rcx-go" data-k="${esc(r.type + '|' + r.name)}" style="cursor:pointer" title="اضغط تشوف مين اتعيّن وحقق كام أوردر"><td class="nm" data-l="الاسم"><b>${esc(r.name)}</b> <i class="fas fa-chevron-left" style="font-size:.65rem;color:#888"></i>${r.shift ? '<span class="rc-sub">' + esc(r.shift) + '</span>' : ''}</td>
     <td data-l="التارجت">${r.target || '—'}</td><td data-l="اتعيّن"><b>${r.hires}</b></td><td data-l="النسبة">${pct(r.pct)} ${st(r.pct)}</td>
-    <td data-l="فاضل">${r.target ? Math.max(0, r.target - r.hires) : '—'}</td><td data-l="بونص التعيين">${r.bonus ? fmt(r.bonus) + ' ج' : '—'}</td>
+    <td data-l="فاضل">${r.target ? Math.max(0, r.target - r.hires) : '—'}</td><td data-l="أوردرات/تعيين">${r.ordTarget || '—'}</td>
+    <td data-l="الأوردرات بعد التعيين"><b>${fmt(r.orders || 0)}</b>${r.ordReq ? ' <span class="rc-sub">من ' + fmt(r.ordReq) + ' (' + pct(r.ordPct) + ')</span>' : ''}${r.hires > r.linked ? '<span class="rc-sub">' + (r.hires - r.linked) + ' لسه مش مربوط بإيدي</span>' : ''}</td>
+    <td data-l="حققوا المطلوب">${r.ordTarget ? r.okHires + ' من ' + r.hires : '—'}</td>
+    <td data-l="بونص التعيين">${r.bonus ? fmt(r.bonus) + ' ج' : '—'}</td>
     ${mk ? `<td data-l="سجّل">${r.added}</td><td data-l="حضروا">${r.att}</td><td data-l="فريز">${r.frz}</td><td data-l="لسه شغالين">${r.active}</td>` : ''}
     <td data-l="الزونات"><span class="rc-sub">${esc(r.zones || '—')}</span></td></tr>`).join('');
   $('empty').style.display = list.length ? 'none' : ''; $('tbl').style.display = list.length ? '' : 'none';
@@ -96,11 +100,26 @@ function draw() {
   $('ztbl').querySelector('tbody').innerHTML = P.zones.sort((a, b) => b.hires - a.hires).map(z => `<tr><td class="nm" data-l="الزون"><b>${esc(z.zone)}</b></td><td data-l="المقر">${esc(z.hub || '')}</td><td data-l="اتعيّن">${z.hires}</td><td data-l="البونص">${z.bonus ? fmt(z.bonus) + ' ج' : '—'}</td></tr>`).join('');
 }
 $('tabs').addEventListener('click', e => { const x = e.target.closest('.tab'); if (x) { TAB = x.dataset.t; draw(); } });
+/* v48: اضغط على المشرف/المكتب/المسوّق: مين اتعيّن وحقق كام أوردر بعد التعيين */
+$('tbl').addEventListener('click', e => {
+  const tr = e.target.closest('tr[data-k]'); if (!tr || !P) return;
+  const r = P.rows.find(x => x.type + '|' + x.name === tr.dataset.k); if (!r) return;
+  const ppl = (r.people || []).slice().sort((a, b) => b.orders - a.orders);
+  const okC = x => x.ok == null ? '' : x.ok ? '<span class="st t1">حقق</span>' : '<span class="st bad">لسه</span>';
+  RC.modal(`<h4><i class="fas ${IC[r.type]}" style="color:var(--apache-yellow)"></i> ${esc(r.name)} — ${RC.monthName(P.month)}</h4>
+    <div class="kpis" style="margin:8px 0">${kpi('تعيينات', r.hires + (r.target ? ' / ' + r.target : ''), pct(r.pct))}${kpi('أوردرات بعد التعيين', fmt(r.orders || 0), r.ordReq ? 'المطلوب ' + fmt(r.ordReq) : '')}${kpi('حققوا المطلوب', r.ordTarget ? r.okHires + ' / ' + r.hires : '—', r.ordTarget ? r.ordTarget + ' أوردر لكل تعيين' : 'مفيش تارجت أوردرات')}</div>
+    ${ppl.length ? `<div class="tbl-wrap"><table class="t"><thead><tr><th>المندوب</th><th>الإيدي</th><th>اتعيّن</th><th>أيام شغل</th><th>أوردرات</th><th></th></tr></thead><tbody>
+    ${ppl.map(x => `<tr><td class="nm" data-l="المندوب"><b>${esc(x.nameAr)}</b><span class="rc-sub">${esc(x.zone || '')}${x.mkName ? ' · ' + esc(x.mkName) : ''}</span></td><td data-l="الإيدي" dir="ltr">${x.linkedId ? esc(x.linkedId) : '<span class="rc-pill warn">مش مربوط</span>'}</td>
+      <td data-l="اتعيّن">${esc(x.doneOn || '')}</td><td data-l="أيام شغل">${x.days || 0}</td><td data-l="أوردرات"><b>${fmt(x.orders || 0)}</b>${r.ordTarget ? ' / ' + r.ordTarget : ''}</td><td>${okC(x)}</td></tr>`).join('')}</tbody></table></div>`
+      : '<div class="rc-empty">مفيش تعيينات الشهر ده.</div>'}
+    <div class="rc-note"><i class="fas fa-circle-info"></i>الأوردرات = الأوردرات المنفذة من السحبة من يوم التعيين لحد آخر سحبة. اللي «مش مربوط» لسه ماخدش إيدي فأوردراته مش محسوبة.</div>
+    <div class="modal-actions"><button class="btn btn-ghost" data-x>قفل</button></div>`, true);
+});
 async function load() { P = await api('GET', '/api/rc/perf', { month: $('fMonth').value }); $('loading').style.display = 'none'; draw(); }
 $('fMonth').addEventListener('change', () => load().catch(e => toast(e.message, 'error')));
 function exportX() {
-  RC.exportXL('أداء الاستقطاب ' + P.month, ['mk', 'supervisor', 'office', 'areaManager'].map(t => ({ name: LBL[t], rows: [['الاسم', 'التارجت', 'اتعيّن', 'النسبة', 'بونص التعيين', 'سجّل', 'حضروا', 'فريز', 'الزونات']]
-    .concat(P.rows.filter(r => r.type === t).map(r => [r.name, r.target || '', r.hires, r.pct == null ? '' : Math.round(r.pct * 100) + '%', r.bonus, t === 'mk' ? r.added : '', t === 'mk' ? r.att : '', t === 'mk' ? r.frz : '', r.zones])) })).concat(P.zones.length ? [{ name: 'الزونات', rows: [['الزون', 'المقر', 'اتعيّن', 'البونص']].concat(P.zones.map(z => [z.zone, z.hub, z.hires, z.bonus])) }] : [])).catch(e => toast(e.message, 'error'));
+  RC.exportXL('أداء الاستقطاب ' + P.month, ['mk', 'supervisor', 'office', 'areaManager'].map(t => ({ name: LBL[t], rows: [['الاسم', 'التارجت', 'اتعيّن', 'النسبة', 'أوردرات/تعيين', 'الأوردرات بعد التعيين', 'حققوا المطلوب', 'بونص التعيين', 'سجّل', 'حضروا', 'فريز', 'الزونات']]
+    .concat(P.rows.filter(r => r.type === t).map(r => [r.name, r.target || '', r.hires, r.pct == null ? '' : Math.round(r.pct * 100) + '%', r.ordTarget || '', r.orders || 0, r.ordTarget ? r.okHires : '', r.bonus, t === 'mk' ? r.added : '', t === 'mk' ? r.att : '', t === 'mk' ? r.frz : '', r.zones])) })).concat(P.zones.length ? [{ name: 'الزونات', rows: [['الزون', 'المقر', 'اتعيّن', 'البونص']].concat(P.zones.map(z => [z.zone, z.hub, z.hires, z.bonus])) }] : [])).catch(e => toast(e.message, 'error'));
 }
 (async () => {
   const me = await RC.boot('admin mgr mk prep comm ent cv'); if (!me) return;
