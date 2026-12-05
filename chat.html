@@ -157,7 +157,9 @@ html.is-viewer .nav-item:not(.v-ok),html.is-viewer .nav-label{display:none}
 :root{--wa:#25D366;--bub-me:#3a3000;--bub-me-b:rgba(255,199,44,.28);--bub:#161616;--bub-b:#262626}
 body{overflow:hidden}
 .main{height:100vh;height:100dvh;height:var(--app-h,100dvh);min-height:0}
-.chat-app{flex:1;min-height:0;display:grid;grid-template-columns:340px 1fr;border-top:1px solid var(--apache-border)}
+.chat-app{flex:1;min-height:0;min-width:0;display:grid;grid-template-columns:340px minmax(0,1fr);border-top:1px solid var(--apache-border)}
+.pane-l,.pane-r,.main,.chat-app>*{min-width:0}
+.main{max-width:100vw;overflow-x:hidden}
 .pane-l{display:flex;flex-direction:column;min-height:0;border-left:1px solid var(--apache-border);background:rgba(8,8,8,.9)}
 .pane-r{display:flex;flex-direction:column;min-height:0;background:#050505 radial-gradient(circle at 20% 10%,rgba(255,199,44,.035),transparent 50%)}
 .l-head{display:flex;gap:6px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--apache-border)}
@@ -288,7 +290,7 @@ html.kb-open .comp{padding-bottom:6px}
 .toast.success i{color:var(--green)}.toast.error i{color:var(--apache-red-light)}
 .toast span{font-size:.8rem;font-weight:700}
 @media(max-width:900px){
-  .chat-app{grid-template-columns:1fr}
+  .chat-app{grid-template-columns:minmax(0,1fr)}
   .pane-r{display:none}
   .chat-app.conv .pane-l{display:none}
   .chat-app.conv .pane-r{display:flex}
@@ -310,7 +312,10 @@ html.kb-open .comp{padding-bottom:6px}
 .crow{min-width:0}.crow .ib,.crow .send{flex-shrink:0}
 @media(max-width:340px){.crow{gap:4px}.crow .ib{width:30px;height:30px}.send{width:38px;height:38px}.crow textarea{padding:7px 10px;font-size:.82rem}.comp{padding-left:5px;padding-right:5px}}
 .nbar{flex-wrap:wrap}.nbar span{min-width:150px}
-@media(min-width:1600px){.chat-app{grid-template-columns:400px 1fr}.b{max-width:min(70%,680px)}}
+.c-head>*,.l-head>*,.ci>*,.crow>*{min-width:0}.c-head .ib,.c-head .av,.l-head .ib{flex-shrink:0}
+.ci .mid,.c-head .who{overflow:hidden}
+html,body{max-width:100%;overflow-x:hidden}
+@media(min-width:1600px){.chat-app{grid-template-columns:400px minmax(0,1fr)}.b{max-width:min(70%,680px)}}
 .dev-credit{display:none!important}
 </style>
 <style>

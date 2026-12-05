@@ -607,3 +607,6 @@ a, button, .btn, .nav-item, .tab, .fb, [onclick] { touch-action:manipulation; }
 
 /* v46: الخطوط متكبرش لوحدها على الموبايل (Font boosting) */
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+
+/* v46.1: مفيش صفحة تبقى أعرض من الشاشة على الموبايل */
+@media(max-width:1024px){html,body{max-width:100%;overflow-x:clip}}
